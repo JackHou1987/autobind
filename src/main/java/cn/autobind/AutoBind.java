@@ -1,6 +1,7 @@
 package cn.autobind;
 
 import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.spi.ConverterProvider;
 import cn.autobind.core.type.TypeWrappers;
 import cn.autobind.core.converter.EnumConverter;
 import cn.autobind.core.converter.ResolvableConverters;
@@ -12,10 +13,7 @@ import cn.autobind.core.utils.TypeUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 
 /**
@@ -23,9 +21,8 @@ import java.util.Optional;
  * @Description: TODO
  * @author houqq
  * @date: 2025年7月10日
- *
  */
-public class AutoBind {
+public final class AutoBind {
 
     public static <T> Result<T> convert(Object source, Class<T> targetClass) {
         return convert(source, targetClass, null);
@@ -59,9 +56,16 @@ public class AutoBind {
         return convert(source, reference, null);
     }
 
+    public static <T> Result<T> deepConvert(Object source, TypeReference<T> reference) {
+        return convert(source, reference, ResolveConfig.create().deepSeek(true));
+    }
+
+    public static <T> Result<T> deepConvert(Object source, Class<T> targetClass) {
+        return convert(source, targetClass, ResolveConfig.create().deepSeek(true));
+    }
+
     public static <T> Result<Map<String, T>> convertToMap(Object source, TypeReference<Map<String, T>> typeReference, ResolveConfig config) {
-        if (!TypeUtils.isMapClass(source.getClass())
-                && !TypeUtils.isJavaBeanClass(source.getClass())) {
+        if (!TypeUtils.isMapClass(source.getClass()) && !TypeUtils.isJavaBeanClass(source.getClass())) {
             return DefaultResult.errorResult(Constants.FAIL_CODE, "source type must be map or java bean");
         }
         if (typeReference != null) {
@@ -143,24 +147,23 @@ public class AutoBind {
     }
     public static Result<String> convertToHex(Number number) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(new ConvertFeature[] {ConvertFeature.HEX}));
+        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.HEX));
     }
 
     public static Result<String> convertToBinary(Number number) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(new ConvertFeature[] {ConvertFeature.BINARY}));
+        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.BINARY));
     }
 
     public static Result<String> convertToOct(Number number) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(new ConvertFeature[] {ConvertFeature.OCT}));
+        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.OCT));
 
     }
 
     public static Result<String> convertToString(Object object) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
         return convert(resolver, object, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig());
-
     }
 
     public static Result<String> convertToString(Object object, ResolveConfig config) {
@@ -170,18 +173,18 @@ public class AutoBind {
 
     public static <T> Result<T> convertToEnum(Class<T> enumClass, Object object) {
         if (enumClass == null || !enumClass.isEnum()) {
-            return DefaultResult.successResult(null);
+            return DefaultResult.successResult();
         }
         return convert(EnumConverter.instance, object, TypeWrappers.getType(enumClass), ResolveConfig.defaultConfig());
     }
 
     private static <T> Result<T> convert(ResolvableConverter resolver, Object source, TypeWrapper targetType, ResolveConfig config) {
-        if (targetType == null) {
-            throw new IllegalArgumentException("param can not be null");
-        }
         try {
+            if (targetType == null) {
+                throw new IllegalArgumentException("can not convert source to target: target type not found");
+            }
             if (resolver == null) {
-                throw new IllegalArgumentException("can not convert source to target, converter not found");
+                throw new IllegalArgumentException("can not convert source to target: converter not found");
             }
             Result<T> result = resolver.convert(source, targetType, Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig()));
             if (!result.success()) {
@@ -191,6 +194,116 @@ public class AutoBind {
             }
         } catch (Exception e) {
             return DefaultResult.errorResult(Constants.FAIL_CODE, e.getMessage());
+        }
+    }
+
+    public static <S, T> void registerConverter(Class<S> sourceType, Class<T> targetType, Converter<S, T> converter) {
+        ConverterProvider.getInstance().registerConverter(sourceType, targetType, converter);
+    }
+
+    /**
+     * 条件转换器
+     *
+     * <pre>{@code
+     * UserVO vo = AutoBind.when(user.getAge() >= 18)
+     *     .convert(user, AdultVO.class)
+     *     .otherwise(user, MinorVO.class);
+     * }</pre>
+     */
+    public static <S> ConditionBuilder<S> when(boolean condition) {
+        return new ConditionBuilder<>(condition);
+    }
+
+    
+    public static BatchBuilder batch() {
+        return new BatchBuilder();
+    }
+
+    public static class ConditionBuilder<S> {
+
+        private final boolean condition;
+
+        private S source;
+
+        private ConditionBuilder(boolean condition) {
+            this.condition = condition;
+        }
+
+        public ConditionResultBuilder<S> from(S source) {
+            this.source = source;
+            return new ConditionResultBuilder<>(this);
+        }
+    }
+
+    public static class ConditionResultBuilder<S> {
+
+        private final ConditionBuilder<S> conditionBuilder;
+
+        private ConditionResultBuilder(ConditionBuilder<S> conditionBuilder) {
+            this.conditionBuilder = conditionBuilder;
+        }
+
+        public <T> ConditionOtherwiseBuilder<T> to(Class<T> targetClass) {
+            if (conditionBuilder.condition && conditionBuilder.source != null) {
+                Result<T> result = AutoBind.convert(conditionBuilder.source, targetClass);
+                if (result.success()) {
+                    return new ConditionOtherwiseBuilder<>(result.instance(), false);
+                } else {
+                    return new ConditionOtherwiseBuilder<>(null, true);
+                }
+            } else {
+                return new ConditionOtherwiseBuilder<>(null, true);
+            }
+        }
+    }
+
+    public static class ConditionOtherwiseBuilder<T> {
+
+        private final T conditionResult;
+
+        private final boolean needOtherwise;
+
+        private ConditionOtherwiseBuilder(T conditionResult, boolean needOtherwise) {
+            this.conditionResult = conditionResult;
+            this.needOtherwise = needOtherwise;
+        }
+
+        public <S> T otherwise(S source, Class<T> targetClass) {
+            if (needOtherwise) {
+                Result<T> result = AutoBind.convert(source, targetClass);
+                return result.instance();
+            } else {
+                return conditionResult;
+            }
+        }
+
+    }
+
+    public static class BatchBuilder {
+
+        private Object source;
+
+        private final Map<String, Class<?>> conversions = new HashMap<>();
+
+        public BatchBuilder from(Object source) {
+            this.source = source;
+            return this;
+        }
+
+        public <T> BatchBuilder to(Class<T> targetClass, String resultKey) {
+            conversions.put(resultKey, targetClass);
+            return this;
+        }
+
+        public Map<String, Result<?>> execute() {
+            Map<String, Result<?>> results = new HashMap<>();
+            if (source != null) {
+                for (Map.Entry<String, Class<?>> entry : conversions.entrySet()) {
+                    Result<?> result = AutoBind.convert(source, entry.getValue());
+                    results.put(entry.getKey(), result);
+                }
+            }
+            return results;
         }
     }
 

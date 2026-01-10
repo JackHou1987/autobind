@@ -204,7 +204,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             body.append(CastUtils.formatAndIndent2("FieldWrapper %s_fieldWrapper = ClassWrapper.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.classWrapper.getBeanCls()), fieldName));
             body.append(CastUtils.formatAndIndent2("FieldTypeWrapper %s_typeWrapper = TypeWrappers.getFieldType(%s_fieldWrapper.getField(), getTarget().getClass(), super.variableContext);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("ResolvableConverter %s_resolver = ResolvableConverters.getConverter(%s_typeWrapper);", fieldName, fieldName));
-            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.CustomFieldEditor(this.%sValue(object), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
+            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.FieldEditor(this.%sValue(object), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
                     fieldName, fieldName, fieldName, fieldName, fieldName, fieldName));
         });
         body.append(CastUtils.formatAndIndent2("super.addGlobalValidator(validator);"));
@@ -345,7 +345,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             body.append(CastUtils.formatAndIndent2("FieldWrapper %s_fieldWrapper = ClassWrapper.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.classWrapper.getBeanCls()), fieldName));
             body.append(CastUtils.formatAndIndent2("FieldTypeWrapper %s_typeWrapper = TypeWrappers.getFieldType(%s_fieldWrapper.getField(), target.getClass(), super.variableContext);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("ResolvableConverter %s_resolver = ResolvableConverters.getConverter(%s_typeWrapper);", fieldName, fieldName));
-            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.CustomFieldEditor(super.getValue(map, %s_fieldWrapper.getAutoBind(), %s_fieldWrapper.getField()), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
+            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.FieldEditor(super.getValue(map, %s_fieldWrapper.getAutoBind(), %s_fieldWrapper.getField()), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
                     fieldName, fieldName, fieldName, fieldName, fieldName, fieldName, fieldName));
         });
         body.append(CastUtils.formatAndIndent2("super.addGlobalValidator(validator);"));
@@ -398,7 +398,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         StringBuilder body = new StringBuilder();
         body.append(CastUtils.format("protected void bind() {"));
         fieldNameMap.forEach((fieldName, beanField) -> {
-            body.append(CastUtils.formatAndIndent2("CustomFieldEditor %s_editor = (CustomFieldEditor) super.fieldEditors.get(\"%s\");", fieldName, fieldName));
+            body.append(CastUtils.formatAndIndent2("FieldEditor %s_editor = (FieldEditor) super.fieldEditors.get(\"%s\");", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("if (%s_editor != null) {", fieldName));
             if (beanField.getFieldType().isPrimitive()) {
                 body.append(CastUtils.formatAndIndent4("%s %s_value = CastUtils.toPrim%sValue((%s) %s_editor.edit());", TypeUtils.getCanonicalName(beanField.getFieldType()),
@@ -431,7 +431,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         pool.importPackage("cn.autobind.core.FieldTypeWrapper");
         pool.importPackage("cn.autobind.core.ResolvableConverter");
         pool.importPackage("cn.autobind.core.type.TypeWrappers");
-        pool.importPackage("cn.autobind.core.binder.CustomFieldEditor");
+        pool.importPackage("cn.autobind.core.binder.FieldEditor");
         pool.importPackage("cn.autobind.autobind.ResolveConfig");
         pool.importPackage("cn.autobind.core.converter.ResolvableConverters");
         pool.importPackage("cn.autobind.core.Result");

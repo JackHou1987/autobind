@@ -48,7 +48,7 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
             return doConvert(source, targetType, config);
         } else {
             if (config.getCustomConverter() == null) {
-                Converter<Object, T> configConverter = CastUtils.castSafe(ConverterProvider.getConfigConverter(source.getClass(), targetType.resolve()));
+                Converter<Object, T> configConverter = CastUtils.castSafe(ConverterProvider.getInstance().getConverter(source.getClass(), targetType.resolve()));
                 if (configConverter != null) {
                     return DefaultResult.successResult(configConverter.convert(source));
                 } else {

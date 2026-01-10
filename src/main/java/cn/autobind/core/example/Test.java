@@ -36,7 +36,8 @@ public class Test {
         testToObject();
 		testToArray();
 		testToDate();
-		testToString();
+//		testToString();
+        testConditionConvert();
     }
 
 
@@ -144,6 +145,15 @@ public class Test {
         }
         System.out.println(stopwatch.elapsed(TimeUnit.MILLISECONDS));
         stopwatch.stop();
+    }
+
+    private static void testConditionConvert() {
+        Source source1 = new Source();
+        source1.setSrc16(200);
+        Source source2 = new Source();
+        source2.setSrc16(300);
+        Target target = AutoBind.when(source1.getSrc16() > 200).from(source1).to(Target.class).otherwise(source2, Target.class);
+        System.out.println(JSONObject.toJSONString(target));
     }
 
 }

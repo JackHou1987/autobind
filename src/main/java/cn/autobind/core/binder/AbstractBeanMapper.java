@@ -35,7 +35,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     private List<Validator> internalValidators = new ArrayList<>();
 
-    protected Map<String, CustomFieldEditor> fieldEditors = new HashMap<>();
+    protected Map<String, FieldEditor> fieldEditors = new HashMap<>();
 
     protected ClassWrapper classWrapper;
 
@@ -90,7 +90,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             // 新增condition校验器
             addELConditionValidator(context, autoBind, field);
             FieldTypeWrapper typeWrapper = TypeWrappers.getFieldType(field, target.getClass(), this.variableContext);
-            this.fieldEditors.put(field.getName(), new CustomFieldEditor(getValue(map, autoBind, field), this, field, autoBind, typeWrapper, ResolvableConverters.getConverter(typeWrapper)));
+            this.fieldEditors.put(field.getName(), new FieldEditor(getValue(map, autoBind, field), this, field, autoBind, typeWrapper, ResolvableConverters.getConverter(typeWrapper)));
         });
         // 新增全局校验器
         addGlobalValidator(validator);

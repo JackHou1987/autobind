@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-
 /**
  * @ClassName: TargetDTO
  * @Description: TODO
@@ -57,7 +56,7 @@ public class Target<F> {
 
 //    private Stream<Integer> src15;
 
-    @AutoBindField(features = {ConvertFeature.BINARY})
+    @AutoBindField
     private String src16;
 
     @AutoBindField(recvFieldName = "src16", features = {ConvertFeature.PLAIN_STRING})
@@ -165,10 +164,11 @@ public class Target<F> {
     public int[][] getSrc13() {
         return src13;
     }
-
+    
     public void setSrc13(int[][] src13) {
         this.src13 = src13;
     }
+
 
     public Map<String, TargetSub1>[] getSrc5() {
         return src5;

@@ -6,19 +6,17 @@ import cn.autobind.core.utils.CastUtils;
 import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
-
+import java.util.Optional;
 
 
 /**
  * 运行时配置，分为全局配置和单字段配置,当两者都有时,局部配置会覆盖全局配置
  * @author houqq
  * @date: 2025年7月4日
- * @see cn.com.yitong.actions.autobind.AutoBindField
- * @see cn.com.yitong.actions.autobind.core.config.ResolveConfig#merge
+ * @see cn.autobind.core.AutoBindField
+ * @see cn.autobind.core.config.ResolveConfig#merge
  */
 public class ResolveConfig {
-
-    private static ResolveConfig defaultConfig = new ResolveConfig();
 
     private boolean fastMode;
 
@@ -50,16 +48,14 @@ public class ResolveConfig {
     private Map<String, Object> attributes = new HashMap<>();
 
     public static ResolveConfig defaultConfig() {
-        return defaultConfig;
+        return new ResolveConfig();
     }
 
     private ResolveConfig() {
     }
 
-    private ResolveConfig(ResolveConfig config) {
-        if (config == null) {
-            return;
-        }
+    private ResolveConfig(ResolveConfig origin) {
+        ResolveConfig config = Optional.ofNullable(origin).orElse(ResolveConfig.defaultConfig());
         this.fastMode = config.fastMode;
         if (config.features != null && config.features.length != 0) {
             this.features = new ConvertFeature[config.features.length];
@@ -103,7 +99,7 @@ public class ResolveConfig {
      * @return: 合并后的配置
      */
     public static ResolveConfig merge(ResolveConfig config, AutoBindField autoBind) {
-        ResolveConfig resolveConfig = ResolveConfig.create(defaultConfig);
+        ResolveConfig resolveConfig = ResolveConfig.create(config);
         if (autoBind != null) {
             return resolveConfig.format(autoBind.format())
                     .scale(autoBind.scale())
@@ -121,7 +117,7 @@ public class ResolveConfig {
     }
 
     public static ResolveConfig create() {
-        return new ResolveConfig(ResolveConfig.defaultConfig);
+        return new ResolveConfig(ResolveConfig.defaultConfig());
     }
 
     public static ResolveConfig create(ResolveConfig config) {
@@ -214,11 +210,10 @@ public class ResolveConfig {
     }
 
     public ResolveConfig convertFeature(ConvertFeature... features) {
-        ConvertFeature[] featureArray = features;
-        if (featureArray != null && featureArray.length != 0) {
-            ConvertFeature[] convertFeatures = new ConvertFeature[this.features.length + featureArray.length];
+        if (features != null && features.length != 0) {
+            ConvertFeature[] convertFeatures = new ConvertFeature[this.features.length + features.length];
             System.arraycopy(this.features, 0, convertFeatures, 0, this.features.length);
-            System.arraycopy(featureArray, 0, convertFeatures, this.features.length, featureArray.length);
+            System.arraycopy(features, 0, convertFeatures, this.features.length, features.length);
             this.features = convertFeatures;
         }
         return this;
@@ -233,11 +228,10 @@ public class ResolveConfig {
     }
 
     public ResolveConfig mapConvertFeature(MapConvertFeature... features) {
-        MapConvertFeature[] featureArray = features;
-        if (featureArray != null && featureArray.length != 0) {
-            MapConvertFeature[] convertFeatures = new MapConvertFeature[this.features.length + featureArray.length];
+        if (features != null && features.length != 0) {
+            MapConvertFeature[] convertFeatures = new MapConvertFeature[this.mapConvertFeatures.length + features.length];
             System.arraycopy(this.mapConvertFeatures, 0, convertFeatures, 0, this.mapConvertFeatures.length);
-            System.arraycopy(featureArray, 0, convertFeatures, this.mapConvertFeatures.length, featureArray.length);
+            System.arraycopy(features, 0, convertFeatures, this.mapConvertFeatures.length, features.length);
             this.mapConvertFeatures = convertFeatures;
         }
         return this;

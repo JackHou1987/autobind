@@ -8,14 +8,13 @@ import cn.autobind.core.config.ResolveConfig;
 
 import java.lang.reflect.Field;
 
-
 /**
- * @ClassName: CustomFieldEditor
+ * @ClassName: FieldEditor
  * @Description: TODO
  * @author houqq
  * @date: 2025年11月10日
  */
-public class CustomFieldEditor {
+public class FieldEditor {
 
     private Object source;
 
@@ -47,7 +46,7 @@ public class CustomFieldEditor {
         }
     }
 
-    public CustomFieldEditor(Object source, AbstractBeanMapper<?> mapper, Field field, AutoBindField autoBind, TypeWrapper targetType, ResolvableConverter converter) {
+    public FieldEditor(Object source, AbstractBeanMapper<?> mapper, Field field, AutoBindField autoBind, TypeWrapper targetType, ResolvableConverter converter) {
         if (mapper == null || field == null || targetType == null) {
             throw new IllegalStateException("param can not be null");
         }
