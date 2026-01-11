@@ -41,7 +41,7 @@ public class ConverterProvider {
         });
     }
 
-    public <S, T> Converter<S, T> getConverter(Class<S> sourceClass, Class<T> targetClass) {
+    public <S, T> Converter<S, T> getSPIConverter(Class<S> sourceClass, Class<T> targetClass) {
         if (sourceClass == null || targetClass == null) {
             return null;
         } else {
@@ -54,7 +54,7 @@ public class ConverterProvider {
         }
     }
 
-    public <S, T> Converter<S, T> registerConverter(Class<S> sourceClass, Class<T> targetClass, Converter<S, T> converter) {
+    public <S, T> Converter<S, T> registerSPIConverter(Class<S> sourceClass, Class<T> targetClass, Converter<S, T> converter) {
         if (sourceClass == null || targetClass == null) {
             throw new IllegalArgumentException("register converter fail: sourceClass and targetClass must not be null");
         }

@@ -70,11 +70,6 @@ public enum ConvertFeature {
     NATIVE_BUFFER,
 
     /**
-     * 开启EL表达式校验
-     */
-    EL_VALIDATE_ENABLE,
-
-    /**
      * 懒加载模式(Collection、Map和java bean中的值不会预先设置，只有当用到其中的方法时才会初始化)
      */
     LAZY_MODE;

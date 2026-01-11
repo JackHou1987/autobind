@@ -14,8 +14,11 @@ import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.exception.ConvertException;
 import cn.autobind.core.spi.ConverterProvider;
 import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.utils.Constants;
+import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
 
 
@@ -34,25 +37,37 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
     }
 
     @Override
-    public <T> Result<T> convert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    public <T> Result<T> convert(Object source, TypeWrapper targetType, ResolveConfig resolveConfig) {
         if (targetType == null || targetType.resolve() == null) {
-            return DefaultResult.errorResult("target type can not be null");
-        }
-        if (config == null) {
-            config = ResolveConfig.defaultConfig();
-        }
-        if (source == null) {
-            if (!Strings.isNullOrEmpty(config.defaultValue())) {
-                source = config.defaultValue();
+            if (resolveConfig == null || resolveConfig.failFast()) {
+                throw new ConvertException("convert error: target type can not be null");
+            } else {
+                return DefaultResult.errorResult("convert error: target type can not be null");
             }
-            return doConvert(source, targetType, config);
+        }
+        ResolveConfig config = Optional.ofNullable(resolveConfig).orElse(ResolveConfig.defaultConfig());
+        if (source == null) {
+            Result<T> result;
+            if (!Strings.isNullOrEmpty(config.defaultValue())) {
+                result = doConvert(config.defaultValue(), targetType, config);
+            } else {
+                result = doConvert(source, targetType, config);
+            }
+            if (!result.success() && config.failFast()) {
+                throw new ConvertException(String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+            }
+            return result;
         } else {
             if (config.getCustomConverter() == null) {
-                Converter<Object, T> configConverter = CastUtils.castSafe(ConverterProvider.getInstance().getConverter(source.getClass(), targetType.resolve()));
+                Converter<Object, T> configConverter = CastUtils.castSafe(ConverterProvider.getInstance().getSPIConverter(source.getClass(), targetType.resolve()));
                 if (configConverter != null) {
                     return DefaultResult.successResult(configConverter.convert(source));
                 } else {
-                    return doConvert(source, targetType, config);
+                    Result<T> result = doConvert(source, targetType, config);
+                    if (!result.success() && config.failFast()) {
+                        throw new ConvertException(String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+                    }
+                    return result;
                 }
             } else {
                 Converter<Object, T> customConverter = CastUtils.castSafe(config.getCustomConverter());
@@ -67,9 +82,7 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
         if (sourceClass == null || targetClass == null || converter == null) {
             throw new IllegalArgumentException("register internal converter error, source type or target type or converter can not be null");
         }
-        Map<Class<?>, InternalConverter<Object, ResolveConfig, Object>> targetMap = this.internalConverters.computeIfAbsent(sourceClass, (key) -> {
-            return new HashMap<>();
-        });
+        Map<Class<?>, InternalConverter<Object, ResolveConfig, Object>> targetMap = this.internalConverters.computeIfAbsent(sourceClass, (key) -> new HashMap<>());
         targetMap.put(targetClass, CastUtils.castSafe(converter));
     }
 
@@ -84,7 +97,6 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
     @FunctionalInterface
     public interface InternalConverter<S, U, T> {
         T convert(S t, U u) throws Exception;
-
     }
 
 }

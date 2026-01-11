@@ -31,4 +31,6 @@ public class Constants {
      */
     public static final String FAIL_MESSAGE = "fail";
 
+    public static final String CONVERT_ERROR_MSG = "convert to %s error: %s";
+
 }

@@ -8,8 +8,8 @@ import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.utils.Constants;
-import cn.autobind.core.utils.TypeUtils;
 
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -64,53 +64,45 @@ public final class AutoBind {
         return convert(source, targetClass, ResolveConfig.create().deepSeek(true));
     }
 
-    public static <T> Result<Map<String, T>> convertToMap(Object source, TypeReference<Map<String, T>> typeReference, ResolveConfig config) {
-        if (!TypeUtils.isMapClass(source.getClass()) && !TypeUtils.isJavaBeanClass(source.getClass())) {
-            return DefaultResult.errorResult(Constants.FAIL_CODE, "source type must be map or java bean");
-        }
+    public static <S> Result<Map<String, Object>> beanToMap(S source) {
+        return convert(source, new TypeReference<Map<String, Object>>() {}, ResolveConfig.defaultConfig());
+    }
+
+    public static <T> Result<T> mapToBean(Map<String, Object> map, Class<T> targetClass) {
+        return mapToBean(map, targetClass, ResolveConfig.defaultConfig());
+    }
+
+    public static <T> Result<T> mapToBean(Map<String, Object> map, Class<T> targetClass, ResolveConfig config) {
+        return convert(map, targetClass, config);
+    }
+
+    public static <S> Result<Map<String, Object>> beanToMap(S source, ResolveConfig config) {
+        return convert(source, new TypeReference<Map<String, Object>>() {}, config);
+    }
+
+    public static <T> Result<List<T>> convertToList(Object source, ResolveConfig config) {
+        return convertToList(source, config);
+    }
+
+    public static <T> Result<List<T>> convertToList(Object source) {
+        return convertToList(source, ResolveConfig.defaultConfig());
+    }
+
+    public static <T> Result<List<T>> convertToList(Object source, TypeReference<List<T>> typeReference) {
+        return convertToList(source, typeReference, ResolveConfig.defaultConfig());
+    }
+
+    public static <T> Result<List<T>> convertToList(Object source, TypeReference<List<T>> typeReference, ResolveConfig config) {
         if (typeReference != null) {
             TypeWrapper typeWrapper = TypeWrappers.getType(TypeReference.class, typeReference.getClass());
             return convert(ResolvableConverters.getConverter(typeWrapper.getGeneric(0).resolve()), source, typeWrapper.getGeneric(0), config);
         } else {
-            return convert(ResolvableConverters.getConverter(Map.class), source, TypeWrappers.getType(Map.class), config);
+            return convert(ResolvableConverters.getConverter(List.class), source, TypeWrappers.getType(List.class), config);
         }
     }
 
-    public static Result<Map<String, Object>> convertToMap(Object source, ResolveConfig registry) {
-        return convertToMap(source, null, registry);
-    }
-
-    public static Result<Map<String, Object>> convertToMap(Object source) {
-        return convertToMap(source, null, null);
-    }
-
-    public static <T> Result<List<T>> convertToList(Object source) {
-        return convertToList(source, null);
-    }
-
-    public static <T> Result<List<T>> convertToList(Object source, TypeReference<List<T>> typeReference) {
-        if (typeReference != null) {
-            TypeWrapper typeWrapper = TypeWrappers.getType(TypeReference.class, typeReference.getClass());
-            return convert(ResolvableConverters.getConverter(typeWrapper.getGeneric(0).resolve()), source, typeWrapper.getGeneric(0), ResolveConfig.defaultConfig());
-        } else {
-            return convert(ResolvableConverters.getConverter(List.class), source, TypeWrappers.getType(List.class), ResolveConfig.defaultConfig());
-        }
-    }
-
-    public static Result<Integer> convertToInteger(Object source) {
-        return convert(ResolvableConverters.getConverter(Integer.class), source, TypeWrappers.getType(Integer.class), ResolveConfig.defaultConfig());
-    }
-
-    public static Result<Byte> convertToByte(Object source) {
-        return convert(ResolvableConverters.getConverter(Byte.class), source, TypeWrappers.getType(Byte.class), ResolveConfig.defaultConfig());
-    }
-
-    public static Result<Short> convertToShort(Object source) {
-        return convert(ResolvableConverters.getConverter(Short.class), source, TypeWrappers.getType(Short.class), ResolveConfig.defaultConfig());
-    }
-
-    public static Result<Long> convertToLong(Object source) {
-        return convert(ResolvableConverters.getConverter(Long.class), source, TypeWrappers.getType(Long.class), ResolveConfig.defaultConfig());
+    public static Result<Number> convertToNumber(Object source) {
+        return convert(source, Number.class);
     }
 
     public static Result<Character> convertToCharacter(Object source) {
@@ -145,21 +137,6 @@ public final class AutoBind {
             return convert(ResolvableConverters.getConverter(Object[].class), source, TypeWrappers.getType(Object[].class), ResolveConfig.defaultConfig());
         }
     }
-    public static Result<String> convertToHex(Number number) {
-        ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.HEX));
-    }
-
-    public static Result<String> convertToBinary(Number number) {
-        ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.BINARY));
-    }
-
-    public static Result<String> convertToOct(Number number) {
-        ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
-        return convert(resolver, number, TypeWrappers.getType(String.class), ResolveConfig.defaultConfig().convertFeature(ConvertFeature.OCT));
-
-    }
 
     public static Result<String> convertToString(Object object) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(String.class);
@@ -179,26 +156,26 @@ public final class AutoBind {
     }
 
     private static <T> Result<T> convert(ResolvableConverter resolver, Object source, TypeWrapper targetType, ResolveConfig config) {
-        try {
-            if (targetType == null) {
-                throw new IllegalArgumentException("can not convert source to target: target type not found");
-            }
-            if (resolver == null) {
-                throw new IllegalArgumentException("can not convert source to target: converter not found");
-            }
-            Result<T> result = resolver.convert(source, targetType, Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig()));
-            if (!result.success()) {
-                return DefaultResult.errorResult(result.instance(), Constants.FAIL_CODE, result.resultMsg());
-            } else {
-                return DefaultResult.successResult(result.instance());
-            }
-        } catch (Exception e) {
-            return DefaultResult.errorResult(Constants.FAIL_CODE, e.getMessage());
+        if (targetType == null) {
+            throw new IllegalArgumentException("can not convert source to target: target type not found");
+        }
+        if (resolver == null) {
+            throw new IllegalArgumentException("can not convert source to target: converter not found");
+        }
+        Result<T> result = resolver.convert(source, targetType, Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig()));
+        if (!result.success()) {
+            return DefaultResult.errorResult(result.instance(), Constants.FAIL_CODE, result.resultMsg());
+        } else {
+            return DefaultResult.successResult(result.instance());
         }
     }
 
     public static <S, T> void registerConverter(Class<S> sourceType, Class<T> targetType, Converter<S, T> converter) {
-        ConverterProvider.getInstance().registerConverter(sourceType, targetType, converter);
+        ConverterProvider.getInstance().registerSPIConverter(sourceType, targetType, converter);
+    }
+
+    public static AutoBindBuilder create() {
+        return new AutoBindBuilder();
     }
 
     /**
@@ -214,7 +191,7 @@ public final class AutoBind {
         return new ConditionBuilder<>(condition);
     }
 
-    
+
     public static BatchBuilder batch() {
         return new BatchBuilder();
     }
@@ -247,7 +224,7 @@ public final class AutoBind {
             if (conditionBuilder.condition && conditionBuilder.source != null) {
                 Result<T> result = AutoBind.convert(conditionBuilder.source, targetClass);
                 if (result.success()) {
-                    return new ConditionOtherwiseBuilder<>(result.instance(), false);
+                    return new ConditionOtherwiseBuilder<>(result, false);
                 } else {
                     return new ConditionOtherwiseBuilder<>(null, true);
                 }
@@ -259,19 +236,18 @@ public final class AutoBind {
 
     public static class ConditionOtherwiseBuilder<T> {
 
-        private final T conditionResult;
+        private final Result<T> conditionResult;
 
         private final boolean needOtherwise;
 
-        private ConditionOtherwiseBuilder(T conditionResult, boolean needOtherwise) {
+        private ConditionOtherwiseBuilder(Result<T> conditionResult, boolean needOtherwise) {
             this.conditionResult = conditionResult;
             this.needOtherwise = needOtherwise;
         }
 
-        public <S> T otherwise(S source, Class<T> targetClass) {
+        public <S> Result<T> otherwise(S source, Class<T> targetClass) {
             if (needOtherwise) {
-                Result<T> result = AutoBind.convert(source, targetClass);
-                return result.instance();
+                return AutoBind.convert(source, targetClass);
             } else {
                 return conditionResult;
             }
@@ -304,6 +280,60 @@ public final class AutoBind {
                 }
             }
             return results;
+        }
+    }
+
+
+    /**
+     * AutoBindBuilder 流式构建器
+     */
+    public static class AutoBindBuilder {
+
+        private final ResolveConfig config;
+
+        private AutoBindBuilder() {
+            this.config = ResolveConfig.defaultConfig();
+        }
+
+        public AutoBindBuilder dateFormat(String dateFormat) {
+            config.format(dateFormat);
+            return this;
+        }
+
+        public AutoBindBuilder scale(int scale) {
+            config.scale(scale);
+            return this;
+        }
+
+        public AutoBindBuilder roundingMode(RoundingMode roundingMode) {
+            config.roundingMode(roundingMode);
+            return this;
+        }
+
+        public AutoBindBuilder deepSeek(boolean deepSeek) {
+            config.deepSeek(deepSeek);
+            return this;
+        }
+
+        public AutoBindBuilder customConverter(Class<? extends Converter<?, ?>> converterClass) {
+            config.customConverter(converterClass);
+            return this;
+        }
+
+        public <S, T> Result<T> convert(S source, Class<T> targetClass) {
+            return AutoBind.convert(source, targetClass, config);
+        }
+
+        public <S, T> Result<List<T>> convertToList(S source) {
+            return AutoBind.convertToList(source, config);
+        }
+
+        public void failFast(boolean failFast) {
+            config.failFast(failFast);
+        }
+
+        public ResolveConfig build() {
+            return config;
         }
     }
 

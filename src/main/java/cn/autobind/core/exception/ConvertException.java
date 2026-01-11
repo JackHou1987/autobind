@@ -6,17 +6,17 @@ package cn.autobind.core.exception;
  * @author houqq
  * @date 2026年01月09日
  */
-public class ConversionException extends AutoBindException {
+public class ConvertException extends AutoBindException {
 
-    public ConversionException(){
+    public ConvertException(){
         super();
     }
 
-    public ConversionException(String message){
+    public ConvertException(String message){
         super(message);
     }
 
-    public ConversionException(String message, Throwable cause){
+    public ConvertException(String message, Throwable cause){
         super(message, cause);
     }
 }

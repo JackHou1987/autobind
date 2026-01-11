@@ -32,12 +32,11 @@ import cn.hutool.core.convert.Convert;
 public class Test {
 
     public static void main(String[] args) {
-		testToList();
+//		testToList();
         testToObject();
-		testToArray();
-		testToDate();
+//		testToArray();
+//		testToDate();
 //		testToString();
-        testConditionConvert();
     }
 
 
@@ -80,8 +79,6 @@ public class Test {
     }
 
     private static void testToString() {
-        Result<String> result = AutoBind.convertToBinary(16);
-        System.out.println(JSONObject.toJSONString(result.instance()));
         Result<String> result2 = AutoBind.convertToString(new IllegalStateException(""));
         System.out.println(JSONObject.toJSONString(result2.instance()));
     }
@@ -96,7 +93,7 @@ public class Test {
     @SuppressWarnings("unchecked")
     private static void testToObject() {
         Source source = new Source();
-        source.setSrc2("1000");
+        source.setSrc2("200");
         source.setSrc3(Lists.newArrayList("311", "322"));
         Source.SourceSub sourceSub = new Source.SourceSub();
         sourceSub.setSub1("sub1");
@@ -139,21 +136,12 @@ public class Test {
         stopwatch1.stop();
         Stopwatch stopwatch = Stopwatch.createStarted();
         for (int i = 0; i < 1; i++) {
-            ResolveConfig config = ResolveConfig.create().fastMode(false);
+            ResolveConfig config = ResolveConfig.create().failFast(false).fastMode(false);
             Result<Target<Target.TargetSub3<String, Integer>>> result = AutoBind.convert(source, new TypeReference<Target<Target.TargetSub3<String, Integer>>>() {}, config);
             System.out.println(JSONObject.toJSONString(result.instance()));
         }
         System.out.println(stopwatch.elapsed(TimeUnit.MILLISECONDS));
         stopwatch.stop();
-    }
-
-    private static void testConditionConvert() {
-        Source source1 = new Source();
-        source1.setSrc16(200);
-        Source source2 = new Source();
-        source2.setSrc16(300);
-        Target target = AutoBind.when(source1.getSrc16() > 200).from(source1).to(Target.class).otherwise(source2, Target.class);
-        System.out.println(JSONObject.toJSONString(target));
     }
 
 }

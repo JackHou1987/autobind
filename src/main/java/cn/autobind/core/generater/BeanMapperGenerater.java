@@ -12,10 +12,7 @@ import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.ClassWrapper;
 import cn.autobind.core.utils.FieldWrapper;
 import cn.autobind.core.utils.TypeUtils;
-import javassist.ClassPool;
-import javassist.CtClass;
-import javassist.CtConstructor;
-import javassist.CtNewMethod;
+import javassist.*;
 import org.apache.commons.collections4.MapUtils;
 
 import com.google.common.base.Strings;
@@ -36,11 +33,11 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
     // outerkey -> target class inner key -> source class
     private static Map<Class<?>, Map<Class<?>, BeanMapper<?>>> toJavaBeanMapperCache = new ConcurrentHashMap<>();
 
-    private TypeWrapper targetType;
+    private final TypeWrapper targetType;
 
-    private ResolveConfig config;
+    private final ResolveConfig config;
 
-    private Class<?> sourceClass;
+    private final Class<?> sourceClass;
 
     private ClassWrapper classWrapper;
 
@@ -88,11 +85,10 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             if (!TypeUtils.isMapClass(sourceClass) && !TypeUtils.isJavaBeanClass(sourceClass)) {
                 throw new UnsupportedOperationException("unsupport source type");
             }
-            Map<Class<?>, BeanMapper<?>> resovlerMap = toJavaBeanMapperCache.computeIfAbsent(targetClass, (key) -> {
-                return new ConcurrentHashMap<>();
-            });
+            Map<Class<?>, BeanMapper<?>> resovlerMap = toJavaBeanMapperCache.computeIfAbsent(targetClass, (key) -> new ConcurrentHashMap<>());
             return resovlerMap.computeIfAbsent(sourceClass, (key) -> {
                 try {
+                    // 启用Javassist的模块兼容模式
                     ClassPool pool = ClassPool.getDefault();
                     // 生成导入
                     generateImportsStub(pool);
@@ -193,18 +189,19 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         body.append(CastUtils.formatAndIndent2("}"));
         body.append(CastUtils.formatAndIndent2("%s object = (%s) source;", TypeUtils.getCanonicalName(sourceClass), TypeUtils.getCanonicalName(sourceClass)));
         body.append(CastUtils.formatAndIndent2("EvaluationContext context = new StandardEvaluationContext(getTarget());"));
+        body.append(CastUtils.formatAndIndent4("ExpressionParser parser = new SpelExpressionParser();"));
         fieldNameMap.forEach((fieldName, beanField) -> {
             Field field = beanField.getField();
             AutoBindField autoBind = beanField.getAutoBind();
             // 新增condition校验器
-            String validateBody = generateAddELConditionValidatorStub(autoBind, field);
-            if (!Strings.isNullOrEmpty(validateBody)) {
-                body.append(CastUtils.formatAndIndent2(validateBody));
+            String conditionContent = generateConditionValidatorStub(autoBind, field);
+            if (!Strings.isNullOrEmpty(conditionContent)) {
+                body.append(CastUtils.formatAndIndent2(conditionContent));
             }
             body.append(CastUtils.formatAndIndent2("FieldWrapper %s_fieldWrapper = ClassWrapper.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.classWrapper.getBeanCls()), fieldName));
             body.append(CastUtils.formatAndIndent2("FieldTypeWrapper %s_typeWrapper = TypeWrappers.getFieldType(%s_fieldWrapper.getField(), getTarget().getClass(), super.variableContext);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("ResolvableConverter %s_resolver = ResolvableConverters.getConverter(%s_typeWrapper);", fieldName, fieldName));
-            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.FieldEditor(this.%sValue(object), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
+            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new FieldEditor(this.%sValue(object), new BeanFieldConverter(this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver)));",
                     fieldName, fieldName, fieldName, fieldName, fieldName, fieldName));
         });
         body.append(CastUtils.formatAndIndent2("super.addGlobalValidator(validator);"));
@@ -244,7 +241,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                     String[] sendFieldNames = CastUtils.getSendFieldNames(field.getAutoBind(), field.getField());
                     if (sendFieldNames != null) {
                         for (String sendFieldName : sendFieldNames) {
-                            body.append(CastUtils.formatAndIndent2("map.put(\"%s\", BeanMappers.getMapper(%s, TypeWrappers.getType(Map.class), getConfig()).beanToMap(source.%s()));", sendFieldName,
+                            body.append(CastUtils.formatAndIndent2("map.put(\"%s\", BeanMappers.getBeanMapper(%s, TypeWrappers.getType(Map.class), getConfig()).beanToMap(source.%s()));", sendFieldName,
                                     TypeUtils.getCanonicalNameWithSuffix(fieldType), field.getReadMethod().getName()));
                         }
                     }
@@ -338,14 +335,14 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             Field field = beanField.getField();
             AutoBindField autoBind = beanField.getAutoBind();
             // 新增condition校验器
-            String validateBody = generateAddELConditionValidatorStub(autoBind, field);
+            String validateBody = generateConditionValidatorStub(autoBind, field);
             if (!Strings.isNullOrEmpty(validateBody)) {
                 body.append(CastUtils.formatAndIndent2(validateBody));
             }
             body.append(CastUtils.formatAndIndent2("FieldWrapper %s_fieldWrapper = ClassWrapper.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.classWrapper.getBeanCls()), fieldName));
             body.append(CastUtils.formatAndIndent2("FieldTypeWrapper %s_typeWrapper = TypeWrappers.getFieldType(%s_fieldWrapper.getField(), target.getClass(), super.variableContext);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("ResolvableConverter %s_resolver = ResolvableConverters.getConverter(%s_typeWrapper);", fieldName, fieldName));
-            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new cn.autobind.core.binder.FieldEditor(super.getValue(map, %s_fieldWrapper.getAutoBind(), %s_fieldWrapper.getField()), this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver));",
+            body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new FieldEditor(super.getValue(map, %s_fieldWrapper.getAutoBind(), %s_fieldWrapper.getField()), new BeanFieldConverter(this, %s_fieldWrapper.getField(), %s_fieldWrapper.getAutoBind(), %s_typeWrapper, %s_resolver)));",
                     fieldName, fieldName, fieldName, fieldName, fieldName, fieldName, fieldName));
         });
         body.append(CastUtils.formatAndIndent2("super.addGlobalValidator(validator);"));
@@ -353,45 +350,22 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         body.append(CastUtils.format("}"));
         return body.toString();
     }
+
+
     /**
-     * @Title: addConditionValidator
-     * @Description: 添加基于字段的EL表达式校验器
-     * @param: EvaluationContext
-     * @param: ExpressionParser
-     * @param: AutoBindField
-     * @param: Field
+     * @param autoBind
+     * @param field
+     * @return {@link String }
+     * @description 添加基于字段的EL表达式校验器
      */
-    private String generateAddELConditionValidatorStub(AutoBindField autoBind, Field field) {
-        // 如果autbind注解为空，或者EL表达式校验没开启，则跳过
-        if (!ConvertFeature.isEnabled(config.convertFeature(), ConvertFeature.EL_VALIDATE_ENABLE)
-                && (autoBind == null || !ConvertFeature.isEnabled(autoBind.features(), ConvertFeature.EL_VALIDATE_ENABLE))) {
+    private String generateConditionValidatorStub(AutoBindField autoBind, Field field) {
+        if (config.validationDisable() || autoBind == null || Strings.isNullOrEmpty(autoBind.condition())) {
             return null;
         }
-        if (autoBind == null) {
-            return null;
-        } else {
-            String condition = autoBind.condition();
-            if (!Strings.isNullOrEmpty(condition)) {
-                StringBuilder body = new StringBuilder();
-                body.append(CastUtils.formatAndIndent2("super.addValidator(new Validator() {"));
-                body.append(CastUtils.formatAndIndent4("ExpressionParser parser = new SpelExpressionParser();"));
-                body.append(CastUtils.formatAndIndent4("public void validator(Object t, ValidationErrors errors) {"));
-                body.append(CastUtils.formatAndIndent6("Expression exps = parser.parseExpression(\"%s\");", condition));
-                body.append(CastUtils.formatAndIndent6("Boolean exprs = exps.getValue(context, Boolean.class);"));
-                body.append(CastUtils.formatAndIndent6("if (!Objects.equals(exprs, Boolean.TRUE)) {"));
-                if (!Strings.isNullOrEmpty(autoBind.errorMsg())) {
-                    body.append(CastUtils.formatAndIndent8("errors.collectError(\"%s\", \"%s\");", field.getName(), field.getName() + "." + autoBind.errorMsg()));
-                } else {
-                    body.append(CastUtils.formatAndIndent8("errors.collectError(\"%s\", \"%s.bind error\");", field.getName(), field.getName()));
-                }
-                body.append(CastUtils.formatAndIndent6("}"));
-                body.append(CastUtils.formatAndIndent4("}"));
-                body.append(CastUtils.formatAndIndent2("});"));
-                return body.toString();
-            } else {
-                return null;
-            }
-        }
+        StringBuilder body = new StringBuilder();
+        body.append(CastUtils.formatAndIndent2("super.addValidator(new FieldConditionValidator(context, new SpelExpressionParser(), \"%s\", \"%s\", \"%s\"));", field.getName(), autoBind.condition(), autoBind.errorMsg()));
+        return body.toString();
+
     }
 
     private String generateBindMethodBodyStub(Map<String, FieldWrapper> fieldNameMap) {
@@ -401,19 +375,29 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             body.append(CastUtils.formatAndIndent2("FieldEditor %s_editor = (FieldEditor) super.fieldEditors.get(\"%s\");", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("if (%s_editor != null) {", fieldName));
             if (beanField.getFieldType().isPrimitive()) {
-                body.append(CastUtils.formatAndIndent4("%s %s_value = CastUtils.toPrim%sValue((%s) %s_editor.edit());", TypeUtils.getCanonicalName(beanField.getFieldType()),
-                        fieldName, TypeUtils.getPrimitiveClassWrapName(beanField.getFieldType()), TypeUtils.getPrimitiveClassWrapName(beanField.getFieldType()), fieldName));
+                body.append(CastUtils.formatAndIndent4("%s %s_value = CastUtils.toPrim%sValue((%s) %s_editor.convert());",
+                        TypeUtils.getCanonicalName(beanField.getFieldType()),
+                        fieldName,
+                        TypeUtils.getPrimitiveClassWrapName(beanField.getFieldType()),
+                        TypeUtils.getPrimitiveClassWrapName(beanField.getFieldType()),
+                        fieldName));
             } else {
-                body.append(CastUtils.formatAndIndent4("%s %s_value = (%s) %s_editor.edit();", TypeUtils.getCanonicalName(beanField.getFieldType()),
-                        fieldName, TypeUtils.getCanonicalName(beanField.getFieldType()), fieldName));
+                body.append(CastUtils.formatAndIndent4("%s %s_value = (%s) %s_editor.convert();",
+                        TypeUtils.getCanonicalName(beanField.getFieldType()),
+                        fieldName,
+                        TypeUtils.getCanonicalName(beanField.getFieldType()),
+                        fieldName));
             }
-            body.append(CastUtils.formatAndIndent4("%s targetObject = (%s) getTarget();", TypeUtils.getCanonicalName(classWrapper.getBeanCls()), TypeUtils.getCanonicalName(classWrapper.getBeanCls())));
+            body.append(CastUtils.formatAndIndent4("%s targetObject = (%s) getTarget();",
+                    TypeUtils.getCanonicalName(classWrapper.getBeanCls()),
+                    TypeUtils.getCanonicalName(classWrapper.getBeanCls())));
             body.append(CastUtils.formatAndIndent4("targetObject.%s(%s_value);", beanField.getWriteMethod().getName(), fieldName));
             body.append(CastUtils.formatAndIndent2("}"));
         });
         body.append(CastUtils.format("}"));
         return body.toString();
     }
+
     private void generateMethod(String methodBody, CtClass ctClass) {
         if (Strings.isNullOrEmpty(methodBody)) {
             throw new IllegalStateException("method body is empty");
@@ -432,8 +416,10 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         pool.importPackage("cn.autobind.core.ResolvableConverter");
         pool.importPackage("cn.autobind.core.type.TypeWrappers");
         pool.importPackage("cn.autobind.core.binder.FieldEditor");
-        pool.importPackage("cn.autobind.autobind.ResolveConfig");
+        pool.importPackage("cn.autobind.core.config.ResolveConfig");
         pool.importPackage("cn.autobind.core.converter.ResolvableConverters");
+        pool.importPackage("cn.autobind.core.FieldConverter");
+        pool.importPackage("cn.autobind.core.converter.BeanFieldConverter");
         pool.importPackage("cn.autobind.core.Result");
         pool.importPackage("cn.autobind.core.utils.CastUtils");
         pool.importPackage("cn.autobind.core.BeanMapper");
@@ -443,12 +429,14 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         pool.importPackage("java.util.Objects");
         pool.importPackage("java.lang.reflect.Field");
         pool.importPackage("cn.autobind.core.Validator");
+        pool.importPackage("cn.autobind.core.binder.Validator");
+        pool.importPackage("cn.autobind.core.binder.FieldConditionValidator");
+        pool.importPackage("cn.autobind.core.ValidationErrors");
         pool.importPackage("org.springframework.expression.EvaluationContext");
         pool.importPackage("org.springframework.expression.Expression");
         pool.importPackage("org.springframework.expression.ExpressionParser");
         pool.importPackage("org.springframework.expression.spel.standard.SpelExpressionParser");
         pool.importPackage("org.springframework.expression.spel.support.StandardEvaluationContext");
-        pool.importPackage("org.springframework.boot.context.properties.bind.validation.ValidationErrors");
     }
 
 }

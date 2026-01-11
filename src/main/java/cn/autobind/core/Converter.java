@@ -12,13 +12,13 @@ import cn.autobind.core.config.ResolveConfig;
  * <ol>
  * <li>通过{@link ResolveConfig.customConverter}配置的converter
  * <li>通过{@link AutoBindField#customConverter}指定了单字段局部customer
- * <li>通过spi配置config converter，参考{@link ConverterProvider#getConverter}
+ * <li>通过spi配置config converter，参考{@link ConverterProvider#getSPIConverter}
  * <li>内部converter，参考 {@link ResolvableConverter}
  * </ol>
  * @author houqq
  * @date: 2025年10月21日
  * @see AutoBindField#customConverter
- * @see ConverterProvider#getConverter
+ * @see ConverterProvider#getSPIConverter
  */
 public interface Converter<S, T> {
 

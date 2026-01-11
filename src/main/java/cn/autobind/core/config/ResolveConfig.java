@@ -41,6 +41,13 @@ public class ResolveConfig {
 
     private boolean deepSeek;
 
+    /**
+     * 是否快速失败 throws Exception
+     */
+    private boolean failFast;
+
+    private boolean validationDisable;
+
     private ConvertFeature[] features = new ConvertFeature[0];
 
     private MapConvertFeature[] mapConvertFeatures = new MapConvertFeature[0];
@@ -75,6 +82,8 @@ public class ResolveConfig {
         this.charset = config.charset;
         this.attributes.putAll(config.attributes);
         this.deepSeek = config.deepSeek;
+        this.failFast = config.failFast;
+        this.validationDisable = config.validationDisable;
     }
 
     public <S, T> Converter<S, T> getCustomConverter() {
@@ -246,5 +255,21 @@ public class ResolveConfig {
         return this;
     }
 
+    public boolean failFast() {
+        return failFast;
+    }
 
+    public ResolveConfig failFast(boolean failFast) {
+        this.failFast = failFast;
+        return this;
+    }
+
+    public boolean validationDisable() {
+        return validationDisable;
+    }
+
+    public ResolveConfig validationDisable(boolean validationDisable) {
+        this.validationDisable = validationDisable;
+        return this;
+    }
 }

@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import cn.autobind.core.converter.BeanFieldConverter;
 import cn.autobind.core.type.TypeWrappers;
 import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.*;
@@ -17,8 +18,6 @@ import cn.autobind.core.utils.*;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.springframework.expression.EvaluationContext;
-import org.springframework.expression.Expression;
-import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
@@ -35,7 +34,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     private List<Validator> internalValidators = new ArrayList<>();
 
-    protected Map<String, FieldEditor> fieldEditors = new HashMap<>();
+    protected Map<String, FieldEditor<Object, Object>> fieldEditors = new HashMap<>();
 
     protected ClassWrapper classWrapper;
 
@@ -88,9 +87,9 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             Field field = beanField.getField();
             AutoBindField autoBind = beanField.getAutoBind();
             // 新增condition校验器
-            addELConditionValidator(context, autoBind, field);
+            addConditionValidator(context, autoBind, field);
             FieldTypeWrapper typeWrapper = TypeWrappers.getFieldType(field, target.getClass(), this.variableContext);
-            this.fieldEditors.put(field.getName(), new FieldEditor(getValue(map, autoBind, field), this, field, autoBind, typeWrapper, ResolvableConverters.getConverter(typeWrapper)));
+            this.fieldEditors.put(field.getName(), new FieldEditor<>(getValue(map, autoBind, field), new BeanFieldConverter(this, field, autoBind, typeWrapper, ResolvableConverters.getConverter(typeWrapper))));
         });
         // 新增全局校验器
         addGlobalValidator(validator);
@@ -114,29 +113,11 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @param: AutoBindField
      * @param: Field
      */
-    private void addELConditionValidator(EvaluationContext context, AutoBindField autoBind, Field field) {
-        // 如果autbind注解为空，或者EL表达式校验没开启，则跳过
-        if (!ConvertFeature.isEnabled(config.convertFeature(), ConvertFeature.EL_VALIDATE_ENABLE)
-                && (autoBind == null || !ConvertFeature.isEnabled(autoBind.features(), ConvertFeature.EL_VALIDATE_ENABLE))) {
+    private void addConditionValidator(EvaluationContext context, AutoBindField autoBind, Field field) {
+        if (config.validationDisable() || autoBind == null || Strings.isNullOrEmpty(autoBind.condition())) {
             return;
         }
-        if (autoBind == null || Strings.isNullOrEmpty(autoBind.condition())) {
-            return;
-        }
-        addValidator(new Validator() {
-            final ExpressionParser parser = new SpelExpressionParser();
-            @Override
-            public void validate(Object t, ValidationErrors errors) {
-                Expression exps = parser.parseExpression(autoBind.condition());
-                if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
-                    if (!Strings.isNullOrEmpty(autoBind.errorMsg())) {
-                        errors.collectError(field.getName(), field.getName() + "." + autoBind.errorMsg());
-                    } else {
-                        errors.collectError(field.getName(), field.getName() + ".bind error");
-                    }
-                }
-            }
-        });
+        addValidator(new FieldConditionValidator(context, new SpelExpressionParser(), field.getName(), autoBind.condition(), autoBind.errorMsg()));
     }
 
 
@@ -174,25 +155,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     protected void bind() {
-        fieldEditors.forEach((fieldName, fieldEditor) -> {
-            Object value = fieldEditor.edit();
-            if (value != null) {
-                Field field = fieldEditor.getField();
-                if (field == null) {
-                    return;
-                }
-                BeanMapper<?> beanMapper = fieldEditor.getMapper();
-                if (beanMapper == null || beanMapper.getTarget() == null) {
-                    return;
-                }
-                try {
-                    field.setAccessible(true);
-                    field.set(beanMapper.getTarget(), value);
-                } catch (Exception e) {
-                    return;
-                }
-            }
-        });
+        fieldEditors.forEach((fieldName, fieldEditor) -> fieldEditor.edit());
     }
 
     /**
@@ -280,6 +243,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @param: 错误信息
      * @param: 对应字段
      */
+    @Override
     public void reportFieldConvertError(String resultMsg, Field field) {
         if (field == null) {
             return;
@@ -293,14 +257,6 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         });
     }
 
-    private boolean hasValidator() {
-        return !CollectionUtils.isEmpty(internalValidators);
-    }
-
-    private List<Validator> getValidators() {
-        return internalValidators;
-    }
-
     @Override
     public ResolveConfig getConfig() {
         return config;
@@ -309,6 +265,14 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     @Override
     public T getTarget() {
         return target;
+    }
+
+    private boolean hasValidator() {
+        return !CollectionUtils.isEmpty(internalValidators);
+    }
+
+    private List<Validator> getValidators() {
+        return internalValidators;
     }
 
 }
