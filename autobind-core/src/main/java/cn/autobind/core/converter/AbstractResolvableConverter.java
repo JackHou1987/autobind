@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import cn.autobind.core.*;
+import cn.autobind.core.binder.CompatibleResult;
 import cn.autobind.core.binder.DefaultResult;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.exception.ConvertException;
@@ -46,16 +47,13 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
         }
         ResolveConfig config = Optional.ofNullable(resolveConfig).orElse(ResolveConfig.defaultConfig());
         if (source == null) {
-            Result<T> result;
             if (!Strings.isNullOrEmpty(config.defaultValue())) {
-                result = doConvert(config.defaultValue(), targetType, config);
+                Result<T> result = doConvert(config.defaultValue(), targetType, config);
+                return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
             } else {
-                result = doConvert(source, targetType, config);
+                Result<T> result = doConvert(source, targetType, config);
+                return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
             }
-            if (!result.success() && config.failFast()) {
-                throw new ConvertException(String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
-            }
-            return result;
         } else {
             if (config.getCustomConverter() == null) {
                 Converter<Object, T> converter = CastUtils.castSafe(ConverterProvider.getInstance().getSPIConverter(source.getClass(), targetType.resolve()));
@@ -63,10 +61,7 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
                     return DefaultResult.successResult(converter.convert(source));
                 } else {
                     Result<T> result = doConvert(source, targetType, config);
-                    if (!result.success() && config.failFast()) {
-                        throw new ConvertException(String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
-                    }
-                    return result;
+                    return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
                 }
             } else {
                 Converter<Object, T> customConverter = CastUtils.castSafe(config.getCustomConverter());

@@ -1,6 +1,8 @@
 package cn.autobind.api;
 
 import cn.autobind.core.Result;
+import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.binder.ExecutableResult;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,19 +28,19 @@ public class BatchBuilder {
         return this;
     }
 
-    public <T> BatchBuilder to(Class<T> targetClass, String resultKey) {
+    public <T> BatchBuilder to(String resultKey, Class<T> targetClass) {
         conversions.put(resultKey, targetClass);
         return this;
     }
 
-    public Map<String, Result<?>> execute() {
-        Map<String, Result<?>> results = new HashMap<>();
-        if (source != null) {
+    public Result<Map<String, Result<?>>> execute() {
+        return new ExecutableResult<>(() -> {
+            Map<String, Result<?>> results = new HashMap<>();
             for (Map.Entry<String, Class<?>> entry : conversions.entrySet()) {
                 Result<?> result = AutoBind.convert(source, entry.getValue());
                 results.put(entry.getKey(), result);
             }
-        }
-        return results;
+            return DefaultResult.successResult(results);
+        });
     }
 }

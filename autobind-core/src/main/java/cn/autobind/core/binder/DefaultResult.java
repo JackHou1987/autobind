@@ -110,11 +110,6 @@ public class DefaultResult<T> implements Result<T> {
         return resultCode;
     }
 
-    @Override
-    public void instance(T instance) {
-        this.instance = instance;
-    }
-
     public void error(String errorMsg) {
         this.setSuccess(false);
         this.setResultCode(Constants.FAIL_CODE);

@@ -1,6 +1,7 @@
 package cn.autobind.api;
 
 import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.binder.ExecutableResult;
 import cn.autobind.core.spi.ConverterProvider;
 import cn.autobind.core.type.TypeWrappers;
 import cn.autobind.core.converter.EnumConverter;
@@ -13,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 
 /**
@@ -169,12 +171,20 @@ public final class AutoBind {
         }
     }
 
+    public static <T> Result<CompletableFuture<T>> convertAsync(Object source, Class<T> targetClass) {
+        return new ExecutableResult<>(() -> DefaultResult.successResult(CompletableFuture.supplyAsync(() -> AutoBind.convert(source, targetClass).instance())));
+    }
+
     public static <S, T> void registerConverter(Class<S> sourceType, Class<T> targetType, Converter<S, T> converter) {
         ConverterProvider.getInstance().registerSPIConverter(sourceType, targetType, converter);
     }
 
     public static AutoBindBuilder create() {
         return new AutoBindBuilder();
+    }
+
+    public static BatchBuilder batch() {
+        return new BatchBuilder();
     }
 
     /**
@@ -190,66 +200,51 @@ public final class AutoBind {
         return new ConditionBuilder<>(condition);
     }
 
-
-    public static BatchBuilder batch() {
-        return new BatchBuilder();
-    }
-
     public static class ConditionBuilder<S> {
 
         private final boolean condition;
-
-        private S source;
 
         private ConditionBuilder(boolean condition) {
             this.condition = condition;
         }
 
         public ConditionResultBuilder<S> from(S source) {
-            this.source = source;
-            return new ConditionResultBuilder<>(this);
+            return new ConditionResultBuilder<>(source, condition);
         }
     }
 
     public static class ConditionResultBuilder<S> {
 
-        private final ConditionBuilder<S> conditionBuilder;
+        private final S source;
 
-        private ConditionResultBuilder(ConditionBuilder<S> conditionBuilder) {
-            this.conditionBuilder = conditionBuilder;
+        private final boolean condition;
+
+        private ConditionResultBuilder(S source, boolean condition) {
+            this.source = source;
+            this.condition = condition;
         }
 
-        public <T> ConditionOtherwiseBuilder<T> to(Class<T> targetClass) {
-            if (conditionBuilder.condition && conditionBuilder.source != null) {
-                Result<T> result = AutoBind.convert(conditionBuilder.source, targetClass);
-                if (result.success()) {
-                    return new ConditionOtherwiseBuilder<>(result, false);
-                } else {
-                    return new ConditionOtherwiseBuilder<>(null, true);
-                }
-            } else {
-                return new ConditionOtherwiseBuilder<>(null, true);
-            }
+        public <T> ConditionOtherwiseBuilder<S, T> to(Class<T> targetClass) {
+            return new ConditionOtherwiseBuilder<>(this);
         }
     }
 
-    public static class ConditionOtherwiseBuilder<T> {
+    public static class ConditionOtherwiseBuilder<S, T> {
 
-        private final Result<T> conditionResult;
+        private final ConditionResultBuilder<S> conditionResultBuilder;
 
-        private final boolean needOtherwise;
-
-        private ConditionOtherwiseBuilder(Result<T> conditionResult, boolean needOtherwise) {
-            this.conditionResult = conditionResult;
-            this.needOtherwise = needOtherwise;
+        private ConditionOtherwiseBuilder(ConditionResultBuilder<S> conditionResultBuilder) {
+            this.conditionResultBuilder = conditionResultBuilder;
         }
 
-        public <S> Result<T> otherwise(S source, Class<T> targetClass) {
-            if (needOtherwise) {
-                return AutoBind.convert(source, targetClass);
-            } else {
-                return conditionResult;
-            }
+        public <O> Result<T> otherwise(O source, Class<T> targetClass) {
+            return new ExecutableResult<>(() -> {
+                if (conditionResultBuilder.condition) {
+                    return AutoBind.convert(conditionResultBuilder.source, targetClass);
+                } else {
+                    return AutoBind.convert(source, targetClass);
+                }
+            });
         }
 
     }

@@ -14,8 +14,6 @@ public interface Result<T> {
 
     T instance();
 
-    void instance(T instance);
-
     String resultMsg();
 
     void setResultMsg(String resultMsg);

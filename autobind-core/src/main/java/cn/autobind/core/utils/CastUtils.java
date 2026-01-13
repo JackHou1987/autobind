@@ -98,10 +98,6 @@ public class CastUtils {
         return "        " + format(format, args);
     }
 
-    public static String formatAndIndent10(String format, Object... args) {
-        return "          " + format(format, args);
-    }
-
     public static Date parseDateTime(String str) {
         if (Strings.isNullOrEmpty(str)) {
             return null;
@@ -130,15 +126,9 @@ public class CastUtils {
         } else {
             String[] patterns = new String[] {"yyyy-MM-dd", "yyyy-MM-dd", "yyyyMMdd", "yyyyMMddHHmmss"};
             for (String pattern : patterns) {
-                DateTimeFormatter formattter = DateTimeFormatter.ofPattern(pattern);
-                LocalDate localDate = null;
                 try {
-                    localDate = LocalDate.parse(dateStr, formattter);
-                    if (localDate != null) {
-                        return localDate;
-                    }
-                } catch (Exception e) {
-                    continue;
+                    return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
+                } catch (Exception ignored) {
                 }
             }
             return null;
@@ -166,9 +156,8 @@ public class CastUtils {
         } else {
             String[] patterns = new String[] {"yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyyMMdd", "yyyyMMddHHmmss", "HHmmss", "HH:mm:ss"};
             for (String pattern : patterns) {
-                DateTimeFormatter formattter = DateTimeFormatter.ofPattern(pattern);
                 try {
-                    return LocalDateTime.parse(dateStr, formattter);
+                    return LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
                 } catch (Exception ignored) {
                 }
             }
