@@ -74,7 +74,7 @@ public class Target {
     @AutoBindField(recvFieldName = "src2")
     private BigInteger targetField;
     
-    @AutoBindField(condition = "#value > 0", errorMsg = "值必须大于0")
+    @AutoBindField(condition = "amount > 0", errorMsg = "值必须大于0")
     private int amount;
     
     @AutoBindField(format = "yyyy-MM-dd")
@@ -87,7 +87,7 @@ public class Target {
 ```java
 // 注册自定义转换器
 AutoBind.registerConverter(SourceClass.class, TargetClass.class, 
-    (source, config) -> {
+    (source, target) -> {
         // 自定义转换逻辑
         return new TargetClass();
     });
@@ -117,7 +117,7 @@ Map<String, Result<?>> results = batch.execute();
 
 | 配置项 | 说明 |
 |--------|------|
-| `dateFormat` | 日期格式 |
+| `format` | 日期格式 |
 | `scale` | 数值精度 |
 | `roundingMode` | 舍入模式 |
 | `deepSeek` | 是否深度搜索嵌套对象 |
