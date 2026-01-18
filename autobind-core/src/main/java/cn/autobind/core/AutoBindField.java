@@ -55,13 +55,6 @@ public @interface AutoBindField {
     RoundingMode roundingMode() default RoundingMode.HALF_UP;
 
     /**
-     *   指示当前字段结果集是否展开，当字段类型为map或java bean时，
-     *   该属性为true时则当前map或java bean的key或者字段设置为外层map的key和value
-     */
-    @Deprecated
-    boolean fieldExpand() default false;
-
-    /**
      *  日期字段格式
      */
     String format() default "yyyy-MM-dd HH:mm:ss";

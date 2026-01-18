@@ -9,18 +9,6 @@ package cn.autobind.core;
  * @date: 2025年10月21日
  * @see AutoBind
  */
-public abstract class TypeReference<T> {
-
-    private T instance;
-
-    protected TypeReference(T instance) {
-        this.instance = instance;
-    }
-
-    protected TypeReference() {
-    }
-
-    public T getInstance() {
-        return instance;
-    }
+public interface TypeReference<T> {
+    
 }

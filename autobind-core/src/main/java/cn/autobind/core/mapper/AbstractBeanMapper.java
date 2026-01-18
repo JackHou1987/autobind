@@ -1,4 +1,4 @@
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import cn.autobind.core.converter.BeanFieldConverter;
+import cn.autobind.core.type.BeanClassWrapper;
+import cn.autobind.core.type.BeanFieldWrapper;
 import cn.autobind.core.type.TypeWrappers;
 import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.*;
@@ -36,7 +38,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     protected Map<String, FieldEditor<Object, Object>> fieldEditors = new HashMap<>();
 
-    protected ClassWrapper classWrapper;
+    protected BeanClassWrapper beanClassWrapper;
 
     protected T target;
 
@@ -55,7 +57,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         this.variableContext = Optional.ofNullable(variableContext).orElse(new HashMap<>());
         this.config = config;
         if (TypeUtils.isJavaBeanClass(target.getClass())) {
-            this.classWrapper = ClassWrapper.forClass(this.target.getClass());
+            this.beanClassWrapper = BeanClassWrapper.forClass(this.target.getClass());
         }
     }
 
@@ -78,7 +80,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         if (target == null || !TypeUtils.isJavaBeanClass(target.getClass())) {
             return;
         }
-        Map<String, FieldWrapper> fieldNameMap = classWrapper.getFieldNameMap();
+        Map<String, BeanFieldWrapper> fieldNameMap = beanClassWrapper.getAllFields();
         if (MapUtils.isEmpty(fieldNameMap)) {
             return;
         }
@@ -89,7 +91,8 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             // 新增condition校验器
             addConditionValidator(context, autoBind, field);
             FieldTypeWrapper typeWrapper = TypeWrappers.getFieldType(field, target.getClass(), this.variableContext);
-            this.fieldEditors.put(field.getName(), new FieldEditor<>(getValue(map, autoBind, field), new BeanFieldConverter(this, field, autoBind, typeWrapper, ResolvableConverters.getConverter(typeWrapper))));
+            ResolveConfig resolveConfig = ResolveConfig.merge(config, autoBind);
+            fieldEditors.put(field.getName(), new FieldEditor<>(getValue(CastUtils.getRecvFieldName(autoBind, field), map, resolveConfig.deepSeek()), new BeanFieldConverter(this, field, resolveConfig, typeWrapper, ResolvableConverters.getConverter(typeWrapper))));
         });
         // 新增全局校验器
         addGlobalValidator(validator);
@@ -158,44 +161,12 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         fieldEditors.forEach((fieldName, fieldEditor) -> fieldEditor.edit());
     }
 
-    /**
-     *   从map中获得field名称所对应的value,如果value为空，且autoBind.defaultValue()不为空，则返回默认值
-     * @param: source map
-     * @param: autoBind
-     * @param: field
-     * @return: value
-     */
-    protected Object getValue(Map<String, Object> source, AutoBindField autoBind, Field field) {
-        String fieldName = CastUtils.getRecvFieldName(autoBind, field);
-        if (Strings.isNullOrEmpty(fieldName)) {
-            return null;
-        } else {
-            boolean deepSeek = false;
-            if (autoBind != null) {
-                deepSeek = autoBind.deepSeek();
-            }
-            return getValueOrDefault(source, fieldName, CastUtils.getDefaultValue(autoBind), deepSeek);
-        }
-    }
 
-    /**
-     * 依据receiveFieldName找到map中key对应的value
-     * @param map 待查找的map
-     * @param keyName 待查找的key名称
-     * @param defaultValue 默认值
-     * @param deepSeek 是否嵌套搜索
-     * @return keyName对应的value
-     */
-    public static Object getValueOrDefault(Map<String, Object> map, String keyName, String defaultValue, boolean deepSeek) {
-        if (MapUtils.isEmpty(map)) {
-            return defaultValue;
+    protected Object getValue(String keyName, Map<String, Object> source, boolean deepSeek) {
+        if (Strings.isNullOrEmpty(keyName) || MapUtils.isEmpty(source)) {
+            return null;
         }
-        Object fieldValue = doGetValue(map, keyName, deepSeek);
-        if (fieldValue != null) {
-            return fieldValue;
-        } else {
-            return defaultValue;
-        }
+        return doGetValue(source, keyName, deepSeek);
     }
 
     /**
@@ -204,26 +175,25 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @param: key name
      * @return: key value
      */
-    private static Object doGetValue(Map<String, Object> source, String keyName, boolean deepSeek) {
+    private Object doGetValue(Map<String, Object> source, String keyName, boolean deepSeek) {
         if (source.get(keyName) != null) {
             return source.get(keyName);
         }
         if (!deepSeek) {
             return null;
-        } else {
-            Set<Map.Entry<String, Object>> entries = source.entrySet();
-            // map中找不到字段名则递归查找嵌套map中字段名称
-            for (Map.Entry<String, Object> entry : entries) {
-                Object value = entry.getValue();
-                if (value instanceof Map) {
-                    Object fieldValue = doGetValue(CastUtils.castSafe(value), keyName, deepSeek);
-                    if (fieldValue != null) {
-                        return fieldValue;
-                    }
+        }
+        Set<Map.Entry<String, Object>> entries = source.entrySet();
+        // map中找不到字段名则递归查找嵌套map中字段名称
+        for (Map.Entry<String, Object> entry : entries) {
+            Object value = entry.getValue();
+            if (value instanceof Map) {
+                Object fieldValue = doGetValue(CastUtils.castSafe(value), keyName, deepSeek);
+                if (fieldValue != null) {
+                    return fieldValue;
                 }
             }
-            return null;
         }
+        return null;
     }
 
     /**

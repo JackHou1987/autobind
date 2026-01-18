@@ -11,18 +11,17 @@ import cn.autobind.core.FieldTypeWrapper;
 import cn.autobind.core.TypeWrapper;
 import org.springframework.core.ResolvableType;
 
-
 /**
  * @author houqq
  * @date: 2025年6月23日
  */
 public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTypeWrapper {
 
-    private ResolvableType fieldResolvableType;
+    private final ResolvableType fieldResolvableType;
 
-    private Field field;
+    private final Field field;
 
-    private Class<?> implClass;
+    private final Class<?> implClass;
 
     /**
      * 该fieldtype为泛型时,该actualType可能不为空

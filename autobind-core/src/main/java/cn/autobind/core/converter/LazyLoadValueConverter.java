@@ -5,7 +5,7 @@ package cn.autobind.core.converter;
 
 import java.util.Optional;
 
-import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.ConvertFeature;
 import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.Result;

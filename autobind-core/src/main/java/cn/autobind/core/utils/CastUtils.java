@@ -32,6 +32,8 @@ import com.google.common.base.Strings;
  * @date: 2025年8月28日
  */
 public class CastUtils {
+    
+    private static final String[] PATTERNS = new String[] {"yyyy-MM-dd HH:mm:ss", "yyyyMMddHHmmss"};
 
     public static Object formatDate(Object value, AutoBindField autoBind) {
         if (autoBind == null || value == null) {
@@ -98,13 +100,19 @@ public class CastUtils {
         return "        " + format(format, args);
     }
 
+    public static String toString(Date date) {
+        if (date == null) {
+            return null;
+        } else {
+            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(date);
+        }
+    }
+
     public static Date parseDateTime(String str) {
         if (Strings.isNullOrEmpty(str)) {
             return null;
         } else {
-            String[] patterns = new String[] {"yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyyMMdd",
-                    "yyyyMMddHHmmss", "HHmmss", "HH:mm:ss"};
-            for (String pattern : patterns) {
+            for (String pattern : PATTERNS) {
                 SimpleDateFormat formattter = new SimpleDateFormat(pattern);
                 Date date = null;
                 try {
@@ -113,9 +121,23 @@ public class CastUtils {
                         return date;
                     }
                 } catch (Exception e) {
-                    continue;
                 }
             }
+            return null;
+        }
+    }
+
+    public static Date parseDateTime(String str, String format) {
+        if (Strings.isNullOrEmpty(str)) {
+            return null;
+        }
+        if (Strings.isNullOrEmpty(format)) {
+            return parseDateTime(str);
+        }
+        SimpleDateFormat formattter = new SimpleDateFormat(format);
+        try {
+            return formattter.parse(str);
+        } catch (Exception e) {
             return null;
         }
     }
@@ -124,8 +146,7 @@ public class CastUtils {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
         } else {
-            String[] patterns = new String[] {"yyyy-MM-dd", "yyyy-MM-dd", "yyyyMMdd", "yyyyMMddHHmmss"};
-            for (String pattern : patterns) {
+            for (String pattern : PATTERNS) {
                 try {
                     return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
                 } catch (Exception ignored) {
@@ -134,12 +155,26 @@ public class CastUtils {
             return null;
         }
     }
+
+    public static LocalDate parseLocalDate(String dateStr, String format) {
+        if (Strings.isNullOrEmpty(dateStr)) {
+            return null;
+        }
+        if (Strings.isNullOrEmpty(format)) {
+            return parseLocalDate(dateStr);
+        }
+        try {
+            return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(format));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     public static LocalTime parseLocalTime(String dateStr) {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
         } else {
-            String[] patterns = new String[] {"HH:mm:ss", "HH:mm", "hh:mma"};
-            for (String pattern : patterns) {
+            for (String pattern : PATTERNS) {
                 DateTimeFormatter formater = DateTimeFormatter.ofPattern(pattern);
                 try {
                     return LocalTime.parse(dateStr, formater);
@@ -150,17 +185,45 @@ public class CastUtils {
         }
     }
 
+    public static LocalTime parseLocalTime(String dateStr, String format) {
+        if (Strings.isNullOrEmpty(dateStr)) {
+            return null;
+        }
+        if (Strings.isNullOrEmpty(format)) {
+            return parseLocalTime(dateStr);
+        }
+        try {
+            DateTimeFormatter formater = DateTimeFormatter.ofPattern(format);
+            return LocalTime.parse(dateStr, formater);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     public static LocalDateTime parseLocalDateTime(String dateStr) {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
         } else {
-            String[] patterns = new String[] {"yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyyMMdd", "yyyyMMddHHmmss", "HHmmss", "HH:mm:ss"};
-            for (String pattern : patterns) {
+            for (String pattern : PATTERNS) {
                 try {
                     return LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
                 } catch (Exception ignored) {
                 }
             }
+            return null;
+        }
+    }
+
+    public static LocalDateTime parseLocalDateTime(String dateStr, String format) {
+        if (Strings.isNullOrEmpty(dateStr)) {
+            return null;
+        }
+        if (Strings.isNullOrEmpty(format)) {
+            return parseLocalDateTime(dateStr);
+        }
+        try {
+            return LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(format));
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -510,6 +573,7 @@ public class CastUtils {
             return null;
         }
     }
+
     public static String getRecvFieldName(AutoBindField autoBind, Field field) {
         if (autoBind == null && field == null) {
             return null;
@@ -523,6 +587,7 @@ public class CastUtils {
             }
         }
     }
+
 
     public static String getRoundingModeStr(RoundingMode roundingMode) {
         if (roundingMode == null) {

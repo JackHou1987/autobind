@@ -22,7 +22,7 @@ import cn.autobind.core.ConvertFeature;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
@@ -42,7 +42,7 @@ public class StringConverter extends AbstractResolvableConverter {
             if (!Strings.isNullOrEmpty(config.format())) {
                 return new SimpleDateFormat(config.format()).format(value);
             } else {
-                return String.valueOf(value);
+                return CastUtils.toString(value);
             }
         });
         registerConfigurableConverter(Calendar.class, String.class, (value, config) -> {

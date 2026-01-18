@@ -5,6 +5,7 @@ import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.exception.ConvertException;
 
 import java.lang.reflect.Field;
+import java.util.Optional;
 
 /**
  * @author houqq
@@ -22,7 +23,7 @@ public class BeanFieldConverter implements FieldConverter<Object, Object> {
 
     private final TypeWrapper targetType;
 
-    private final AutoBindField autoBind;
+    private final ResolveConfig resolveConfig;
 
     public BeanFieldConverter(BeanMapper<?> mapper, Field field, AutoBindField autoBind, TypeWrapper targetType, ResolvableConverter converter) {
         if (mapper == null) {
@@ -41,12 +42,31 @@ public class BeanFieldConverter implements FieldConverter<Object, Object> {
         this.mapper = mapper;
         this.field = field;
         this.targetType = targetType;
-        this.autoBind = autoBind;
+        this.resolveConfig = ResolveConfig.merge(mapper.getConfig(), autoBind);
+    }
+
+    public BeanFieldConverter(BeanMapper<?> mapper, Field field, ResolveConfig resolveConfig, TypeWrapper targetType, ResolvableConverter converter) {
+        if (mapper == null) {
+            throw new ConvertException("create field convert error: mapper not found");
+        }
+        if (field == null) {
+            throw new ConvertException("create field convert error: field not found");
+        }
+        if (targetType == null) {
+            throw new ConvertException("create field convert error: target type not found");
+        }
+        if (converter == null) {
+            throw new ConvertException("create field convert error: converter not found");
+        }
+        this.converter = converter;
+        this.mapper = mapper;
+        this.field = field;
+        this.targetType = targetType;
+        this.resolveConfig = Optional.ofNullable(resolveConfig).orElse(ResolveConfig.defaultConfig());
     }
 
     @Override
     public Object convert(Object source) {
-        ResolveConfig resolveConfig = ResolveConfig.merge(mapper.getConfig(), autoBind);
         Result<Object> result = converter.convert(source, targetType, resolveConfig);
         if (!result.success()) {
             mapper.reportFieldConvertError(result.resultMsg(), field);

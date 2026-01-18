@@ -1,4 +1,4 @@
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.Result;
 import cn.autobind.core.exception.ConvertException;
@@ -49,11 +49,6 @@ public class CompatibleResult<T> implements Result<T> {
     @Override
     public void setResultMsg(String resultMsg) {
         result.setResultMsg(resultMsg);
-    }
-
-    @Override
-    public String getResultCode() {
-        return result.getResultCode();
     }
 
     @Override

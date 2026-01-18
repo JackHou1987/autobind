@@ -13,7 +13,7 @@ import cn.autobind.core.ConfigurableConverter;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 import com.google.common.base.Strings;
 
@@ -44,21 +44,21 @@ public class NumberConverter extends AbstractResolvableConverter {
 
         });
         registerConfigurableConverter(OptionalInt.class, Byte.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (byte) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Byte.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (byte) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Byte.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (byte) value.orElse(0);
@@ -79,21 +79,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, Short.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (short) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Short.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (short) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Short.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (short) value.orElse(0);
@@ -128,42 +128,42 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, int.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0;
             } else {
                 return value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalInt.class, Integer.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, int.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0;
             } else {
                 return (int) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Integer.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (int) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, int.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0;
             } else {
                 return (int) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Integer.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (int) value.orElse(0);
@@ -198,42 +198,42 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0L;
             } else {
                 return (long) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalInt.class, Long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (long) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0L;
             } else {
                 return (long) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0L;
             } else {
-                return (long) value.orElse(0);
+                return value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0L;
             } else {
                 return (long) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Long.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (long) value.orElse(0);
@@ -278,42 +278,42 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0f;
             } else {
                 return (float) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalInt.class, Float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (float) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0f;
             } else {
                 return (float) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (float) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0f;
             } else {
                 return (float) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Float.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (float) value.orElse(0);
@@ -348,45 +348,45 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0d;
             } else {
                 return (double) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalInt.class, Double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (double) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0d;
             } else {
                 return (double) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalLong.class, Double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return (double) value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return 0d;
             } else {
-                return (double) value.orElse(0);
+                return value.orElse(0);
             }
         });
         registerConfigurableConverter(OptionalDouble.class, Double.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
-                return (double) value.orElse(0);
+                return value.orElse(0);
             }
         });
         registerConfigurableConverter(Number.class, BigInteger.class, (value, config) -> {
@@ -404,21 +404,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, BigInteger.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigInteger.valueOf(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalLong.class, BigInteger.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigInteger.valueOf(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalDouble.class, BigInteger.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigInteger.valueOf((long) value.orElse(0));
@@ -439,21 +439,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, BigDecimal.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigDecimal.valueOf(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalLong.class, BigDecimal.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigDecimal.valueOf(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalDouble.class, BigDecimal.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return null;
             } else {
                 return BigDecimal.valueOf(value.orElse(0));
@@ -474,21 +474,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalLong.class, OptionalInt.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalInt.empty();
             } else {
                 return OptionalInt.of((int) value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalDouble.class, OptionalInt.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalInt.empty();
             } else {
                 return OptionalInt.of((int) value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalInt.class, OptionalInt.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalInt.empty();
             } else {
                 return value;
@@ -509,21 +509,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalInt.class, OptionalLong.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalLong.empty();
             } else {
                 return OptionalLong.of(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalDouble.class, OptionalLong.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalLong.empty();
             } else {
                 return OptionalLong.of((long) value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalLong.class, OptionalLong.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalLong.empty();
             } else {
                 return value;
@@ -544,21 +544,21 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(OptionalLong.class, OptionalDouble.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalDouble.empty();
             } else {
                 return OptionalDouble.of(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalInt.class, OptionalDouble.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalDouble.empty();
             } else {
                 return OptionalDouble.of(value.orElse(0));
             }
         });
         registerConfigurableConverter(OptionalDouble.class, OptionalDouble.class, (value, config) -> {
-            if (value == null) {
+            if (!value.isPresent()) {
                 return OptionalDouble.empty();
             } else {
                 return value;
@@ -568,8 +568,11 @@ public class NumberConverter extends AbstractResolvableConverter {
 
     @Override
     protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
-        Class<?> targetCls = targetType.resolve();
+        if (source == null) {
+            return DefaultResult.successResult();
+        }
         try {
+            Class<?> targetCls = targetType.resolve();
             if (source instanceof Number) {
                 ConfigurableConverter<Number, Object> converter = CastUtils.castSafe(getConfigurableConverter(Number.class, targetCls));
                 if (converter == null) {

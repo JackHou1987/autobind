@@ -1,7 +1,7 @@
 /**
  *
  */
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.BeanMapper;
 import cn.autobind.core.config.ResolveConfig;

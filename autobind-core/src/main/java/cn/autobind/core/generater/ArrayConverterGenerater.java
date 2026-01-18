@@ -35,9 +35,9 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
     // outerkey -> target array class, innerkey -> source class(缓存source为object的array resolver缓存)
     private static Map<Class<?>, Map<Class<?>, ResolvableConverter>> arrayResolverCache = new ConcurrentHashMap<>();
 
-    private Class<?> sourceClass;
+    private final Class<?> sourceClass;
 
-    private TypeWrapper targetType;
+    private final TypeWrapper targetType;
 
     public ArrayConverterGenerater(Class<?> sourceClass, TypeWrapper targetType) {
         if (sourceClass == null || targetType == null || targetType.resolve() == null) {
@@ -142,7 +142,7 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
         pool.importPackage("cn.autobind.core.ResolvableConverter");
         pool.importPackage("cn.autobind.core.converter.ResolvableConverters");
         pool.importPackage("cn.autobind.core.Result");
-        pool.importPackage("cn.autobind.core.binder.DefaultResult");
+        pool.importPackage("cn.autobind.core.mapper.DefaultResult");
         pool.importPackage("cn.autobind.core.utils.TypeUtils");
         pool.importPackage("cn.autobind.core.utils.CastUtils");
         pool.importPackage("cn.autobind.core.TypeWrapper");

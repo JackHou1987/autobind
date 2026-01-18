@@ -1,4 +1,4 @@
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.ValidationErrors;
 import cn.autobind.core.Validator;
@@ -37,12 +37,16 @@ public class FieldConditionValidator implements Validator {
     @Override
     public void validate(Object object, ValidationErrors errors) {
         Expression exps = parser.parseExpression(condition);
-        if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
-            if (!Strings.isNullOrEmpty(errorMsg)) {
-                errors.collectError(fieldName, fieldName + "." + errorMsg);
-            } else {
-                errors.collectError(fieldName, fieldName + ".bind error");
+        try {
+            if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
+                if (!Strings.isNullOrEmpty(errorMsg)) {
+                    errors.collectError(fieldName, fieldName + "." + errorMsg);
+                } else {
+                    errors.collectError(fieldName, fieldName + ".bind error");
+                }
             }
+        } catch (Exception e) {
+            errors.collectError(fieldName, fieldName + "." + e.getMessage());
         }
     }
 }

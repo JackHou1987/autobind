@@ -1,7 +1,7 @@
 /**
  *
  */
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.Result;
@@ -9,7 +9,7 @@ import com.alibaba.fastjson.JSONObject;
 
 
 /**
- *    缺省Result
+ * 缺省Result
  * @author houqq
  * @date: 2025年7月9日
  */
@@ -49,9 +49,9 @@ public class DefaultResult<T> implements Result<T> {
         return new DefaultResult<>(instance, false, Constants.FAIL_CODE, resultMsg);
     }
 
-    public static <T> Result<T> errorResult(String resultCode, String resultMsg) {
-        return new DefaultResult<>(null, false, resultCode, resultMsg);
-    }
+//    public static <T> Result<T> errorResult(String resultCode, String resultMsg) {
+//        return new DefaultResult<>(null, false, resultCode, resultMsg);
+//    }
 
     public static <T> Result<T> errorResult(String resultMsg) {
         return new DefaultResult<>(null, false, Constants.FAIL_CODE, resultMsg);
@@ -103,11 +103,6 @@ public class DefaultResult<T> implements Result<T> {
     public String toString() {
         return "DefaultResult [success=" + success + ", resultCode=" + resultCode + ", resultMsg=" + resultMsg
                 + ", instance=" + JSONObject.toJSONString(instance) + "]";
-    }
-
-    @Override
-    public String getResultCode() {
-        return resultCode;
     }
 
     public void error(String errorMsg) {

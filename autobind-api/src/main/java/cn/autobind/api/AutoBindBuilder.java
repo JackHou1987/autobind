@@ -51,9 +51,9 @@ public final class AutoBindBuilder {
         return AutoBind.convert(source, targetClass, config);
     }
 
-    public <S, T> Result<List<T>> convertToList(S source) {
-        return AutoBind.convertToList(source, config);
-    }
+//    public <S, T> Result<List<T>> convertToList(S source) {
+//        return AutoBind.convertToList(source, config);
+//    }
 
     public void failFast(boolean failFast) {
         config.failFast(failFast);

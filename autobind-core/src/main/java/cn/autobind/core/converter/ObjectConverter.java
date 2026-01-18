@@ -8,7 +8,7 @@ import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 
 /**

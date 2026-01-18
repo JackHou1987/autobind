@@ -1,4 +1,4 @@
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.Result;
 import cn.autobind.core.ResultExecutor;
@@ -41,11 +41,6 @@ public class ExecutableResult<T> implements Result<T> {
     @Override
     public void setResultMsg(String resultMsg) {
         execute().setResultMsg(resultMsg);
-    }
-
-    @Override
-    public String getResultCode() {
-        return execute().getResultCode();
     }
 
     @Override

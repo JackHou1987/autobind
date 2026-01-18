@@ -20,6 +20,7 @@ import cn.autobind.core.config.ResolveConfig;
  * @see AutoBindField#customConverter
  * @see ConverterProvider#getSPIConverter
  */
+@FunctionalInterface
 public interface Converter<S, T> {
 
     T convert(S source);

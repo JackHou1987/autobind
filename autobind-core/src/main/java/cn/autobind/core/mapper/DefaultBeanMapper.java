@@ -1,12 +1,15 @@
 /**
  *
  */
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
+import cn.autobind.core.type.BeanClassWrapper;
+import cn.autobind.core.type.BeanFieldWrapper;
 import cn.autobind.core.type.TypeWrappers;
 import cn.autobind.core.AutoBindField;
 import cn.autobind.core.Result;
@@ -14,8 +17,6 @@ import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.Validator;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.utils.CastUtils;
-import cn.autobind.core.utils.ClassWrapper;
-import cn.autobind.core.utils.FieldWrapper;
 import cn.autobind.core.utils.TypeUtils;
 import org.apache.commons.collections4.MapUtils;
 
@@ -75,8 +76,8 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
         if (target == null || !TypeUtils.isJavaBeanClass(target.getClass())) {
             return new HashMap<>();
         }
-        Map<String, Object> result = new HashMap<>();
-        Map<String, FieldWrapper> targetFields = ClassWrapper.forClass(target.getClass()).getFieldNameMap();
+        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, BeanFieldWrapper> targetFields = BeanClassWrapper.forClass(target.getClass()).getAllFields();
         if (MapUtils.isEmpty(targetFields)) {
             return result;
         }
@@ -85,12 +86,7 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
             AutoBindField autoBind = fieldWrapper.getAutoBind();
             Object value = CastUtils.getFieldValue(field, target);
             Class<?> valueClass = TypeUtils.getFieldActualClass(field, value);
-            // 值类型是集合、map和数组
-            if (TypeUtils.isCollectionClass(valueClass)
-                    || TypeUtils.isMapClass(valueClass)
-                    || TypeUtils.isArrayClass(valueClass)) {
-                result.putAll(collectSendFieldNameObjects(autoBind, field, value));
-            } else if (TypeUtils.isJavaBeanClass(valueClass)) {
+            if (TypeUtils.isJavaBeanClass(valueClass)) {
                 // 如果已有字段、字段所属object映射关系,则跳过,防止循环引用无限递归
                 if (javaBeanFieldObject.get(field) != null) {
                     return;
@@ -107,8 +103,23 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
                     }
                     result.putAll(collectSendFieldNameObjects(autoBind, field, beanMap));
                 } catch (Exception e) {
-                    result.putAll(new HashMap<>());
+                    result.putAll(new LinkedHashMap<>());
                 }
+            }
+        });
+        targetFields.forEach((name, fieldWrapper) -> {
+            Field field = fieldWrapper.getField();
+            AutoBindField autoBind = fieldWrapper.getAutoBind();
+            Object value = CastUtils.getFieldValue(field, target);
+            Class<?> valueClass = TypeUtils.getFieldActualClass(field, value);
+            if (TypeUtils.isJavaBeanClass(valueClass)) {
+                return;
+            }
+            // 值类型是集合、map和数组
+            if (TypeUtils.isCollectionClass(valueClass)
+                    || TypeUtils.isMapClass(valueClass)
+                    || TypeUtils.isArrayClass(valueClass)) {
+                result.putAll(collectSendFieldNameObjects(autoBind, field, value));
             } else {
                 if (value == null && autoBind != null) {
                     String defaultValue = autoBind.defaultValue();
@@ -129,7 +140,7 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
     }
 
     private Map<String, Object> collectSendFieldNameObjects(AutoBindField autoBind, Field field, Object value) {
-        Map<String, Object> result = new HashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
         String[] fieldNames = CastUtils.getSendFieldNames(autoBind, field);
         if (fieldNames != null) {
             for (String fieldName : fieldNames) {

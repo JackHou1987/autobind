@@ -18,7 +18,5 @@ public interface Result<T> {
 
     void setResultMsg(String resultMsg);
 
-    String getResultCode();
-
     void setResultCode(String resultCode);
 }

@@ -1,7 +1,7 @@
 /**
  *
  */
-package cn.autobind.core.binder;
+package cn.autobind.core.mapper;
 
 import cn.autobind.core.*;
 import cn.autobind.core.exception.AutoBindException;

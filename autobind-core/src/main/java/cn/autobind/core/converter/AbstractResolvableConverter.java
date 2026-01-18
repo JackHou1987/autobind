@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import cn.autobind.core.*;
-import cn.autobind.core.binder.CompatibleResult;
-import cn.autobind.core.binder.DefaultResult;
+import cn.autobind.core.mapper.CompatibleResult;
+import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.exception.ConvertException;
 import cn.autobind.core.spi.ConverterProvider;
