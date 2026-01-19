@@ -39,8 +39,7 @@ public class AutoBindTest {
         source.setBirthday(birthday);
         source.setUpdateTime("20260117142323");
         source.setCreateDate("20260117142323");
-        Result<Target> result = AutoBind.convert(source, Target.class);
-        Target target = result.instance();
+        Target target = AutoBind.convert(source, Target.class);
         Assert.assertNotNull(target);
         long id = Optional.ofNullable(target.getId()).orElse(0L);
         Assert.assertEquals(1L, id);
@@ -74,8 +73,7 @@ public class AutoBindTest {
     @Test
     public void testBeanToMapConversion() {
         Source source = new Source(1L, "张三", 25);
-        Result<Map<String, Object>> result = AutoBind.beanToMap(source);
-        Map<String, Object> map = result.instance();
+        Map<String, Object> map = AutoBind.beanToMap(source);
         Assert.assertNotNull(map);
         Assert.assertEquals(1L, map.get("id"));
         Assert.assertEquals("张三", map.get("name"));
@@ -101,9 +99,7 @@ public class AutoBindTest {
         sourceMap.put("id", 1L);
         sourceMap.put("name", "张三");
         sourceMap.put("age", 25);
-        Result<Target> targetResult = AutoBind.mapToBean(sourceMap, Target.class);
-        Assert.assertNotNull(targetResult);
-        Target target = targetResult.instance();
+        Target target = AutoBind.mapToBean(sourceMap, Target.class);
         Assert.assertNotNull(target);
         long id = Optional.ofNullable(target.getId()).orElse(0L);
         Assert.assertEquals(1L, id);

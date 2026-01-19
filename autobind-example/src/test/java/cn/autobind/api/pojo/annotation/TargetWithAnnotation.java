@@ -19,6 +19,7 @@ public class TargetWithAnnotation {
     @AutoBindField(condition = "userAge >= 18", defaultValue = "未成年")
     private String ageGroup;
 
+    @AutoBindField(defaultValue = "I'm target")
     private String desc;
 
     public int getUserAge() {

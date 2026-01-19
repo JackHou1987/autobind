@@ -26,35 +26,19 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class AutoBind {
 
-    public static <T> Result<T> convert(Object source, Class<T> targetClass) {
+    public static <T> T convert(Object source, Class<T> targetClass) {
         return convert(source, targetClass, null);
     }
 
-    public static <T> T safeConvert(Object source, Class<T> targetClass) {
-        try {
-            return convert(source, targetClass).instance();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public static <T> Result<T> convert(Object source, Class<T> targetClass, ResolveConfig config) {
+    public static <T> T convert(Object source, Class<T> targetClass, ResolveConfig config) {
         if (targetClass == null) {
             throw new IllegalArgumentException("source or target type can not be null");
         }
-        ResolvableConverter converter = ResolvableConverters.getConverter(targetClass);
-        return convert(converter, source, TypeWrappers.getType(targetClass), config);
+        return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(targetClass), source, TypeWrappers.getType(targetClass), config).instance());
     }
 
-    public static <T> Result<T> safeConvert(Object source, Class<T> targetClass, ResolveConfig config) {
-        try {
-            return convert(source, targetClass, config);
-        } catch (Exception e) {
-            return null;
-        }
-    }
 
-    public static <T> Result<T> convert(Object source, TypeReference<T> reference, ResolveConfig config) {
+    public static <T> T convert(Object source, TypeReference<T> reference, ResolveConfig config) {
         if (reference == null) {
             throw new IllegalArgumentException("source or reference type can not be null");
         }
@@ -66,55 +50,65 @@ public final class AutoBind {
         if (targetCls == null) {
             throw new IllegalStateException("target type can not be null");
         }
-        ResolvableConverter resolver = ResolvableConverters.getConverter(targetCls);
-        return convert(resolver, source, targetType.getGeneric(0), config);
+        return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), config).instance());
     }
 
-    public static <T> T safeConvert(Object source, TypeReference<T> reference, ResolveConfig config) {
-        try {
-            return convert(source, reference, config).instance();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public static <T> Result<T> convert(Object source, TypeReference<T> reference) {
+    public static <T> T convert(Object source, TypeReference<T> reference) {
         return convert(source, reference, null);
     }
 
-    public static <T> T safeConvert(Object source, TypeReference<T> reference) {
-        try {
-            return convert(source, reference).instance();
-        } catch (Exception e) {
-            return null;
+    public static <T> Result<T> safeConvert(Object source, Class<T> targetClass) {
+        return safeConvert(source, targetClass, null);
+    }
+
+    public static <T> Result<T> safeConvert(Object source, Class<T> targetClass, ResolveConfig resolveConfig) {
+        return doConvert(ResolvableConverters.getConverter(targetClass), source, TypeWrappers.getType(targetClass), Optional.ofNullable(resolveConfig).orElse(ResolveConfig.defaultConfig().failFast(false)));
+    }
+
+    public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference, ResolveConfig config) {
+        if (reference == null) {
+            throw new IllegalArgumentException("source or reference type can not be null");
         }
+        TypeWrapper targetType = TypeWrappers.getType(TypeReference.class, reference.getClass());
+        if (targetType.getGeneric(0) == null) {
+            throw new IllegalStateException("reference generic type can not be null");
+        }
+        Class<?> targetCls = targetType.getGeneric(0).resolve();
+        if (targetCls == null) {
+            throw new IllegalStateException("target type can not be null");
+        }
+        return doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig()).failFast(false));
+    }
+
+    public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference) {
+        return safeConvert(source, reference, ResolveConfig.defaultConfig());
     }
 
     public static <T> Result<T> deepConvert(Object source, TypeReference<T> reference) {
-        return convert(source, reference, ResolveConfig.create().deepSeek(true));
+        return safeConvert(source, reference, ResolveConfig.create().deepSeek(true));
     }
 
     public static <T> Result<T> deepConvert(Object source, Class<T> targetClass) {
-        return convert(source, targetClass, ResolveConfig.create().deepSeek(true));
+        return safeConvert(source, targetClass, ResolveConfig.create().deepSeek(true));
     }
 
     public static <T> Result<T> deepFastConvert(Object source, Class<T> targetClass) {
-        return convert(source, targetClass, ResolveConfig.create().deepSeek(true).fastMode(true));
+        return safeConvert(source, targetClass, ResolveConfig.create().deepSeek(true).fastMode(true));
     }
 
-    public static <S> Result<Map<String, Object>> beanToMap(S source) {
+    public static <S> Map<String, Object> beanToMap(S source) {
         return convert(source, new TypeReference<Map<String, Object>>() {}, ResolveConfig.defaultConfig());
     }
 
-    public static <T> Result<T> mapToBean(Map<String, Object> map, Class<T> targetClass) {
-        return mapToBean(map, targetClass, ResolveConfig.defaultConfig());
+    public static <T> T mapToBean(Map<String, Object> map, Class<T> targetClass) {
+        return convert(map, targetClass, ResolveConfig.defaultConfig());
     }
 
-    public static <T> Result<T> mapToBean(Map<String, Object> map, Class<T> targetClass, ResolveConfig config) {
+    public static <T> T mapToBean(Map<String, Object> map, Class<T> targetClass, ResolveConfig config) {
         return convert(map, targetClass, config);
     }
 
-    public static <S> Result<Map<String, Object>> beanToMap(S source, ResolveConfig config) {
+    public static <S> Map<String, Object> beanToMap(S source, ResolveConfig config) {
         return convert(source, new TypeReference<Map<String, Object>>() {}, config);
     }
 
@@ -124,58 +118,58 @@ public final class AutoBind {
 
     public static <T> List<T> convertToList(Object source, TypeReference<List<T>> typeReference) {
         if (typeReference != null) {
-            return convert(source, typeReference, ResolveConfig.create().failFast(true)).instance();
+            return convert(source, typeReference, ResolveConfig.create().failFast(true));
         } else {
-            return CastUtils.castSafe(convert(ResolvableConverters.getConverter(List.class), source, TypeWrappers.getType(List.class), ResolveConfig.create().failFast(true)).instance());
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, TypeWrappers.getType(List.class), ResolveConfig.create().failFast(true)).instance());
         }
     }
 
     public static Long convertToLong(Object source) {
-        return convert(source, Long.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Long.class, ResolveConfig.create().failFast(true));
     }
 
     public static Integer convertToInteger(Object source) {
-        return convert(source, Integer.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Integer.class, ResolveConfig.create().failFast(true));
     }
 
     public static Float convertToFloat(Object source) {
-        return convert(source, Float.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Float.class, ResolveConfig.create().failFast(true));
     }
 
     public static BigDecimal convertToBigDecimal(Object source) {
-        return convert(source, BigDecimal.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, BigDecimal.class, ResolveConfig.create().failFast(true));
     }
 
     public static Double convertToDouble(Object source) {
-        return convert(source, Double.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Double.class, ResolveConfig.create().failFast(true));
     }
 
     public static Short convertToShort(Object source) {
-        return convert(source, Short.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Short.class, ResolveConfig.create().failFast(true));
     }
 
     public static Byte convertToByte(Object source) {
-        return convert(source, Byte.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Byte.class, ResolveConfig.create().failFast(true));
     }
 
     public static Character convertToCharacter(Object source) {
-        return convert(source, Character.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Character.class, ResolveConfig.create().failFast(true));
     }
 
     public static Date convertToDate(Object source) {
-        return convert(source, Date.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, Date.class, ResolveConfig.create().failFast(true));
     }
 
     public static LocalDate convertToLocalDate(Object source) {
-        return convert(source, LocalDate.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, LocalDate.class, ResolveConfig.create().failFast(true));
     }
 
     public static LocalDateTime convertToLocalDateTime(Object source) {
-        return convert(source, LocalDateTime.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, LocalDateTime.class, ResolveConfig.create().failFast(true));
     }
 
     public static LocalTime convertToLocalTime(Object source) {
-        return convert(source, LocalTime.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, LocalTime.class, ResolveConfig.create().failFast(true));
     }
 
     public static Object[] convertToArray(Object source) {
@@ -184,24 +178,24 @@ public final class AutoBind {
 
     public static <T> T[] convertToArray(Object source, TypeReference<T[]> typeReference) {
         if (typeReference != null) {
-            return convert(source, typeReference, ResolveConfig.create().failFast(true)).instance();
+            return convert(source, typeReference, ResolveConfig.create().failFast(true));
         } else {
-            return CastUtils.castSafe(convert(ResolvableConverters.getConverter(Object[].class), source, TypeWrappers.getType(Object[].class), ResolveConfig.create().failFast(true)).instance());
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(Object[].class), source, TypeWrappers.getType(Object[].class), ResolveConfig.create().failFast(true)).instance());
         }
     }
 
     public static String convertToString(Object object) {
-        return convert(object, String.class, ResolveConfig.create().failFast(true)).instance();
+        return convert(object, String.class, ResolveConfig.create().failFast(true));
     }
 
     public static <T> T convertToEnum(Object source, Class<T> enumClass) {
         if (enumClass == null || !enumClass.isEnum()) {
             return null;
         }
-        return convert(source, enumClass, ResolveConfig.create().failFast(true)).instance();
+        return convert(source, enumClass, ResolveConfig.create().failFast(true));
     }
 
-    private static <T> Result<T> convert(ResolvableConverter converter, Object source, TypeWrapper targetType, ResolveConfig config) {
+    private static <T> Result<T> doConvert(ResolvableConverter converter, Object source, TypeWrapper targetType, ResolveConfig config) {
         if (targetType == null) {
             throw new IllegalArgumentException("can not convert source to target: target type not found");
         }
@@ -217,7 +211,7 @@ public final class AutoBind {
     }
 
     public static <T> Result<CompletableFuture<T>> convertAsync(Object source, Class<T> targetClass) {
-        return new ExecutableResult<>(() -> DefaultResult.successResult(CompletableFuture.supplyAsync(() -> AutoBind.convert(source, targetClass).instance())));
+        return new ExecutableResult<>(() -> DefaultResult.successResult(CompletableFuture.supplyAsync(() -> AutoBind.convert(source, targetClass))));
     }
 
     public static <S, T> void registerConverter(Class<S> sourceType, Class<T> targetType, Converter<S, T> converter) {

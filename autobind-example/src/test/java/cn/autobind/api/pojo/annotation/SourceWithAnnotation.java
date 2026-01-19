@@ -19,6 +19,8 @@ public class SourceWithAnnotation {
     @AutoBindField(sendFieldName = "desc")
     private String description;
 
+    private SourceDeepWithAnnotation sourceDeepWithAnnotation;
+
     public String getLastName() {
         return lastName;
     }
@@ -49,5 +51,13 @@ public class SourceWithAnnotation {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public SourceDeepWithAnnotation getSourceDeepWithAnnotation() {
+        return sourceDeepWithAnnotation;
+    }
+
+    public void setSourceDeepWithAnnotation(SourceDeepWithAnnotation sourceDeepWithAnnotation) {
+        this.sourceDeepWithAnnotation = sourceDeepWithAnnotation;
     }
 }

@@ -17,22 +17,18 @@ public class DefaultResult<T> implements Result<T> {
 
     private boolean success;
 
-    private String resultCode;
-
     private String resultMsg;
 
     private T instance;
 
-    public DefaultResult(T instance, boolean success, String resultCode, String resultMsg) {
+    public DefaultResult(T instance, boolean success, String resultMsg) {
         this.instance = instance;
         this.success = success;
-        this.resultCode = resultCode;
         this.resultMsg = resultMsg;
     }
 
     public DefaultResult() {
         success = true;
-        resultCode = Constants.SUCCESS_CODE;
         resultMsg = Constants.SUCCESS_MESSAGE;
     }
 
@@ -42,35 +38,31 @@ public class DefaultResult<T> implements Result<T> {
     }
 
     public static <T> Result<T> errorResult(T instance, String resultCode, String resultMsg) {
-        return new DefaultResult<>(instance, false, resultCode, resultMsg);
+        return new DefaultResult<>(instance, false, resultMsg);
     }
 
     public static <T> Result<T> errorResult(T instance, String resultMsg) {
-        return new DefaultResult<>(instance, false, Constants.FAIL_CODE, resultMsg);
+        return new DefaultResult<>(instance, false, resultMsg);
     }
 
-//    public static <T> Result<T> errorResult(String resultCode, String resultMsg) {
-//        return new DefaultResult<>(null, false, resultCode, resultMsg);
-//    }
-
     public static <T> Result<T> errorResult(String resultMsg) {
-        return new DefaultResult<>(null, false, Constants.FAIL_CODE, resultMsg);
+        return new DefaultResult<>(null, false, resultMsg);
     }
 
     public static <T> Result<T> errorResult(T instance) {
-        return new DefaultResult<>(instance, false, Constants.FAIL_CODE, Constants.FAIL_MESSAGE);
+        return new DefaultResult<>(instance, false, Constants.FAIL_MESSAGE);
     }
 
     public static <T> Result<T> errorResult() {
-        return new DefaultResult<>(null, false, Constants.FAIL_CODE, Constants.FAIL_MESSAGE);
+        return new DefaultResult<>(null, false, Constants.FAIL_MESSAGE);
     }
 
     public static <T> Result<T> successResult(T instance) {
-        return new DefaultResult<>(instance, true, Constants.SUCCESS_CODE, Constants.SUCCESS_MESSAGE);
+        return new DefaultResult<>(instance, true, Constants.SUCCESS_MESSAGE);
     }
 
     public static <T> Result<T> successResult() {
-        return new DefaultResult<>(null, true, Constants.SUCCESS_CODE, Constants.SUCCESS_MESSAGE);
+        return new DefaultResult<>(null, true, Constants.SUCCESS_MESSAGE);
     }
 
     @Override
@@ -87,10 +79,6 @@ public class DefaultResult<T> implements Result<T> {
         this.success = success;
     }
 
-    public void setResultCode(String resultCode) {
-        this.resultCode = resultCode;
-    }
-
     public void setResultMsg(String resultMsg) {
         this.resultMsg = resultMsg;
     }
@@ -101,13 +89,12 @@ public class DefaultResult<T> implements Result<T> {
 
     @Override
     public String toString() {
-        return "DefaultResult [success=" + success + ", resultCode=" + resultCode + ", resultMsg=" + resultMsg
+        return "DefaultResult [success=" + success + ", resultMsg=" + resultMsg
                 + ", instance=" + JSONObject.toJSONString(instance) + "]";
     }
 
     public void error(String errorMsg) {
         this.setSuccess(false);
-        this.setResultCode(Constants.FAIL_CODE);
         this.setResultMsg(errorMsg);
     }
 }

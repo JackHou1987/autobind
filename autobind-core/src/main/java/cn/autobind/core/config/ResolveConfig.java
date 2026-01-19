@@ -2,6 +2,7 @@ package cn.autobind.core.config;
 
 import cn.autobind.core.*;
 import cn.autobind.core.utils.CastUtils;
+import com.google.common.base.Strings;
 
 import java.math.RoundingMode;
 import java.util.HashMap;
@@ -110,9 +111,13 @@ public class ResolveConfig {
     public static ResolveConfig merge(ResolveConfig config, AutoBindField autoBind) {
         ResolveConfig resolveConfig = ResolveConfig.create(config);
         if (autoBind != null) {
+            boolean deepSeek = resolveConfig.deepSeek && autoBind.deepSeek();
+            if (!Strings.isNullOrEmpty(autoBind.recvFieldName()) && autoBind.recvFieldName().contains(".")) {
+                deepSeek = false;
+            }
             return resolveConfig.format(autoBind.format())
                     .scale(autoBind.scale())
-                    .deepSeek(autoBind.deepSeek())
+                    .deepSeek(deepSeek)
                     .charset(autoBind.charset())
                     .roundingMode(autoBind.roundingMode())
                     .defaultValue(autoBind.defaultValue())

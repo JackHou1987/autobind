@@ -47,7 +47,7 @@ public final class AutoBindBuilder {
         return this;
     }
 
-    public <S, T> Result<T> convert(S source, Class<T> targetClass) {
+    public <S, T> T convert(S source, Class<T> targetClass) {
         return AutoBind.convert(source, targetClass, config);
     }
 

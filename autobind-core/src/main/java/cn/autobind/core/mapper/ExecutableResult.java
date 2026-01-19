@@ -43,11 +43,6 @@ public class ExecutableResult<T> implements Result<T> {
         execute().setResultMsg(resultMsg);
     }
 
-    @Override
-    public void setResultCode(String resultCode) {
-        execute().setResultCode(resultCode);
-    }
-
     private Result<T> execute() {
         if (result == null) {
             synchronized (this) {

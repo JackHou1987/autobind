@@ -63,12 +63,6 @@ public @interface AutoBindField {
 
     boolean exclude() default false;
 
-    @Deprecated
-    boolean typeConvert() default false;
-
-    @Deprecated
-    boolean convertToStr() default false;
-
     /**
      *  默认值
      */

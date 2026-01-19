@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import com.google.common.base.Strings;
 import org.springframework.core.CollectionFactory;
@@ -662,5 +663,9 @@ public class TypeUtils {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public static void doWithFields(Class<?> cls, Consumer<Field> consumer) {
+
     }
 }

@@ -161,12 +161,29 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         fieldEditors.forEach((fieldName, fieldEditor) -> fieldEditor.edit());
     }
 
-
     protected Object getValue(String keyName, Map<String, Object> source, boolean deepSeek) {
         if (Strings.isNullOrEmpty(keyName) || MapUtils.isEmpty(source)) {
             return null;
         }
-        return doGetValue(source, keyName, deepSeek);
+        if (keyName.contains(".")) {
+            String[] keyNames = keyName.split("\\.");
+            Map<String, Object> searchSource = source;
+            Object value = null;
+            for (int i = 0; i < keyNames.length; i++) {
+                if (i == keyNames.length - 1) {
+                    value = searchSource.get(keyNames[i]);
+                } else {
+                    Object object = searchSource.get(keyNames[i]);
+                    if (!(object instanceof Map)) {
+                        return null;
+                    }
+                    searchSource = CastUtils.castSafe(object);
+                }
+            }
+            return value;
+        } else {
+            return doGetValue(keyName, source, deepSeek);
+        }
     }
 
     /**
@@ -175,7 +192,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @param: key name
      * @return: key value
      */
-    private Object doGetValue(Map<String, Object> source, String keyName, boolean deepSeek) {
+    private Object doGetValue(String keyName, Map<String, Object> source, boolean deepSeek) {
         if (source.get(keyName) != null) {
             return source.get(keyName);
         }
@@ -187,7 +204,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         for (Map.Entry<String, Object> entry : entries) {
             Object value = entry.getValue();
             if (value instanceof Map) {
-                Object fieldValue = doGetValue(CastUtils.castSafe(value), keyName, deepSeek);
+                Object fieldValue = doGetValue(keyName, CastUtils.castSafe(value), deepSeek);
                 if (fieldValue != null) {
                     return fieldValue;
                 }

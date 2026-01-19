@@ -3,10 +3,12 @@
  */
 package cn.autobind.core.type;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import cn.autobind.core.AutoBindField;
 import cn.autobind.core.config.ResolveConfig;
@@ -30,7 +32,9 @@ public class BeanClassWrapper {
      */
     private Map<String, BeanFieldWrapper> fields = new LinkedHashMap<>();
 
-    private Map<String, BeanClassWrapper> beanFieldMap = new LinkedHashMap<>();
+    private Map<String, BeanClassWrapper> beanFieldMap = new ConcurrentHashMap<>();
+
+    private Queue<Field> beanFields = new ConcurrentLinkedQueue<>();
 
     private Map<String, BeanFieldWrapper> mapFields = new LinkedHashMap<>();
 
@@ -40,33 +44,22 @@ public class BeanClassWrapper {
 
     private Class<?> objectClass;
 
-    private static Map<Class<?>, BeanClassWrapper> earlyClasses = new ConcurrentHashMap<>();
-
     public static BeanClassWrapper forClass(Class<?> objectClass) {
         if (objectClass == null) {
             throw new IllegalStateException("service class can not be null");
         }
-        BeanClassWrapper beanClassWrapper = new BeanClassWrapper();
-        BeanClassWrapper earlyBeanClassWrapper = earlyClasses.computeIfAbsent(objectClass, (key) -> beanClassWrapper);
-        if (earlyBeanClassWrapper != beanClassWrapper) {
-            return earlyBeanClassWrapper;
-        }
-        return classCache.computeIfAbsent(objectClass, (key) -> {
-            beanClassWrapper.initialize(objectClass);
-            return beanClassWrapper;
-        } );
+        BeanClassWrapper beanClassWrapper = classCache.computeIfAbsent(objectClass, (key) -> new BeanClassWrapper(objectClass));
+        beanClassWrapper.initFields();
+        return beanClassWrapper;
     }
 
-    private void initialize(Class<?> objectClass) {
+    private BeanClassWrapper(Class<?> objectClass) {
         try {
             this.objectClass = objectClass;
             initFields();
         } catch (Exception e) {
             throw new IllegalStateException(e.getMessage());
         }
-    }
-
-    private BeanClassWrapper() {
     }
 
     public Map<String, BeanFieldWrapper> getAllFields() {
@@ -105,13 +98,9 @@ public class BeanClassWrapper {
                 return;
             }
             BeanFieldWrapper beanFieldWrapper = new BeanFieldWrapper(clsDesc, field, getterMethod, setterMethod);
-            // pending edit
             if (TypeUtils.isJavaBeanClass(field.getType())) {
-                if (earlyClasses.containsKey(field.getType())) {
-                    beanFieldMap.put(field.getName(), earlyClasses.get(field.getType()));
-                } else {
-                    beanFieldMap.put(field.getName(), BeanClassWrapper.forClass(field.getType()));
-                }
+//                beanFieldMap.put(field.getName(), BeanClassWrapper.forClass(field.getType()));
+                beanFields.add(field);
             } else if (TypeUtils.isMapClass(field.getType())) {
                 mapFields.put(field.getName(), beanFieldWrapper);
             } else if (field.getType() == Object.class) {
@@ -119,6 +108,13 @@ public class BeanClassWrapper {
             }
             fields.put(field.getName(), beanFieldWrapper);
         });
+    }
+
+    private void initJavaBeanFields() {
+        Field beanField;
+        while ((beanField = this.beanFields.poll()) != null) {
+            this.beanFieldMap.put(beanField.getName(), BeanClassWrapper.forClass(beanField.getType()));
+        }
     }
 
     public BeanFieldNode findFieldNodeByFieldName(String fieldName, ResolveConfig config) {
@@ -129,37 +125,36 @@ public class BeanClassWrapper {
         if (Strings.isNullOrEmpty(fieldName)) {
             return new BeanFieldNode();
         }
-        BeanFieldNode beanFieldNode = new BeanFieldNode();
         BeanFieldWrapper beanFieldWrapper = fields.get(fieldName);
-        if (beanFieldWrapper == null) {
-            if (!config.deepSeek()) {
-                return beanFieldNode;
-            } else {
-                if (beanFieldMap == null || beanFieldMap.isEmpty()) {
-                    return beanFieldNode;
-                } else {
-                    Set<Map.Entry<String, BeanClassWrapper>> entries = beanFieldMap.entrySet();
-                    for (Map.Entry<String, BeanClassWrapper> entry : entries) {
-                        if (entry.getValue() == null || entry.getKey() == null) {
-                            continue;
-                        }
-                        if (circularDetectClassMap.get(entry.getValue().getBeanCls()) == null) {
-                            circularDetectClassMap.put(entry.getValue().getBeanCls(), getBeanCls());
-                            BeanFieldNode next = entry.getValue().findFieldNodeByFieldName(fieldName, circularDetectClassMap, config);
-                            BeanFieldWrapper current = fields.get(entry.getKey());
-                            if (current == null) {
-                                throw new IllegalStateException("can not find matched field");
-                            }
-                            beanFieldNode.setCurrent(current);
-                            beanFieldNode.setNext(next);
-                            return beanFieldNode;
-                        }
+        if (beanFieldWrapper != null) {
+            BeanFieldNode beanFieldNode = new BeanFieldNode();
+            beanFieldNode.setCurrent(beanFieldWrapper);
+            return beanFieldNode;
+        }
+        if (!config.deepSeek()) {
+            return new BeanFieldNode();
+        }
+        BeanFieldNode beanFieldNode = new BeanFieldNode();
+        if (beanFieldMap == null || beanFieldMap.isEmpty()) {
+            return beanFieldNode;
+        } else {
+            Set<Map.Entry<String, BeanClassWrapper>> entries = beanFieldMap.entrySet();
+            for (Map.Entry<String, BeanClassWrapper> entry : entries) {
+                if (entry.getValue() == null || entry.getKey() == null) {
+                    continue;
+                }
+                if (circularDetectClassMap.get(entry.getValue().getBeanCls()) == null) {
+                    circularDetectClassMap.put(entry.getValue().getBeanCls(), getBeanCls());
+                    BeanFieldNode next = entry.getValue().findFieldNodeByFieldName(fieldName, circularDetectClassMap, config);
+                    BeanFieldWrapper current = fields.get(entry.getKey());
+                    if (current == null) {
+                        throw new IllegalStateException("can not find matched field");
                     }
+                    beanFieldNode.setCurrent(current);
+                    beanFieldNode.setNext(next);
                     return beanFieldNode;
                 }
             }
-        } else {
-            beanFieldNode.setCurrent(beanFieldWrapper);
             return beanFieldNode;
         }
     }

@@ -20,9 +20,9 @@ public class ConditionOtherwiseBuilder<S, T> {
     public <O> Result<T> otherwise(O source, Class<T> targetClass) {
         return new ExecutableResult<>(() -> {
             if (conditionResultBuilder.condition()) {
-                return AutoBind.convert(conditionResultBuilder.source(), targetClass);
+                return AutoBind.safeConvert(conditionResultBuilder.source(), targetClass);
             } else {
-                return AutoBind.convert(source, targetClass);
+                return AutoBind.safeConvert(source, targetClass);
             }
         });
     }

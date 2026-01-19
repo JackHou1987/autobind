@@ -51,9 +51,4 @@ public class CompatibleResult<T> implements Result<T> {
         result.setResultMsg(resultMsg);
     }
 
-    @Override
-    public void setResultCode(String resultCode) {
-        result.setResultCode(resultCode);
-    }
-
 }

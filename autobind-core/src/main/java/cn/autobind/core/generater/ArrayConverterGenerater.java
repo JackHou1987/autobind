@@ -131,7 +131,6 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
         body.append(CastUtils.formatAndIndent2("result.setInstance(target);"));
         body.append(CastUtils.formatAndIndent2("return result;"));
         body.append(CastUtils.format("}"));
-//		System.out.println(body.toString());
         return body.toString();
     }
 

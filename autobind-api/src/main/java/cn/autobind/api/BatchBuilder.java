@@ -33,12 +33,11 @@ public class BatchBuilder {
         return this;
     }
 
-    public Result<Map<String, Result<?>>> execute() {
+    public Result<Map<String, Object>> execute() {
         return new ExecutableResult<>(() -> {
-            Map<String, Result<?>> results = new HashMap<>();
+            Map<String, Object> results = new HashMap<>();
             for (Map.Entry<String, Class<?>> entry : conversions.entrySet()) {
-                Result<?> result = AutoBind.convert(source, entry.getValue());
-                results.put(entry.getKey(), result);
+                results.put(entry.getKey(), AutoBind.convert(source, entry.getValue()));
             }
             return DefaultResult.successResult(results);
         });

@@ -1,16 +1,14 @@
 package cn.autobind.api;
 
+import cn.autobind.api.pojo.annotation.SourceDeepWithAnnotation;
 import cn.autobind.api.pojo.annotation.SourceWithAnnotation;
+import cn.autobind.api.pojo.annotation.TargetDeepWithAnnotation;
 import cn.autobind.api.pojo.annotation.TargetWithAnnotation;
-import cn.autobind.api.pojo.basic.Source;
-import cn.autobind.api.pojo.basic.Target;
-import cn.autobind.core.Result;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
-import java.util.Optional;
 
 /**
  * @author houqq
@@ -20,18 +18,43 @@ import java.util.Optional;
  */
 @RunWith(MockitoJUnitRunner.class)
 public class AutoBindFieldTest {
+
     @Test
     public void testFieldMapping() {
         SourceWithAnnotation source = new SourceWithAnnotation();
         source.setFirstName("张");
         source.setLastName("三");
         source.setAge(17);
-        Result<TargetWithAnnotation> result = AutoBind.convert(source, TargetWithAnnotation.class);
+        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class);
         Assert.assertNotNull(result);
-        Assert.assertNotNull(result.instance());
-        Assert.assertEquals("张", result.instance().getFullName());
-        Assert.assertEquals(20, result.instance().getUserAge());
-        Assert.assertEquals("未成年", result.instance().getAgeGroup());
+        Assert.assertEquals("张", result.getFullName());
+        Assert.assertEquals(17, result.getUserAge());
+        Assert.assertEquals("未成年", result.getAgeGroup());
+    }
+
+    @Test
+    public void testDeepConversion() {
+        SourceWithAnnotation source = new SourceWithAnnotation();
+        source.setFirstName("张");
+        source.setLastName("三");
+        source.setAge(17);
+        SourceDeepWithAnnotation sourceDeepWithAnnotation = new SourceDeepWithAnnotation();
+        sourceDeepWithAnnotation.setSource(source);
+        source.setSourceDeepWithAnnotation(sourceDeepWithAnnotation);
+        TargetDeepWithAnnotation targetDeepWithAnnotation = AutoBind.convert(sourceDeepWithAnnotation, TargetDeepWithAnnotation.class);
+        Assert.assertNotNull(targetDeepWithAnnotation);
+        Assert.assertEquals("张", targetDeepWithAnnotation.getFullName());
+    }
+
+    @Test
+    public void testDefaultValueConversion() {
+        SourceWithAnnotation source = new SourceWithAnnotation();
+        source.setFirstName("张");
+        source.setLastName("三");
+        source.setAge(17);
+        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class);
+        Assert.assertNotNull(result);
+        Assert.assertEquals("I'm target", result.getDesc());
     }
 
 }
