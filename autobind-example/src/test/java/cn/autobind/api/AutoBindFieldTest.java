@@ -127,10 +127,4 @@ public class AutoBindFieldTest {
         Assert.assertEquals("dGVzdA==", result.getBase64Str());
     }
 
-    public static void main(String[] args) {
-        Date date = DateUtil.parse("2026-02-17");
-        Date now = DateUtil.parse("2026-02-17 12:36:36");
-        System.out.println(now.after(date));
-    }
-
 }
