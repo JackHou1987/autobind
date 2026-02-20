@@ -3,25 +3,18 @@ package cn.autobind.core.converter;
 import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.net.URLDecoder;
-import java.net.URLEncoder;
-import java.nio.charset.Charset;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
 import java.util.stream.Collectors;
 
-import cn.autobind.core.ConfigurableConverter;
-import cn.autobind.core.ConvertFeature;
+import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfig;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
@@ -60,7 +53,7 @@ public class StringConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(File.class, String.class, (value, config)-> {
-            if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.ABSOLUTE_PATH)) {
+            if (config.converterType() == ConverterType.ABSOLUTE_PATH) {
                 return value.getAbsolutePath();
             } else {
                 return value.getPath();
@@ -69,15 +62,15 @@ public class StringConverter extends AbstractResolvableConverter {
         registerConfigurableConverter(Number.class, String.class, (value, config)-> {
             if (!Strings.isNullOrEmpty(config.decimalFormat())) {
                 return CastUtils.decimalFormat(value, config.decimalFormat());
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.CURRENCY_FORMAT)) {
+            } else if (config.converterType() == ConverterType.CURRENCY_FORMAT) {
                 return NumberFormat.getCurrencyInstance().format(value);
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BINARY)) {
+            } else if (config.converterType() == ConverterType.BINARY) {
                 return CastUtils.toBinary(value);
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.OCT)) {
+            } else if (config.converterType() == ConverterType.OCT) {
                 return CastUtils.toOctal(value);
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.HEX)) {
+            } else if (config.converterType() == ConverterType.HEX) {
                 return CastUtils.toHex(value);
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.PLAIN_STRING)) {
+            } else if (config.converterType() == ConverterType.PLAIN_STRING) {
                 return CastUtils.toPlain(value);
             } else {
                 return String.valueOf(value);
@@ -89,25 +82,15 @@ public class StringConverter extends AbstractResolvableConverter {
             return value.toString();
         });
         registerConfigurableConverter(String.class, String.class, (value, config) -> {
-            if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_ENCODE_NORAML)) {
-                return Base64.getEncoder().encodeToString(value.getBytes(Charset.forName(config.charset())));
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_ENCODE_URL)) {
-                return Base64.getUrlEncoder().encodeToString(value.getBytes(Charset.forName(config.charset())));
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_ENCODE_MIME)) {
-                return Base64.getMimeEncoder().encodeToString(value.getBytes(Charset.forName(config.charset())));
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_DECODE_NORMAL)) {
-                byte[] bytes = Base64.getDecoder().decode(value);
-                return new String(bytes, config.charset());
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_DECODE_URL)) {
-                byte[] bytes = Base64.getUrlDecoder().decode(value);
-                return new String(bytes, config.charset());
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.BASE64_DECODE_MIME)) {
-                byte[] bytes = Base64.getMimeDecoder().decode(value);
-                return new String(bytes, config.charset());
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.URL_ENCODE)) {
-                return URLEncoder.encode(value, config.charset());
-            } else if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.URL_DECODE)) {
-                return URLDecoder.decode(value, config.charset());
+            if (config.converterType() == ConverterType.URL_ENCODE || config.converterType() == ConverterType.URL_DECODE) {
+                return new URLConverter(config).convert(value);
+            } else if (config.converterType() == ConverterType.BASE64_ENCODE_URL
+                    || config.converterType() == ConverterType.BASE64_ENCODE
+                    || config.converterType() == ConverterType.BASE64_DECODE_URL
+                    || config.converterType() == ConverterType.BASE64_DECODE
+                    || config.converterType() == ConverterType.BASE64_ENCODE_MIME
+                    || config.converterType() == ConverterType.BASE64_DECODE_MIME) {
+                return new Base64Converter(config).convert(value);
             } else {
                 return value;
             }

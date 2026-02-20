@@ -5,8 +5,6 @@ import cn.autobind.core.utils.CastUtils;
 import com.google.common.base.Strings;
 
 import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 
@@ -35,6 +33,8 @@ public class ResolveConfig {
 
     private Converter<?, ?> customConverter;
 
+    private ConverterType converterType;
+
     /**
      * 全局校验器
      */
@@ -49,11 +49,7 @@ public class ResolveConfig {
 
     private boolean validationDisable;
 
-    private ConvertFeature[] features = new ConvertFeature[0];
-
-    private MapConvertFeature[] mapConvertFeatures = new MapConvertFeature[0];
-
-    private Map<String, Object> attributes = new HashMap<>();
+    private boolean lazyMode;
 
     public static ResolveConfig defaultConfig() {
         return new ResolveConfig();
@@ -65,14 +61,7 @@ public class ResolveConfig {
     private ResolveConfig(ResolveConfig origin) {
         ResolveConfig config = Optional.ofNullable(origin).orElse(ResolveConfig.defaultConfig());
         this.fastMode = config.fastMode;
-        if (config.features != null && config.features.length != 0) {
-            this.features = new ConvertFeature[config.features.length];
-            System.arraycopy(config.features, 0, this.features, 0, config.features.length);
-        }
-        if (config.mapConvertFeatures != null && config.mapConvertFeatures.length != 0) {
-            this.mapConvertFeatures = new MapConvertFeature[config.mapConvertFeatures.length];
-            System.arraycopy(config.mapConvertFeatures, 0, this.mapConvertFeatures, 0, config.mapConvertFeatures.length);
-        }
+        this.lazyMode = config.lazyMode;
         this.format = config.format;
         this.roundingMode = config.roundingMode;
         this.scale = config.scale;
@@ -81,10 +70,10 @@ public class ResolveConfig {
         this.validator = config.validator;
         this.customConverter = config.customConverter;
         this.charset = config.charset;
-        this.attributes.putAll(config.attributes);
         this.deepSeek = config.deepSeek;
         this.failFast = config.failFast;
         this.validationDisable = config.validationDisable;
+        this.converterType = config.converterType;
     }
 
     public <S, T> Converter<S, T> getCustomConverter() {
@@ -122,9 +111,9 @@ public class ResolveConfig {
                     .roundingMode(autoBind.roundingMode())
                     .defaultValue(autoBind.defaultValue())
                     .decimalFormat(autoBind.decimalFormat())
-                    .convertFeature(autoBind.features())
-                    .mapConvertFeature(autoBind.mapConvertFeatures())
-                    .customConverter(autoBind.customConverter());
+                    .customConverter(autoBind.customConverter())
+                    .converterType(autoBind.converterType())
+                    .lazyMode(autoBind.lazyMode());
         } else {
             return resolveConfig;
         }
@@ -147,6 +136,15 @@ public class ResolveConfig {
         return this;
     }
 
+    public boolean lazyMode() {
+        return lazyMode;
+    }
+
+    public ResolveConfig lazyMode(boolean lazyMode) {
+        this.lazyMode = lazyMode;
+        return this;
+    }
+
     public boolean deepSeek() {
         return deepSeek;
     }
@@ -162,6 +160,15 @@ public class ResolveConfig {
 
     public ResolveConfig scale(int scale) {
         this.scale = scale;
+        return this;
+    }
+
+    public ConverterType converterType() {
+        return converterType;
+    }
+
+    public ResolveConfig converterType(ConverterType converterType) {
+        this.converterType = converterType;
         return this;
     }
 
@@ -207,47 +214,6 @@ public class ResolveConfig {
 
     public ResolveConfig defaultValue(String defaultValue) {
         this.defaultValue = defaultValue;
-        return this;
-    }
-
-    public ResolveConfig removeConvertFeature(ConvertFeature feature) {
-        if (feature != null && this.features != null && this.features.length != 0) {
-            ConvertFeature[] newFeatures = new ConvertFeature[this.features.length - 1];
-            for (int i = 0; i < this.features.length; i++) {
-                if (features[i] != feature) {
-                    newFeatures[i] = features[i];
-                }
-            }
-            this.features = newFeatures;
-        }
-        return this;
-    }
-
-    public ResolveConfig convertFeature(ConvertFeature... features) {
-        if (features != null && features.length != 0) {
-            ConvertFeature[] convertFeatures = new ConvertFeature[this.features.length + features.length];
-            System.arraycopy(this.features, 0, convertFeatures, 0, this.features.length);
-            System.arraycopy(features, 0, convertFeatures, this.features.length, features.length);
-            this.features = convertFeatures;
-        }
-        return this;
-    }
-
-    public ConvertFeature[] convertFeature() {
-        return this.features;
-    }
-
-    public MapConvertFeature[] mapConvertFeature() {
-        return this.mapConvertFeatures;
-    }
-
-    public ResolveConfig mapConvertFeature(MapConvertFeature... features) {
-        if (features != null && features.length != 0) {
-            MapConvertFeature[] convertFeatures = new MapConvertFeature[this.mapConvertFeatures.length + features.length];
-            System.arraycopy(this.mapConvertFeatures, 0, convertFeatures, 0, this.mapConvertFeatures.length);
-            System.arraycopy(features, 0, convertFeatures, this.mapConvertFeatures.length, features.length);
-            this.mapConvertFeatures = convertFeatures;
-        }
         return this;
     }
 

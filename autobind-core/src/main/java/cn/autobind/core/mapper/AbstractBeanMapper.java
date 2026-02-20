@@ -138,7 +138,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             if (Strings.isNullOrEmpty(errorMsg)) {
                 return DefaultResult.successResult(instance);
             } else {
-                return DefaultResult.errorResult(instance, Constants.FAIL_CODE, errorMsg);
+                return DefaultResult.errorResult(instance, errorMsg);
             }
         }
     }

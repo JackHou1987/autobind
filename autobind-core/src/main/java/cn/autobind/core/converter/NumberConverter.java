@@ -435,28 +435,45 @@ public class NumberConverter extends AbstractResolvableConverter {
             if (Strings.isNullOrEmpty(value)) {
                 return null;
             } else {
-                return new BigDecimal(value);
+                if (config != null && config.scale() > 0) {
+                    return new BigDecimal(value).setScale(config.scale(), config.roundingMode());
+                } else {
+                    return new BigDecimal(value);
+                }
             }
         });
         registerConfigurableConverter(OptionalInt.class, BigDecimal.class, (value, config) -> {
             if (!value.isPresent()) {
                 return null;
             } else {
-                return BigDecimal.valueOf(value.orElse(0));
+                if (config != null && config.scale() > 0) {
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                } else {
+                    return BigDecimal.valueOf(value.orElse(0));
+                }
             }
         });
         registerConfigurableConverter(OptionalLong.class, BigDecimal.class, (value, config) -> {
             if (!value.isPresent()) {
                 return null;
             } else {
-                return BigDecimal.valueOf(value.orElse(0));
+                if (config != null && config.scale() > 0) {
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                } else {
+                    return BigDecimal.valueOf(value.orElse(0));
+                }
+
             }
         });
         registerConfigurableConverter(OptionalDouble.class, BigDecimal.class, (value, config) -> {
             if (!value.isPresent()) {
                 return null;
             } else {
-                return BigDecimal.valueOf(value.orElse(0));
+                if (config != null && config.scale() > 0) {
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                } else {
+                    return BigDecimal.valueOf(value.orElse(0));
+                }
             }
         });
         registerConfigurableConverter(String.class, OptionalInt.class, (value, config) -> {

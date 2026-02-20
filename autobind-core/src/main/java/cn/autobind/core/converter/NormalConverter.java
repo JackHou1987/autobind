@@ -1,6 +1,6 @@
 package cn.autobind.core.converter;
 
-import cn.autobind.core.ConvertFeature;
+import cn.autobind.core.ConverterType;
 import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
@@ -181,14 +181,14 @@ public class NormalConverter extends AbstractResolvableConverter {
                     return DefaultResult.successResult();
                 } else if (source instanceof String) {
                     // 堆外内存
-                    if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.NATIVE_BUFFER)) {
+                    if (config.converterType() == ConverterType.NATIVE_BUFFER) {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocate(Integer.parseInt((String) source))));
                     } else {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocateDirect(Integer.parseInt((String) source))));
                     }
                 } else if (source instanceof Number) {
                     // 堆外内存
-                    if (ConvertFeature.isEnabled(ConvertFeature.of(config.convertFeature()), ConvertFeature.NATIVE_BUFFER)) {
+                    if (config.converterType() == ConverterType.NATIVE_BUFFER) {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocate(((Number) source).intValue())));
                     } else {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocateDirect(((Number) source).intValue())));

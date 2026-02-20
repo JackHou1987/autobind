@@ -8,7 +8,6 @@ import java.util.Map;
 import cn.autobind.core.mapper.BeanMappers;
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.BeanMapper;
-import cn.autobind.core.ConvertFeature;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.config.ResolveConfig;
@@ -45,7 +44,7 @@ public class JavaBeanConverter extends AbstractResolvableConverter {
         if (!TypeUtils.isMapClass(source.getClass()) && !TypeUtils.isJavaBeanClass(source.getClass())) {
             return DefaultResult.errorResult("object can not be null");
         }
-        if (ConvertFeature.isEnabled(config.convertFeature(), ConvertFeature.LAZY_MODE)) {
+        if (config.lazyMode()) {
             return ResolvableConverters.getLazyLoadConverter().convert(source, targetType, config);
         }
         BeanMapper<T> mapper = BeanMappers.getBeanMapper(source.getClass(), targetType, config);

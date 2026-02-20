@@ -71,11 +71,9 @@ public @interface AutoBindField {
     /**
      *  默认使用该字段自定义converter,其次用内部converter
      */
-    Class<?> customConverter() default Void.class;
+    Class<?> customConverter() default Void.class;;
 
-    ConvertFeature[] features() default {};
-
-    MapConvertFeature[] mapConvertFeatures() default {};
+    ConverterType converterType() default ConverterType.NONE;
 
     /**
      * 字符集编码格式
@@ -86,4 +84,6 @@ public @interface AutoBindField {
      * 是否嵌套查找，当javabean字段在源map中找不到相应的key时，尝试从map结构包含value为map的结构中嵌套查找
      */
     boolean deepSeek() default false;
+
+    boolean lazyMode() default false;
 }

@@ -6,7 +6,6 @@ package cn.autobind.core.converter;
 import java.util.Optional;
 
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.ConvertFeature;
 import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
@@ -35,8 +34,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
                     ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    resoveConfig = resoveConfig.removeConvertFeature(ConvertFeature.LAZY_MODE);
-                    Result<T> result = MapConverter.instance.convert(source, targetType, resoveConfig);
+                    Result<T> result = MapConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {
@@ -49,8 +47,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
                     ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    resoveConfig = resoveConfig.removeConvertFeature(ConvertFeature.LAZY_MODE);
-                    Result<T> result = CollectionConverter.instance.convert(source, targetType, resoveConfig);
+                    Result<T> result = CollectionConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {
@@ -63,8 +60,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
                     ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    resoveConfig = resoveConfig.removeConvertFeature(ConvertFeature.LAZY_MODE);
-                    Result<T> result = JavaBeanConverter.instance.convert(source, targetType, resoveConfig);
+                    Result<T> result = JavaBeanConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {

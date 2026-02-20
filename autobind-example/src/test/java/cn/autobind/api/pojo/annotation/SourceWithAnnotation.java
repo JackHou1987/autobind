@@ -2,6 +2,9 @@ package cn.autobind.api.pojo.annotation;
 
 import cn.autobind.core.AutoBindField;
 
+import java.math.BigDecimal;
+import java.util.Date;
+
 /**
  * @author houqq
  * @version 1.0.0
@@ -20,6 +23,23 @@ public class SourceWithAnnotation {
     private String description;
 
     private SourceDeepWithAnnotation sourceDeepWithAnnotation;
+
+    @AutoBindField(format = "yyyy-MM-dd")
+    private Date date1;
+
+    private Date date2;
+
+    private String money1;
+
+    @AutoBindField(scale = 2)
+    private BigDecimal money2;
+
+    @AutoBindField
+    private BigDecimal money3;
+
+    private Integer hexStr;
+
+    private String base64Str;
 
     public String getLastName() {
         return lastName;
@@ -59,5 +79,61 @@ public class SourceWithAnnotation {
 
     public void setSourceDeepWithAnnotation(SourceDeepWithAnnotation sourceDeepWithAnnotation) {
         this.sourceDeepWithAnnotation = sourceDeepWithAnnotation;
+    }
+
+    public Date getDate1() {
+        return date1;
+    }
+
+    public void setDate1(Date date) {
+        this.date1 = date;
+    }
+
+    public Date getDate2() {
+        return date2;
+    }
+
+    public void setDate2(Date date) {
+        this.date2 = date;
+    }
+
+    public String getMoney1() {
+        return money1;
+    }
+
+    public void setMoney1(String money1) {
+        this.money1 = money1;
+    }
+
+    public BigDecimal getMoney2() {
+        return money2;
+    }
+
+    public void setMoney2(BigDecimal money2) {
+        this.money2 = money2;
+    }
+
+    public BigDecimal getMoney3() {
+        return money3;
+    }
+
+    public void setMoney3(BigDecimal money3) {
+        this.money3 = money3;
+    }
+
+    public Integer getHexStr() {
+        return hexStr;
+    }
+
+    public void setHexStr(Integer hexStr) {
+        this.hexStr = hexStr;
+    }
+
+    public String getBase64Str() {
+        return base64Str;
+    }
+
+    public void setBase64Str(String base64Str) {
+        this.base64Str = base64Str;
     }
 }

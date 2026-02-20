@@ -1,7 +1,6 @@
 package cn.autobind.example;
 
 import cn.autobind.core.AutoBindField;
-import cn.autobind.core.ConvertFeature;
 
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -58,7 +57,7 @@ public class Target<F> {
     @AutoBindField
     private String src16;
 
-    @AutoBindField(recvFieldName = "src16", features = {ConvertFeature.PLAIN_STRING})
+    @AutoBindField(recvFieldName = "src16")
     private String src17;
 
     @AutoBindField(recvFieldName = "src3")

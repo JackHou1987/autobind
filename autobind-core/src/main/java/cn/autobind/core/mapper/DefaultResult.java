@@ -37,10 +37,6 @@ public class DefaultResult<T> implements Result<T> {
         return success;
     }
 
-    public static <T> Result<T> errorResult(T instance, String resultCode, String resultMsg) {
-        return new DefaultResult<>(instance, false, resultMsg);
-    }
-
     public static <T> Result<T> errorResult(T instance, String resultMsg) {
         return new DefaultResult<>(instance, false, resultMsg);
     }

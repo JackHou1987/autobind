@@ -5,7 +5,6 @@ package cn.autobind.core.converter;
 
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.type.TypeWrappers;
-import cn.autobind.core.ConvertFeature;
 import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeWrapper;
@@ -36,7 +35,7 @@ public class CollectionConverter extends AbstractResolvableConverter {
         if (!TypeUtils.isCollectionClass(targetType.resolve())) {
             return DefaultResult.errorResult("object can not be null");
         }
-        if (ConvertFeature.isEnabled(config.convertFeature(), ConvertFeature.LAZY_MODE)) {
+        if (config.lazyMode()) {
             return ResolvableConverters.getLazyLoadConverter().convert(object, targetType, config);
         }
         List<Object> source = TypeUtils.arrayOrCollectionToList(object);

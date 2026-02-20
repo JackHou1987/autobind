@@ -200,11 +200,15 @@ public final class AutoBind {
             throw new IllegalArgumentException("can not convert source to target: target type not found");
         }
         if (converter == null) {
-            throw new IllegalArgumentException("can not convert source to target: converter not found");
+            if (config != null && config.failFast()) {
+                throw new IllegalArgumentException("can not convert source to target: converter not found");
+            } else {
+                return DefaultResult.errorResult("can not convert source to target: converter not found");
+            }
         }
         Result<T> result = converter.convert(source, targetType, Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig()));
         if (!result.success()) {
-            return DefaultResult.errorResult(result.instance(), Constants.FAIL_CODE, result.resultMsg());
+            return DefaultResult.errorResult(result.instance(), result.resultMsg());
         } else {
             return DefaultResult.successResult(result.instance());
         }

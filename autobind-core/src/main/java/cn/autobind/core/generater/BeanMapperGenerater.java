@@ -108,6 +108,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                     Constructor<?> constructor = mapperClass.getConstructor(Object.class, Map.class, ResolveConfig.class);
                     return (BeanMapper<?>) constructor.newInstance(targetType.resolveOrThrow().newInstance(), targetType.resolveVariableContext(), config);
                 } catch (Exception e) {
+                    e.printStackTrace();
                     return null;
                 }
             });
@@ -189,10 +190,11 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                                                  Map<String, BeanFieldWrapper> objectFields) {
         StringBuilder body = new StringBuilder();
         body.append(CastUtils.format("private Object %sValue(%s source) {", fieldName, TypeUtils.getCanonicalName(sourceClass)));
-        if (!MapUtils.isEmpty(mapFields)) {
+        if (MapUtils.isEmpty(mapFields) && MapUtils.isEmpty(objectFields)) {
+            body.append("return null;");
+        } else if (!MapUtils.isEmpty(mapFields)) {
             body.append(doGenerateMapFieldNodeInvokeStub(mapFields));
-        }
-        if (!MapUtils.isEmpty(objectFields)) {
+        } else {
             body.append(doGenerateObjectFieldNodeInvokeStub(objectFields));
         }
         body.append(CastUtils.format("}"));
