@@ -14,7 +14,6 @@ import java.util.Date;
 import java.util.stream.Collectors;
 
 import cn.autobind.core.*;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
@@ -32,28 +31,32 @@ public class StringConverter extends AbstractResolvableConverter {
 
     private StringConverter() {
         registerConfigurableConverter(Date.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.format())) {
-                return new SimpleDateFormat(config.format()).format(value);
+            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+                return new SimpleDateFormat(config.dateFormat()).format(value);
             } else {
                 return CastUtils.toString(value);
             }
         });
         registerConfigurableConverter(Calendar.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.format())) {
-                return new SimpleDateFormat(config.format()).format(value.getTime());
+            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+                return new SimpleDateFormat(config.dateFormat()).format(value.getTime());
             } else {
                 return String.valueOf(value);
             }
         });
         registerConfigurableConverter(TemporalAccessor.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.format())) {
-                return DateTimeFormatter.ofPattern(config.format()).format(value);
+            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+                return DateTimeFormatter.ofPattern(config.dateFormat()).format(value);
             } else {
                 return String.valueOf(value);
             }
         });
         registerConfigurableConverter(File.class, String.class, (value, config)-> {
-            if (config.converterType() == ConverterType.ABSOLUTE_PATH) {
+            if (!(config instanceof AutoBindResolveConfig)) {
+                return value.getPath();
+            }
+            AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
+            if (autoBindResolveConfig.formatter() == Formatter.ABSOLUTE_PATH) {
                 return value.getAbsolutePath();
             } else {
                 return value.getPath();
@@ -62,15 +65,20 @@ public class StringConverter extends AbstractResolvableConverter {
         registerConfigurableConverter(Number.class, String.class, (value, config)-> {
             if (!Strings.isNullOrEmpty(config.decimalFormat())) {
                 return CastUtils.decimalFormat(value, config.decimalFormat());
-            } else if (config.converterType() == ConverterType.CURRENCY_FORMAT) {
+            }
+            if (!(config instanceof AutoBindResolveConfig)) {
+                return String.valueOf(value);
+            }
+            AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
+            if (autoBindResolveConfig.formatter() == Formatter.CURRENCY_FORMAT) {
                 return NumberFormat.getCurrencyInstance().format(value);
-            } else if (config.converterType() == ConverterType.BINARY) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.BINARY) {
                 return CastUtils.toBinary(value);
-            } else if (config.converterType() == ConverterType.OCT) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.OCT) {
                 return CastUtils.toOctal(value);
-            } else if (config.converterType() == ConverterType.HEX) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.HEX) {
                 return CastUtils.toHex(value);
-            } else if (config.converterType() == ConverterType.PLAIN_STRING) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.PLAIN_STRING) {
                 return CastUtils.toPlain(value);
             } else {
                 return String.valueOf(value);
@@ -82,14 +90,18 @@ public class StringConverter extends AbstractResolvableConverter {
             return value.toString();
         });
         registerConfigurableConverter(String.class, String.class, (value, config) -> {
-            if (config.converterType() == ConverterType.URL_ENCODE || config.converterType() == ConverterType.URL_DECODE) {
+            if (!(config instanceof AutoBindResolveConfig)) {
+                return value;
+            }
+            AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
+            if (autoBindResolveConfig.formatter() == Formatter.URL_ENCODE || autoBindResolveConfig.formatter() == Formatter.URL_DECODE) {
                 return new URLConverter(config).convert(value);
-            } else if (config.converterType() == ConverterType.BASE64_ENCODE_URL
-                    || config.converterType() == ConverterType.BASE64_ENCODE
-                    || config.converterType() == ConverterType.BASE64_DECODE_URL
-                    || config.converterType() == ConverterType.BASE64_DECODE
-                    || config.converterType() == ConverterType.BASE64_ENCODE_MIME
-                    || config.converterType() == ConverterType.BASE64_DECODE_MIME) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.BASE64_ENCODE_URL
+                    || autoBindResolveConfig.formatter() == Formatter.BASE64_ENCODE
+                    || autoBindResolveConfig.formatter() == Formatter.BASE64_DECODE_URL
+                    || autoBindResolveConfig.formatter() == Formatter.BASE64_DECODE
+                    || autoBindResolveConfig.formatter() == Formatter.BASE64_ENCODE_MIME
+                    || autoBindResolveConfig.formatter() == Formatter.BASE64_DECODE_MIME) {
                 return new Base64Converter(config).convert(value);
             } else {
                 return value;
@@ -98,7 +110,7 @@ public class StringConverter extends AbstractResolvableConverter {
         registerConfigurableConverter(Class.class, String.class, (value, config)-> TypeUtils.getCanonicalName(value));
     }
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source == null) {
             return DefaultResult.successResult();
         }

@@ -1,7 +1,5 @@
 package cn.autobind.core;
 
-import cn.autobind.core.config.ResolveConfig;
-
 import java.io.UnsupportedEncodingException;
 
 /**

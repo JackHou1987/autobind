@@ -1,11 +1,8 @@
 package cn.autobind.core.converter;
 
-import cn.autobind.core.ConverterType;
-import cn.autobind.core.config.ResolveConfig;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
+import cn.autobind.core.*;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 
 import java.io.File;
@@ -40,7 +37,7 @@ public class NormalConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         Class<?> targetClass = targetType.resolve();
         try {
             if (targetClass == UUID.class) {
@@ -180,15 +177,23 @@ public class NormalConverter extends AbstractResolvableConverter {
                 if (source == null) {
                     return DefaultResult.successResult();
                 } else if (source instanceof String) {
+                    if (!(config instanceof AutoBindResolveConfig)) {
+                        return DefaultResult.errorResult("can not convert source to boolean, unsupport source type");
+                    }
+                    AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
                     // 堆外内存
-                    if (config.converterType() == ConverterType.NATIVE_BUFFER) {
+                    if (autoBindResolveConfig.formatter() == Formatter.NATIVE_BUFFER) {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocate(Integer.parseInt((String) source))));
                     } else {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocateDirect(Integer.parseInt((String) source))));
                     }
                 } else if (source instanceof Number) {
+                    if (!(config instanceof AutoBindResolveConfig)) {
+                        return DefaultResult.errorResult("can not convert source to boolean, unsupport source type");
+                    }
+                    AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
                     // 堆外内存
-                    if (config.converterType() == ConverterType.NATIVE_BUFFER) {
+                    if (autoBindResolveConfig.formatter() == Formatter.NATIVE_BUFFER) {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocate(((Number) source).intValue())));
                     } else {
                         return DefaultResult.successResult(CastUtils.castSafe(ByteBuffer.allocateDirect(((Number) source).intValue())));
@@ -217,7 +222,7 @@ public class NormalConverter extends AbstractResolvableConverter {
                     Class<?> sourceClass = (Class<?>) source;
                     return DefaultResult.successResult(CastUtils.castSafe(EnumSet.noneOf(sourceClass.asSubclass(Enum.class))));
                 } else {
-                    Result<Class<?>> childResult = ResolvableConverters.getConverter(Class.class).convert(source, TypeWrappers.getType(Class.class), config);
+                    Result<Class<?>> childResult = ResolvableConverters.getConverter(Class.class).convert(source, Types.getType(Class.class), config);
                     if (childResult.success()) {
                         Class<?> sourceClass = childResult.instance();
                         return DefaultResult.successResult(CastUtils.castSafe(EnumSet.noneOf(sourceClass.asSubclass(Enum.class))));
@@ -232,7 +237,7 @@ public class NormalConverter extends AbstractResolvableConverter {
                     Class<?> sourceClass = (Class<?>) source;
                     return DefaultResult.successResult(CastUtils.castSafe(new EnumMap<>(sourceClass.asSubclass(Enum.class))));
                 } else {
-                    Result<Class<?>> childResult = ResolvableConverters.getConverter(Class.class).convert(source, TypeWrappers.getType(Class.class), config);
+                    Result<Class<?>> childResult = ResolvableConverters.getConverter(Class.class).convert(source, Types.getType(Class.class), config);
                     if (childResult.success()) {
                         Class<?> sourceClass = childResult.instance();
                         return DefaultResult.successResult(CastUtils.castSafe(new EnumMap<>(sourceClass.asSubclass(Enum.class))));
@@ -244,7 +249,7 @@ public class NormalConverter extends AbstractResolvableConverter {
                 if (source == null) {
                     return CastUtils.castSafe(DefaultResult.successResult(new BitSet()));
                 } else {
-                    Result<byte[]> childResult = ResolvableConverters.getConverter(byte[].class).convert(source, TypeWrappers.getType(byte[].class), config);
+                    Result<byte[]> childResult = ResolvableConverters.getConverter(byte[].class).convert(source, Types.getType(byte[].class), config);
                     if (childResult.success()) {
                         return DefaultResult.successResult(CastUtils.castSafe(BitSet.valueOf(childResult.instance())));
                     } else {
@@ -260,7 +265,7 @@ public class NormalConverter extends AbstractResolvableConverter {
     }
 
     private Result<Object> convertToString(Object source, ResolveConfig config) {
-        Result<Object> result = ResolvableConverters.getConverter(String.class).convert(source, TypeWrappers.getType(String.class), config);
+        Result<Object> result = ResolvableConverters.getConverter(String.class).convert(source, Types.getType(String.class), config);
         if (!result.success()) {
             return DefaultResult.errorResult(result.resultMsg());
         } else {

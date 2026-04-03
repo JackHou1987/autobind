@@ -3,11 +3,11 @@
  */
 package cn.autobind.core.converter;
 
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -32,49 +32,49 @@ public class AtomicConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source == null) {
             return DefaultResult.successResult();
         }
         try {
             Class<?> targetClass = targetType.resolve();
             if (targetClass == AtomicIntegerArray.class) {
-                Result<int[]> result = ResolvableConverters.getConverter(int[].class).convert(source, TypeWrappers.getType(int[].class), config);
+                Result<int[]> result = ResolvableConverters.getConverter(int[].class).convert(source, Types.getType(int[].class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicIntegerArray(result.instance())));
                 } else {
                     throw new IllegalStateException("can not convert source to AtomicIntegerArray, unsupport source type");
                 }
             } else if (targetClass == AtomicLongArray.class) {
-                Result<long[]> result = ResolvableConverters.getConverter(long[].class).convert(source, TypeWrappers.getType(long[].class), config);
+                Result<long[]> result = ResolvableConverters.getConverter(long[].class).convert(source, Types.getType(long[].class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicLongArray(result.instance())));
                 } else {
                     throw new IllegalStateException("can not convert source to AtomicLongArray, unsupport source type");
                 }
             } else if (targetClass == AtomicReferenceArray.class) {
-                Result<Object[]> result = ResolvableConverters.getConverter(Object[].class).convert(source, TypeWrappers.getType(Object[].class), config);
+                Result<Object[]> result = ResolvableConverters.getConverter(Object[].class).convert(source, Types.getType(Object[].class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicReferenceArray<>(result.instance())));
                 } else {
                     throw new IllegalStateException("can not convert source to AtomicReferenceArray, unsupport source type");
                 }
             } else if (targetClass == AtomicLong.class) {
-                Result<Long> result = ResolvableConverters.getConverter(Long.class).convert(source, TypeWrappers.getType(Long.class), config);
+                Result<Long> result = ResolvableConverters.getConverter(Long.class).convert(source, Types.getType(Long.class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicLong(result.instance())));
                 } else {
                     throw new IllegalStateException("can not convert source to AtomicLong, unsupport source type");
                 }
             } else if (targetClass == AtomicInteger.class) {
-                Result<Integer> result = ResolvableConverters.getConverter(Integer.class).convert(source, TypeWrappers.getType(Integer.class), config);
+                Result<Integer> result = ResolvableConverters.getConverter(Integer.class).convert(source, Types.getType(Integer.class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicLong(result.instance())));
                 } else {
                     throw new IllegalStateException("can not convert source to AtomicInteger, unsupport source type");
                 }
             } else if (targetClass == AtomicBoolean.class) {
-                Result<Boolean> result = ResolvableConverters.getConverter(Boolean.class).convert(source, TypeWrappers.getType(Boolean.class), config);
+                Result<Boolean> result = ResolvableConverters.getConverter(Boolean.class).convert(source, Types.getType(Boolean.class), config);
                 if (!result.success()) {
                     return DefaultResult.successResult(CastUtils.castSafe(new AtomicBoolean(result.instance())));
                 } else {

@@ -6,32 +6,32 @@ package cn.autobind.core.type;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 
-import cn.autobind.core.TypeWrapper;
+import cn.autobind.core.TypeInfo;
 import org.springframework.core.ResolvableType;
 
 
 /**
- * TypeWrapperImpl
+ * DefaultTypeInfo
  * @author houqq
  * @date: 2025年6月23日
  *
  */
-public class TypeWrapperImpl extends AbstractTypeWrapper {
+public class DefaultTypeInfo extends AbstractTypeInfo {
 
-    private ResolvableType resolvableType;
+    private final ResolvableType resolvableType;
 
-    public TypeWrapperImpl() {
+    public DefaultTypeInfo() {
         resolvableType = ResolvableType.NONE;
     }
 
-    public TypeWrapperImpl(Class<?> baseClass, Class<?> implClass) {
+    public DefaultTypeInfo(Class<?> baseClass, Class<?> implClass) {
         if (baseClass == null || implClass == null) {
             throw new IllegalArgumentException("base type or impl type can not be null");
         }
         this.resolvableType = ResolvableType.forClass(baseClass, implClass);
     }
 
-    public TypeWrapperImpl(Class<?> baseClass) {
+    public DefaultTypeInfo(Class<?> baseClass) {
         if (baseClass == null) {
             throw new IllegalArgumentException("base type can not be null");
         }
@@ -39,7 +39,7 @@ public class TypeWrapperImpl extends AbstractTypeWrapper {
     }
 
 
-    private TypeWrapperImpl(ResolvableType resolvableType) {
+    private DefaultTypeInfo(ResolvableType resolvableType) {
         if (resolvableType == null) {
             throw new IllegalArgumentException("resolvable type can not be null");
         }
@@ -53,16 +53,16 @@ public class TypeWrapperImpl extends AbstractTypeWrapper {
     }
 
     @Override
-    public TypeWrapper getGeneric(int index) {
+    public TypeInfo getGeneric(int index) {
         if (index < 0) {
             throw new IllegalArgumentException("illegal argument index");
         }
-        return new TypeWrapperImpl(this.resolvableType.getGeneric(index));
+        return new DefaultTypeInfo(this.resolvableType.getGeneric(index));
     }
 
     @Override
-    public TypeWrapper[] getGenerics() {
-        return Arrays.stream(resolvableType.getGenerics()).map(TypeWrapperImpl::new).toArray(TypeWrapperImpl[]::new);
+    public TypeInfo[] getGenerics() {
+        return Arrays.stream(resolvableType.getGenerics()).map(DefaultTypeInfo::new).toArray(DefaultTypeInfo[]::new);
     }
 
     @Override
@@ -71,8 +71,8 @@ public class TypeWrapperImpl extends AbstractTypeWrapper {
     }
 
     @Override
-    public TypeWrapper getComponentType() {
-        return new TypeWrapperImpl(resolvableType.getComponentType());
+    public TypeInfo getComponentType() {
+        return new DefaultTypeInfo(resolvableType.getComponentType());
     }
 
     @Override

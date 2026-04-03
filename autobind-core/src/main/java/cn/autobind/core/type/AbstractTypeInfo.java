@@ -6,35 +6,35 @@ import java.lang.reflect.TypeVariable;
 import java.util.HashMap;
 import java.util.Map;
 
-import cn.autobind.core.TypeWrapper;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
 
 
 /**
- * @ClassName: AbstractTypeWrapper
+ * @ClassName: AbstractTypeInfo
  * @Description: TODO
  * @author houqq
  * @date: 2025年6月30日
  *
  */
-public abstract class AbstractTypeWrapper implements TypeWrapper {
+public abstract class AbstractTypeInfo implements TypeInfo {
 
-    private Map<String, TypeWrapper> variableContext = new HashMap<>();
+    private Map<String, TypeInfo> variableContext = new HashMap<>();
 
-    public AbstractTypeWrapper(Map<String, TypeWrapper> variableContext) {
+    public AbstractTypeInfo(Map<String, TypeInfo> variableContext) {
         if (variableContext == null) {
             throw new IllegalArgumentException("variableContext can not be null");
         }
         this.variableContext = variableContext;
     }
 
-    public AbstractTypeWrapper() {
+    public AbstractTypeInfo() {
 
     }
 
     @Override
-    public Map<String, TypeWrapper> resolveVariableContext() {
+    public Map<String, TypeInfo> resolveVariableContext() {
         // 类类型字段跳过初始化
         if (getType() == null || getType() instanceof Class) {
             return new HashMap<>();
@@ -46,12 +46,12 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
         }
         // 获取当前类型的参数化类型数组
         TypeVariable<?>[] typeParameters = cls.getTypeParameters();
-        Map<String, TypeWrapper> variableTypeNameClsMap = new HashMap<>();
+        Map<String, TypeInfo> variableTypeNameClsMap = new HashMap<>();
         // 获取当前类型参数化类型数组
-        TypeWrapper[] generics = getGenerics();
+        TypeInfo[] generics = getGenerics();
         if (generics != null && generics.length != 0 && typeParameters.length != 0 && typeParameters.length == generics.length) {
             for (int i = 0; i < generics.length; i++) {
-                TypeWrapper genericType = getGeneric(i);
+                TypeInfo genericType = getGeneric(i);
                 if (genericType == null) {
                     continue;
                 }
@@ -63,12 +63,12 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
                     if (type == null) {
                         continue;
                     }
-                    TypeWrapper parentGenricType = variableContext.get(type.getTypeName());
+                    TypeInfo parentGenricType = variableContext.get(type.getTypeName());
                     if (parentGenricType != null && parentGenricType.resolve() != null) {
                         variableTypeNameClsMap.put(typeParameters[i].getTypeName(), parentGenricType);
                     } else {
                         // 解析不了，默认为Object
-                        variableTypeNameClsMap.put(typeParameters[i].getTypeName(), TypeWrappers.object());
+                        variableTypeNameClsMap.put(typeParameters[i].getTypeName(), Types.object());
                     }
                 }
             }
@@ -77,7 +77,7 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
     }
 
     @Override
-    public TypeWrapper resolveComponentType(TypeWrapper componentType) {
+    public TypeInfo resolveComponentType(TypeInfo componentType) {
         if (componentType == null) {
             throw new IllegalArgumentException("component type can not be null");
         }
@@ -94,12 +94,12 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
         if (componentType.resolve() != null) {
             return componentType;
         } else {
-            TypeWrapper actualComponentType = variableContext.get(componentType.getType().getTypeName());
+            TypeInfo actualComponentType = variableContext.get(componentType.getType().getTypeName());
             if (actualComponentType == null) {
-                return TypeWrappers.object();
+                return Types.object();
             } else {
                 if (actualComponentType.resolve() == null) {
-                    return TypeWrappers.object();
+                    return Types.object();
                 } else {
                     return actualComponentType;
                 }
@@ -108,34 +108,34 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
     }
 
     @Override
-    public TypeWrapper resolveGeneric(TypeWrapper genericType) {
+    public TypeInfo resolveGeneric(TypeInfo genericType) {
         if (genericType == null) {
             throw new IllegalArgumentException("generic type can not be empty");
         }
         if (getType() instanceof Class) {
-            return TypeWrappers.object();
+            return Types.object();
         } else {
             return doResolveGenericType(genericType);
         }
     }
 
-    private TypeWrapper doResolveGenericType(TypeWrapper genericType) {
+    private TypeInfo doResolveGenericType(TypeInfo genericType) {
         Class<?> paramterizedType = genericType.resolve();
         if (paramterizedType != null) {
             return genericType;
         }
         String typeName = genericType.getType().getTypeName();
         if (Strings.isNullOrEmpty(typeName)) {
-            return TypeWrappers.object();
+            return Types.object();
         } else {
-            TypeWrapper actualType = variableContext.get(typeName);
+            TypeInfo actualType = variableContext.get(typeName);
             if (actualType == null) {
-                return TypeWrappers.object();
+                return Types.object();
             } else {
                 if (actualType.resolve() != null) {
                     return actualType;
                 } else {
-                    return TypeWrappers.object();
+                    return Types.object();
                 }
             }
         }
@@ -175,7 +175,7 @@ public abstract class AbstractTypeWrapper implements TypeWrapper {
         }
     }
 
-    protected Map<String, TypeWrapper> getVariableContext() {
+    protected Map<String, TypeInfo> getVariableContext() {
         return variableContext;
     }
 

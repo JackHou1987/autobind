@@ -5,11 +5,10 @@ package cn.autobind.core.converter;
 
 import java.util.Optional;
 
+import cn.autobind.core.*;
+import cn.autobind.core.config.ResolveConfigs;
+import cn.autobind.core.exception.AutoBindException;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.generater.Generaters;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
@@ -28,13 +27,17 @@ public class LazyLoadValueConverter implements ResolvableConverter {
     }
 
     @Override
-    public <T> Result<T> convert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    public <T> Result<T> convert(Object source, TypeInfo targetType, ResolveConfig config) {
+        ResolveConfig resoveConfigs = Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig());
+        if (!(resoveConfigs instanceof AutoBindResolveConfig)) {
+            throw new AutoBindException("unsupport type");
+        }
+        AutoBindResolveConfig resoveConfig = (AutoBindResolveConfig) resoveConfigs;
         DefaultResult<Object> defaultResult = new DefaultResult<>();
         if (TypeUtils.isMapClass(targetType.resolve())) {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
-                    ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    Result<T> result = MapConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
+                    Result<T> result = MapConverter.instance.convert(source, targetType, resoveConfig.enableLazyMode());
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {
@@ -46,8 +49,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
         } else if (TypeUtils.isCollectionClass(targetType.resolve())) {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
-                    ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    Result<T> result = CollectionConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
+                    Result<T> result = CollectionConverter.instance.convert(source, targetType, resoveConfig.enableLazyMode());
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {
@@ -59,8 +61,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
         } else if (TypeUtils.isJavaBeanClass(targetType.resolve())) {
             Object proxy = Generaters.lazyLoadProxyGenerater(targetType.resolve(), () -> {
                 try {
-                    ResolveConfig resoveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
-                    Result<T> result = JavaBeanConverter.instance.convert(source, targetType, resoveConfig.lazyMode(false));
+                    Result<T> result = JavaBeanConverter.instance.convert(source, targetType, resoveConfig.enableLazyMode());
                     defaultResult.setResultMsg(result.resultMsg());
                     return result.instance();
                 } catch (Exception e) {
@@ -70,7 +71,7 @@ public class LazyLoadValueConverter implements ResolvableConverter {
             defaultResult.setInstance(proxy);
             return CastUtils.castSafe(defaultResult);
         } else {
-            throw new IllegalStateException("unkown type");
+            throw new AutoBindException("unsupport type");
         }
 
     }

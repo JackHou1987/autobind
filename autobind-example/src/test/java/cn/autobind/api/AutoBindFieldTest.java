@@ -4,9 +4,7 @@ import cn.autobind.api.pojo.annotation.SourceDeepWithAnnotation;
 import cn.autobind.api.pojo.annotation.SourceWithAnnotation;
 import cn.autobind.api.pojo.annotation.TargetDeepWithAnnotation;
 import cn.autobind.api.pojo.annotation.TargetWithAnnotation;
-import cn.autobind.core.Result;
-import cn.autobind.core.config.ResolveConfig;
-import cn.hutool.core.date.DateUtil;
+import cn.autobind.core.config.ResolveConfigs;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -29,15 +27,15 @@ public class AutoBindFieldTest {
 
     @Test
     public void testFieldMapping() {
-//        SourceWithAnnotation source = new SourceWithAnnotation();
-//        source.setFirstName("张");
-//        source.setLastName("三");
-//        source.setAge(17);
-//        TargetWithAnnotation target = AutoBind.convert(source, TargetWithAnnotation.class);
-//        Assert.assertNotNull(target);
-//        Assert.assertEquals("张", target.getFullName());
-//        Assert.assertEquals(17, target.getUserAge());
-//        Assert.assertEquals("未成年", target.getAgeGroup());
+        SourceWithAnnotation source = new SourceWithAnnotation();
+        source.setFirstName("张");
+        source.setLastName("三");
+        source.setAge(17);
+        TargetWithAnnotation target = AutoBind.convert(source, TargetWithAnnotation.class);
+        Assert.assertNotNull(target);
+        Assert.assertEquals("张", target.getFullName());
+        Assert.assertEquals(17, target.getUserAge());
+        Assert.assertEquals("未成年", target.getAgeGroup());
     }
 
     @Test
@@ -104,7 +102,7 @@ public class AutoBindFieldTest {
     public void testFastConversion() {
         SourceWithAnnotation source = new SourceWithAnnotation();
         source.setMoney3(BigDecimal.valueOf(36978.69));
-        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class, ResolveConfig.create().fastMode(true));
+        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class, ResolveConfigs.defaultConfig().enableFastMode());
         Assert.assertNotNull(result);
         Assert.assertEquals("36,978.69", result.getMoney3());
     }

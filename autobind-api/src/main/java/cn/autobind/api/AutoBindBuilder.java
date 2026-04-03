@@ -1,12 +1,12 @@
 package cn.autobind.api;
 
 
+import cn.autobind.core.AutoBindResolveConfig;
 import cn.autobind.core.Converter;
-import cn.autobind.core.Result;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.config.ResolveConfigs;
 
 import java.math.RoundingMode;
-import java.util.List;
 
 /**
  * @author houqq
@@ -16,34 +16,36 @@ import java.util.List;
  */
 public final class AutoBindBuilder {
 
-    private final ResolveConfig config;
+    private final AutoBindResolveConfig config;
 
     AutoBindBuilder() {
-        this.config = ResolveConfig.defaultConfig();
+        this.config = ResolveConfigs.defaultConfig();
     }
 
     public AutoBindBuilder dateFormat(String dateFormat) {
-        config.format(dateFormat);
+        config.setDateFormat(dateFormat);
         return this;
     }
 
     public AutoBindBuilder scale(int scale) {
-        config.scale(scale);
+        config.setScale(scale);
         return this;
     }
 
     public AutoBindBuilder roundingMode(RoundingMode roundingMode) {
-        config.roundingMode(roundingMode);
+        config.setRoundingMode(roundingMode);
         return this;
     }
 
     public AutoBindBuilder deepSeek(boolean deepSeek) {
-        config.deepSeek(deepSeek);
+        if (deepSeek) {
+            config.enableDeepSeek();
+        }
         return this;
     }
 
     public AutoBindBuilder customConverter(Class<? extends Converter<?, ?>> converterClass) {
-        config.customConverter(converterClass);
+        config.setCustomConverter(converterClass);
         return this;
     }
 
@@ -51,15 +53,16 @@ public final class AutoBindBuilder {
         return AutoBind.convert(source, targetClass, config);
     }
 
-//    public <S, T> Result<List<T>> convertToList(S source) {
-//        return AutoBind.convertToList(source, config);
-//    }
 
     public void failFast(boolean failFast) {
-        config.failFast(failFast);
+        if (failFast) {
+            config.enableFailFast();
+        }
     }
 
     public void fastMode(boolean fastMode) {
-        config.fastMode(fastMode);
+        if (fastMode) {
+            config.enableFastMode();
+        }
     }
 }

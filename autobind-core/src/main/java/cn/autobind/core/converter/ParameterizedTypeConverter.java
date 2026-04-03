@@ -1,11 +1,11 @@
 package cn.autobind.core.converter;
 
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 
 import java.lang.ref.SoftReference;
@@ -38,9 +38,9 @@ public class ParameterizedTypeConverter extends AbstractResolvableConverter {
 
     }
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         try {
-            TypeWrapper genericType = TypeWrappers.getAndResolveGenericType(targetType, 0);
+            TypeInfo genericType = Types.getAndResolveGenericType(targetType, 0);
             Class<?> targetClass = targetType.resolve();
             if (targetClass == Optional.class) {
                 Result<Object> result = convertGenericTypeValue(source, genericType, targetClass, config);
@@ -127,7 +127,7 @@ public class ParameterizedTypeConverter extends AbstractResolvableConverter {
             return DefaultResult.errorResult(e.getMessage());
         }
     }
-    private Result<Object> convertGenericTypeValue(Object source, TypeWrapper genericType, Class<?> targetClass, ResolveConfig config) throws Exception {
+    private Result<Object> convertGenericTypeValue(Object source, TypeInfo genericType, Class<?> targetClass, ResolveConfig config) throws Exception {
         ResolvableConverter converter = ResolvableConverters.getConverter(targetClass);
         if (converter == null) {
             return DefaultResult.errorResult("can not convert source to target, can not find converter");

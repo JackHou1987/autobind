@@ -3,12 +3,12 @@
  */
 package cn.autobind.core.converter;
 
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 
 import java.sql.Date;
@@ -32,7 +32,7 @@ public class SqlDateConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source == null) {
             return DefaultResult.successResult();
         }
@@ -48,7 +48,7 @@ public class SqlDateConverter extends AbstractResolvableConverter {
                     if (resolver == null) {
                         throw new IllegalStateException("can not convert source to target, can not find converter");
                     }
-                    Result<Date> childResult = resolver.convert(source, TypeWrappers.getType(java.util.Date.class), config);
+                    Result<Date> childResult = resolver.convert(source, Types.getType(java.util.Date.class), config);
                     if (!childResult.success()) {
                         throw new IllegalStateException(childResult.resultMsg());
                     }
@@ -66,7 +66,7 @@ public class SqlDateConverter extends AbstractResolvableConverter {
                     if (resolver == null) {
                         throw new IllegalStateException("can not convert source to target, can not find converter");
                     }
-                    Result<Date> childResult = resolver.convert(source, TypeWrappers.getType(java.util.Date.class), config);
+                    Result<Date> childResult = resolver.convert(source, Types.getType(java.util.Date.class), config);
                     if (!childResult.success()) {
                         throw new IllegalStateException(childResult.resultMsg());
                     }
@@ -84,7 +84,7 @@ public class SqlDateConverter extends AbstractResolvableConverter {
                     if (resolver == null) {
                         throw new IllegalStateException("can not convert source to target, can not find converter");
                     }
-                    Result<LocalTime> childResult = resolver.convert(source, TypeWrappers.getType(LocalTime.class), config);
+                    Result<LocalTime> childResult = resolver.convert(source, Types.getType(LocalTime.class), config);
                     if (!childResult.success()) {
                         throw new IllegalStateException(childResult.resultMsg());
                     }

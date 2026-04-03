@@ -1,11 +1,11 @@
 package cn.autobind.core.mapper;
 
+import cn.autobind.core.BeanField;
 import cn.autobind.core.ValidationErrors;
 import cn.autobind.core.Validator;
 import com.google.common.base.Strings;
-import org.springframework.expression.EvaluationContext;
-import org.springframework.expression.Expression;
-import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.*;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
 
 /**
  * validator
@@ -18,35 +18,36 @@ public class FieldConditionValidator implements Validator {
 
     private ExpressionParser parser;
 
-    private String condition;
-
-    private String errorMsg;
-
     private EvaluationContext context;
 
-    private String fieldName;
+    private BeanField beanField;
 
-    public FieldConditionValidator(EvaluationContext context, ExpressionParser parser, String fieldName, String condition, String errorMsg) {
+    public FieldConditionValidator(EvaluationContext context, BeanField beanField) {
+        if (context == null || beanField == null) {
+            throw new IllegalArgumentException("context or parser or beanField is null");
+        }
         this.context = context;
-        this.parser = parser;
-        this.condition = condition;
-        this.errorMsg = errorMsg;
-        this.fieldName = fieldName;
+        this.parser = new SpelExpressionParser();
+        this.beanField = beanField;
     }
 
     @Override
     public void validate(Object object, ValidationErrors errors) {
-        Expression exps = parser.parseExpression(condition);
+        if (beanField.getCondition() == null || beanField.getCondition().isEmpty()) {
+            return;
+        }
+        Condition condition = beanField.getCondition();
+        Expression exps = parser.parseExpression(condition.getCondition());
         try {
             if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
-                if (!Strings.isNullOrEmpty(errorMsg)) {
-                    errors.collectError(fieldName, fieldName + "." + errorMsg);
+                if (!Strings.isNullOrEmpty(condition.getErrorMsg())) {
+                    errors.collectError(beanField.getFieldName(), beanField.getFieldName() + "." + condition.getErrorMsg());
                 } else {
-                    errors.collectError(fieldName, fieldName + ".bind error");
+                    errors.collectError(beanField.getFieldName(), beanField.getFieldName() + ".bind error");
                 }
             }
         } catch (Exception e) {
-            errors.collectError(fieldName, fieldName + "." + e.getMessage());
+            errors.collectError(beanField.getFieldName(), beanField.getFieldName() + "." + e.getMessage());
         }
     }
 }

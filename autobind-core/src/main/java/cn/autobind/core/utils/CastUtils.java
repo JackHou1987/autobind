@@ -3,6 +3,7 @@ package cn.autobind.core.utils;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Annotation;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
@@ -15,11 +16,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import cn.autobind.core.AutoBindField;
-import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
-import cn.autobind.core.Result;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.*;
+import cn.autobind.core.config.ResolveConfigs;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.converter.ResolvableConverters;
 import org.apache.commons.collections4.MapUtils;
 
@@ -35,18 +34,30 @@ public class CastUtils {
     
     private static final String[] PATTERNS = new String[] {"yyyy-MM-dd HH:mm:ss", "yyyyMMddHHmmss"};
 
-    public static Object formatDate(Object value, AutoBindField autoBind) {
-        if (autoBind == null || value == null) {
+    public static Object formatDate(Object value, BeanField beanField) {
+        if (beanField == null || value == null) {
             return value;
         }
-        if (Strings.isNullOrEmpty(autoBind.format())) {
+        if (Strings.isNullOrEmpty(beanField.getDateFormate())) {
             return value;
         }
         if (!(value instanceof Date)) {
             return value;
         }
-        SimpleDateFormat formattter = new SimpleDateFormat(autoBind.format());
-        return formattter.format((Date) value);
+        return new SimpleDateFormat(beanField.getDateFormate()).format((Date) value);
+    }
+
+    public static Object formatDate(Object value, AutoBindField autoBind) {
+        if (autoBind == null || value == null) {
+            return value;
+        }
+        if (Strings.isNullOrEmpty(autoBind.dateFormat())) {
+            return value;
+        }
+        if (!(value instanceof Date)) {
+            return value;
+        }
+        return new SimpleDateFormat(autoBind.dateFormat()).format((Date) value);
     }
 
     public static Object formatDate(Object value, String format) {
@@ -56,8 +67,7 @@ public class CastUtils {
         if (!(value instanceof Date)) {
             return value;
         }
-        SimpleDateFormat formattter = new SimpleDateFormat(format);
-        return formattter.format((Date) value);
+        return new SimpleDateFormat(format).format((Date) value);
     }
 
     public static String formatWithNoNewLine(String format, Object... args) {
@@ -120,7 +130,7 @@ public class CastUtils {
                     if (date != null) {
                         return date;
                     }
-                } catch (Exception e) {
+                } catch (Exception ignored) {
                 }
             }
             return null;
@@ -480,7 +490,6 @@ public class CastUtils {
         }
     }
 
-
     public static Map<String, Object> toMap(Map<?, ?> source) {
         if (MapUtils.isEmpty(source)) {
             return new HashMap<>();
@@ -492,6 +501,24 @@ public class CastUtils {
             return map;
         }
 
+    }
+
+    public static Object setNumberScale(Object value, BeanField beanField) {
+        if (beanField == null || value == null) {
+            return value;
+        }
+        if (beanField.scale() > 0 && value instanceof BigDecimal) {
+            BigDecimal bigDecimalValue = (BigDecimal) value;
+            return bigDecimalValue.setScale(beanField.scale(), beanField.getRoundingMode());
+        } else if (beanField.scale() > 0 && value instanceof Double) {
+            BigDecimal bigDecimalValue = BigDecimal.valueOf((Double) value);
+            return bigDecimalValue.setScale(beanField.scale(), beanField.getRoundingMode()).doubleValue();
+        } else if (beanField.scale() > 0 && value instanceof Float) {
+            BigDecimal bigDecimalValue = BigDecimal.valueOf((Float) value);
+            return bigDecimalValue.setScale(beanField.scale(), beanField.getRoundingMode()).floatValue();
+        } else {
+            return value;
+        }
     }
 
     public static Object setNumberScale(Object value, AutoBindField autoBind) {
@@ -566,13 +593,6 @@ public class CastUtils {
         return (T) object;
     }
 
-    public static String getDefaultValue(AutoBindField autoBind) {
-        if (autoBind != null) {
-            return autoBind.defaultValue();
-        } else {
-            return null;
-        }
-    }
 
     public static String getRecvFieldName(AutoBindField autoBind, Field field) {
         if (autoBind == null && field == null) {
@@ -613,29 +633,18 @@ public class CastUtils {
         }
     }
 
-    /**
-     * @Title: getParamName
-     * @Description: 返回出参字段名称
-     * @param: autoBind
-     * @param: field
-     * @return: 出参字段名称数组
-     */
-    public static String[] getSendFieldNames(AutoBindField autoBind, Field field) {
-        if (autoBind != null && autoBind.sendFieldName() != null && autoBind.sendFieldName().length != 0) {
-            return autoBind.sendFieldName();
+    public static String[] getSendFieldNames(Object fieldAnnotation, Field field) {
+        if (!(fieldAnnotation instanceof AutoBindField)) {
+            return new String[] { field.getName() };
         } else {
-            return new String[] {field.getName()};
+            AutoBindField autoBind = (AutoBindField) fieldAnnotation;
+            if (autoBind.sendFieldName() != null && autoBind.sendFieldName().length != 0) {
+                return autoBind.sendFieldName();
+            } else {
+                return new String[] {field.getName()};
+            }
         }
     }
-
-    public static String getDefaultValue(AutoBindField autoBind, String defaultValue) {
-        if (autoBind != null) {
-            return autoBind.defaultValue();
-        } else {
-            return defaultValue;
-        }
-    }
-
 
     public static Object getFieldValue(Field field, Object instance) {
         if (field == null) {
@@ -653,7 +662,7 @@ public class CastUtils {
     public static Object convert(Object value, Class<?> targetType) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(targetType);
         try {
-            Result<Object> result = resolver.convert(value, TypeWrappers.getType(targetType), ResolveConfig.defaultConfig());
+            Result<Object> result = resolver.convert(value, Types.getType(targetType), ResolveConfigs.defaultConfig());
             if (result == null || !result.success() || result.instance() == null) {
                 return null;
             } else {
@@ -661,6 +670,26 @@ public class CastUtils {
             }
         } catch (Exception e) {
             return value;
+        }
+    }
+
+    public static <T> T getBeanFieldAnnotation(BeanField beanField, Class<T> annotationClass) {
+        if (beanField == null || annotationClass == null) {
+            return null;
+        }
+        if (beanField.getFieldAnnotationType() == annotationClass) {
+            return CastUtils.castSafe(beanField.getFieldAnnotation());
+        } else {
+            return null;
+        }
+    }
+
+    public static boolean deepSeek(ResolveConfig config) {
+        if (!(config instanceof AutoBindResolveConfig)) {
+            return false;
+        } else {
+            AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
+            return autoBindResolveConfig.deepSeek();
         }
     }
 

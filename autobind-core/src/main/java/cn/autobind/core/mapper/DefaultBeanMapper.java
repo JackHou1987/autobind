@@ -8,14 +8,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import cn.autobind.core.type.BeanClassWrapper;
-import cn.autobind.core.type.BeanFieldWrapper;
-import cn.autobind.core.type.TypeWrappers;
-import cn.autobind.core.AutoBindField;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.Validator;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.*;
+import cn.autobind.core.TypeInfo;
+import cn.autobind.core.type.Types;
+
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 import org.apache.commons.collections4.MapUtils;
@@ -30,7 +26,7 @@ import com.google.common.base.Strings;
  */
 public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
 
-    public DefaultBeanMapper(T target, Map<String, TypeWrapper> variableContext, ResolveConfig config) {
+    public DefaultBeanMapper(T target, Map<String, TypeInfo> variableContext, ResolveConfig config) {
         super(target, variableContext, config);
     }
 
@@ -40,14 +36,14 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
         if (source != null) {
             sourceClass = source.getClass();
         }
-        toBean4Map(BeanMappers.getBeanMapper(sourceClass, TypeWrappers.getType(Map.class), getConfig()).beanToMap(source), validator);
-        return validate();
+        toBean4Map(BeanMappers.getMapper(sourceClass, Types.getType(Map.class), getConfig()).beanToMap(source), validator);
+        return super.beanValidator.validate();
     }
 
     @Override
     public Result<T> mapToBean(Map<String, Object> map, Validator validator) {
         toBean4Map(map, validator);
-        return validate();
+        return super.beanValidator.validate();
     }
 
     @Override
@@ -77,13 +73,12 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
             return new HashMap<>();
         }
         Map<String, Object> result = new LinkedHashMap<>();
-        Map<String, BeanFieldWrapper> targetFields = BeanClassWrapper.forClass(target.getClass()).getAllFields();
+        Map<String, BeanField> targetFields = BeanClass.forClass(target.getClass()).getAllFields();
         if (MapUtils.isEmpty(targetFields)) {
             return result;
         }
-        targetFields.forEach((name, fieldWrapper) -> {
-            Field field = fieldWrapper.getField();
-            AutoBindField autoBind = fieldWrapper.getAutoBind();
+        targetFields.forEach((name, beanField) -> {
+            Field field = beanField.getField();
             Object value = CastUtils.getFieldValue(field, target);
             Class<?> valueClass = TypeUtils.getFieldActualClass(field, value);
             if (TypeUtils.isJavaBeanClass(valueClass)) {
@@ -101,15 +96,14 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
                     } else {
                         beanMap = beanToMap(value, javaBeanFieldObject);
                     }
-                    result.putAll(collectSendFieldNameObjects(autoBind, field, beanMap));
+                    result.putAll(collectSendFieldNameObjects(beanField.getFieldAnnotation(), field, beanMap));
                 } catch (Exception e) {
                     result.putAll(new LinkedHashMap<>());
                 }
             }
         });
-        targetFields.forEach((name, fieldWrapper) -> {
-            Field field = fieldWrapper.getField();
-            AutoBindField autoBind = fieldWrapper.getAutoBind();
+        targetFields.forEach((name, beanField) -> {
+            Field field = beanField.getField();
             Object value = CastUtils.getFieldValue(field, target);
             Class<?> valueClass = TypeUtils.getFieldActualClass(field, value);
             if (TypeUtils.isJavaBeanClass(valueClass)) {
@@ -119,32 +113,48 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
             if (TypeUtils.isCollectionClass(valueClass)
                     || TypeUtils.isMapClass(valueClass)
                     || TypeUtils.isArrayClass(valueClass)) {
-                result.putAll(collectSendFieldNameObjects(autoBind, field, value));
+                result.putAll(collectSendFieldNameObjects(beanField.getFieldAnnotation(), field, value));
             } else {
-                if (value == null && autoBind != null) {
-                    String defaultValue = autoBind.defaultValue();
+//                AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
+                if (value == null) {
+                    String defaultValue = beanField.getDefaultValue();
                     if (!Strings.isNullOrEmpty(defaultValue)) {
-                        assert field != null;
-                        value = CastUtils.setNumberScale(CastUtils.convert(defaultValue, field.getType()), autoBind);
-                        value = CastUtils.formatDate(value, autoBind);
+                        value = CastUtils.setNumberScale(CastUtils.convert(defaultValue, beanField.getType()), beanField);
+                        value = CastUtils.formatDate(value, beanField);
                     }
                 } else {
-                    // 转换数字和日期格式
-                    value = CastUtils.setNumberScale(value, autoBind);
-                    value = CastUtils.formatDate(value, autoBind);
+                    value = CastUtils.setNumberScale(value, beanField);
+                    value = CastUtils.formatDate(value, beanField);
                 }
-                result.putAll(collectSendFieldNameObjects(autoBind, field, value));
+//                if (value == null && autoBind != null) {
+//                    String defaultValue = autoBind.defaultValue();
+//                    if (!Strings.isNullOrEmpty(defaultValue)) {
+//                        assert field != null;
+//                        value = CastUtils.setNumberScale(CastUtils.convert(defaultValue, field.getType()), autoBind);
+//                        value = CastUtils.formatDate(value, autoBind);
+//                    }
+//                } else {
+//                    // 转换数字和日期格式
+//                    value = CastUtils.setNumberScale(value, autoBind);
+//                    value = CastUtils.formatDate(value, autoBind);
+//                }
+                result.putAll(collectSendFieldNameObjects(beanField.getFieldAnnotation(), field, value));
             }
         });
         return result;
     }
 
-    private Map<String, Object> collectSendFieldNameObjects(AutoBindField autoBind, Field field, Object value) {
+    private Map<String, Object> collectSendFieldNameObjects(Object fieldAnnotation, Field field, Object value) {
         Map<String, Object> result = new LinkedHashMap<>();
-        String[] fieldNames = CastUtils.getSendFieldNames(autoBind, field);
-        if (fieldNames != null) {
-            for (String fieldName : fieldNames) {
-                result.put(fieldName, value);
+        if (!(fieldAnnotation instanceof AutoBindField)) {
+            result.put(field.getName(), value);
+        } else {
+            AutoBindField autoBind = (AutoBindField) fieldAnnotation;
+            String[] fieldNames = CastUtils.getSendFieldNames(autoBind, field);
+            if (fieldNames != null) {
+                for (String fieldName : fieldNames) {
+                    result.put(fieldName, value);
+                }
             }
         }
         return result;

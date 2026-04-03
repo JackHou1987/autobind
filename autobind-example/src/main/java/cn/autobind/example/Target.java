@@ -18,16 +18,16 @@ import java.util.Set;
 public class Target<F> {
 
     // @Min(value = 600, message = "min value must larger than 100")
-	// @AutoBindField(condition = "src2 > 600", errorMsg = "error", defaultValue = "100")
+	// @AutoBindFieldImpl(condition = "src2 > 600", errorMsg = "error", defaultValue = "100")
     private BigInteger src2;
 
-//	@AutoBindField(recvFieldName = "src3")
+//	@AutoBindFieldImpl(recvFieldName = "src3")
 //	private List<Integer> src3;
 
     @AutoBindField(recvFieldName = "src4")
     private Map<String, Object> src4;
 
-//	@AutoBindField(recvFieldName = "src4")
+//	@AutoBindFieldImpl(recvFieldName = "src4")
 //	private Map src4;
 
     private int[][] src13;
@@ -43,7 +43,7 @@ public class Target<F> {
     @AutoBindField(recvFieldName = "src9")
     private Map<String, TargetSub1>[][] src9;
 
-    @AutoBindField(format = "yyyyMMdd HH:mm:ss")
+    @AutoBindField(dateFormat = "yyyyMMdd HH:mm:ss")
     private String src10;
 
     @AutoBindField(recvFieldName = "src11")
@@ -122,7 +122,7 @@ public class Target<F> {
 
         private T sub1;
 
-        //        @AutoBindField(condition = "sub2 > 600", errorMsg = "error sub2")
+        //        @AutoBindFieldImpl(condition = "sub2 > 600", errorMsg = "error sub2")
         private E sub2;
 
         public T getSub1() {

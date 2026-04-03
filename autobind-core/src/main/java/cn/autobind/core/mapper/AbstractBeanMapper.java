@@ -1,27 +1,19 @@
 package cn.autobind.core.mapper;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import cn.autobind.core.BeanField;
+import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.converter.BeanFieldConverter;
-import cn.autobind.core.type.BeanClassWrapper;
-import cn.autobind.core.type.BeanFieldWrapper;
-import cn.autobind.core.type.TypeWrappers;
-import cn.autobind.core.converter.ResolvableConverters;
+import cn.autobind.core.BeanClass;
+import cn.autobind.core.exception.AutoBindException;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.*;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.utils.*;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
-import org.springframework.expression.EvaluationContext;
-import org.springframework.expression.spel.standard.SpelExpressionParser;
-import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import com.google.common.base.Strings;
 
@@ -34,19 +26,19 @@ import com.google.common.base.Strings;
  */
 public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
-    private List<Validator> internalValidators = new ArrayList<>();
+    protected BeanValidator<T> beanValidator;
 
     protected Map<String, FieldEditor<Object, Object>> fieldEditors = new HashMap<>();
 
-    protected BeanClassWrapper beanClassWrapper;
+    protected BeanClass beanClassWrapper;
 
     protected T target;
 
-    protected Map<String, TypeWrapper> variableContext;
+    protected Map<String, TypeInfo> variableContext;
 
     protected ResolveConfig config;
 
-    public AbstractBeanMapper(T target, Map<String, TypeWrapper> variableContext, ResolveConfig config) {
+    public AbstractBeanMapper(T target, Map<String, TypeInfo> variableContext, ResolveConfig config) {
         if (target == null) {
             throw new IllegalStateException("instance can not be null");
         }
@@ -57,7 +49,8 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         this.variableContext = Optional.ofNullable(variableContext).orElse(new HashMap<>());
         this.config = config;
         if (TypeUtils.isJavaBeanClass(target.getClass())) {
-            this.beanClassWrapper = BeanClassWrapper.forClass(this.target.getClass());
+            this.beanClassWrapper = BeanClass.forClass(this.target.getClass());
+            beanValidator = new BeanValidator<>(this);
         }
     }
 
@@ -78,50 +71,24 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     protected void toBean4Map(Map<String, Object> map, Validator validator) {
         if (target == null || !TypeUtils.isJavaBeanClass(target.getClass())) {
-            return;
+            throw new AutoBindException("instance must be java bean");
         }
-        Map<String, BeanFieldWrapper> fieldNameMap = beanClassWrapper.getAllFields();
+        Map<String, BeanField> fieldNameMap = beanClassWrapper.getAllFields();
         if (MapUtils.isEmpty(fieldNameMap)) {
             return;
         }
-        EvaluationContext context = new StandardEvaluationContext(target);
         fieldNameMap.forEach((fieldName, beanField) -> {
-            Field field = beanField.getField();
-            AutoBindField autoBind = beanField.getAutoBind();
             // 新增condition校验器
-            addConditionValidator(context, autoBind, field);
-            FieldTypeWrapper typeWrapper = TypeWrappers.getFieldType(field, target.getClass(), this.variableContext);
-            ResolveConfig resolveConfig = ResolveConfig.merge(config, autoBind);
-            fieldEditors.put(field.getName(), new FieldEditor<>(getValue(CastUtils.getRecvFieldName(autoBind, field), map, resolveConfig.deepSeek()), new BeanFieldConverter(this, field, resolveConfig, typeWrapper, ResolvableConverters.getConverter(typeWrapper))));
+            beanValidator.addConditionValidator(beanField);
+            FieldTypeInfo typeInfo = Types.getFieldType(beanField, target.getClass(), this.variableContext);
+            ResolveConfig resolveConfig = ResolveConfigs.create(config, beanField);
+            fieldEditors.put(beanField.getFieldName(), new FieldEditor<>(getValue(beanField.getDisplayName(), map, CastUtils.deepSeek(resolveConfig)), new BeanFieldConverter(this, beanField, typeInfo)));
         });
         // 新增全局校验器
-        addGlobalValidator(validator);
+        beanValidator.addGlobalValidator(validator);
         bind();
     }
 
-    /**
-     * @Description: 添加全局校验器(用户针对整个java bean做的校验逻辑)
-     */
-    protected void addGlobalValidator(Validator validator) {
-        if (validator != null) {
-            addValidator(validator);
-        }
-    }
-
-    /**
-     * @Title: addConditionValidator
-     * @Description: 添加基于字段的EL表达式校验器
-     * @param: EvaluationContext
-     * @param: ExpressionParser
-     * @param: AutoBindField
-     * @param: Field
-     */
-    private void addConditionValidator(EvaluationContext context, AutoBindField autoBind, Field field) {
-        if (config.validationDisable() || autoBind == null || Strings.isNullOrEmpty(autoBind.condition())) {
-            return;
-        }
-        addValidator(new FieldConditionValidator(context, new SpelExpressionParser(), field.getName(), autoBind.condition(), autoBind.errorMsg()));
-    }
 
 
     /**
@@ -129,32 +96,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @Description: 执行实际的字段校验，该逻辑会将每个字段的condition校验器和global校验器一一做校验处理
      */
     protected Result<T> validate() {
-        List<String> errorMsgs = doValidate();
-        T instance = getTarget();
-        if (CollectionUtils.isEmpty(errorMsgs)) {
-            return DefaultResult.successResult(instance);
-        } else {
-            String errorMsg = errorMsgs.get(0);
-            if (Strings.isNullOrEmpty(errorMsg)) {
-                return DefaultResult.successResult(instance);
-            } else {
-                return DefaultResult.errorResult(instance, errorMsg);
-            }
-        }
-    }
-
-    private List<String> doValidate() {
-        List<String> errorMsg = new ArrayList<>();
-        if (hasValidator()) {
-            final ValidationErrors validationErrors = (fieldName, msg) -> errorMsg.add(msg);
-            List<Validator> validators = getValidators();
-            if (!CollectionUtils.isEmpty(validators)) {
-                validators.stream().filter(Objects::nonNull).forEach(validator -> {
-                    validator.validate(getTarget(), validationErrors);
-                });
-            }
-        }
-        return errorMsg;
+        return beanValidator.validate();
     }
 
     protected void bind() {
@@ -214,32 +156,21 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     /**
-     * @Title: addInternalValidator
-     * @Description: 新增内部校验器
-     * @param: validator
-     */
-    protected void addValidator(Validator validator) {
-        if (validator != null) {
-            internalValidators.add(validator);
-        }
-    }
-
-    /**
      * @Title: reportFieldConvertError
      * @Description: 记录字段转换错误
      * @param: 错误信息
      * @param: 对应字段
      */
     @Override
-    public void reportFieldConvertError(String resultMsg, Field field) {
-        if (field == null) {
+    public void reportFieldConvertError(String resultMsg, String fieldName) {
+        if (Strings.isNullOrEmpty(fieldName)) {
             return;
         }
-        addValidator((t, errors) -> {
+        beanValidator.addGlobalValidator((t, errors) -> {
             if (Strings.isNullOrEmpty(resultMsg)) {
-                errors.collectError(field.getName(), field.getName() + ".bind error");
+                errors.collectError(fieldName, fieldName + ".bind error");
             } else {
-                errors.collectError(field.getName(), field.getName() + "." + resultMsg);
+                errors.collectError(fieldName, fieldName + "." + resultMsg);
             }
         });
     }
@@ -252,14 +183,6 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     @Override
     public T getTarget() {
         return target;
-    }
-
-    private boolean hasValidator() {
-        return !CollectionUtils.isEmpty(internalValidators);
-    }
-
-    private List<Validator> getValidators() {
-        return internalValidators;
     }
 
 }

@@ -9,36 +9,36 @@ import java.util.Map;
 /**
  *  封装了{@link Type}类型，每个typewrapper均包含一个map结构用于保存泛型类型的type名称和实际类型的映射，用于上下文泛型解析。
  * <ol>
- * <li>{@link TypeWrapper#resolve}方法会返回该类型的class。
- * <li>{@link FieldTypeWrapper}类型特指javabean字段类型。
- * <li>每个类型都有一个varibale context(泛型上下文)，一种存储类型名和参数化类型的map结构，如当前类型是{@link FieldTypeWrapper}则其泛型上下文是所声明的class的参数化类型名称和类型名map,
- * 当调用{@link TypeWrapper#resolveVariableContext}方法时返回，
+ * <li>{@link TypeInfo#resolve}方法会返回该类型的class。
+ * <li>{@link FieldTypeInfo}类型特指javabean字段类型。
+ * <li>每个类型都有一个varibale context(泛型上下文)，一种存储类型名和参数化类型的map结构，如当前类型是{@link FieldTypeInfo}则其泛型上下文是所声明的class的参数化类型名称和类型名map,
+ * 当调用{@link TypeInfo#resolveVariableContext}方法时返回，
  * 得到的泛型map会保存在beanmapper或fieldtypewrapperimpl中，用于泛型解析。
  * </ol>
  * @author houqq
  * @date: 2025年6月23日
- * @see FieldTypeWrapper
+ * @see FieldTypeInfo
  */
-public interface TypeWrapper {
+public interface TypeInfo {
 
     /**
      * 获取当前类型的参数化类型
      * @param index 参数化类型索引
      * @return 参数化类型
      */
-    TypeWrapper getGeneric(int index);
+    TypeInfo getGeneric(int index);
 
     /**
      * 获取当前类型所有参数化类型
      * @return: 参数化类型数组
      */
-    TypeWrapper[] getGenerics();
+    TypeInfo[] getGenerics();
 
     /**
      * 获得该类型的组件类型
      * @return: 组件类型
      */
-    TypeWrapper getComponentType();
+    TypeInfo getComponentType();
 
     /**
      * 获取当前类型的真实Type
@@ -82,20 +82,20 @@ public interface TypeWrapper {
      * </ol>
      * @return 当前参数化类型map,key:类型名称 value:解析后的实际类型
      */
-    Map<String, TypeWrapper> resolveVariableContext();
+    Map<String, TypeInfo> resolveVariableContext();
 
     /**
      * 解析泛型,如果该泛型不能解析，则从当前类型的泛型上下文中获取，仍取不到则返回object类型
      * @param originGenericType 待解析的泛型
      * @return 解析后的目标类型
      */
-    TypeWrapper resolveGeneric(TypeWrapper originGenericType);
+    TypeInfo resolveGeneric(TypeInfo originGenericType);
 
     /**
      * 解析数组的组件类型
      * @param originComponentType 组件的原始类型
      * @return: 解析后的目标类型
      */
-    TypeWrapper resolveComponentType(TypeWrapper originComponentType);
+    TypeInfo resolveComponentType(TypeInfo originComponentType);
 
 }

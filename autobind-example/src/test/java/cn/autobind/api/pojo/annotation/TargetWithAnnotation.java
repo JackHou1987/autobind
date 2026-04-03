@@ -1,7 +1,7 @@
 package cn.autobind.api.pojo.annotation;
 
 import cn.autobind.core.AutoBindField;
-import cn.autobind.core.ConverterType;
+import cn.autobind.core.Formatter;
 
 import java.math.BigDecimal;
 
@@ -27,7 +27,7 @@ public class TargetWithAnnotation {
 
     private String date1;
 
-    @AutoBindField(format = "yyyy-MM-dd")
+    @AutoBindField(dateFormat = "yyyy-MM-dd")
     private String date2;
 
     @AutoBindField(scale = 2)
@@ -38,10 +38,10 @@ public class TargetWithAnnotation {
     @AutoBindField(decimalFormat = "#,###.00")
     private String money3;
 
-    @AutoBindField(converterType = ConverterType.HEX)
+    @AutoBindField(formatter = Formatter.HEX)
     private String hexStr;
 
-    @AutoBindField(converterType = ConverterType.BASE64_ENCODE)
+    @AutoBindField(formatter = Formatter.BASE64_ENCODE)
     private String base64Str;
 
     public int getUserAge() {

@@ -4,10 +4,10 @@
 package cn.autobind.core.converter;
 
 
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
 
 /**
@@ -25,7 +25,7 @@ public class VariableConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source == null) {
             return DefaultResult.successResult();
         }

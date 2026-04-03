@@ -1,9 +1,9 @@
 package cn.autobind.core.converter;
 
 import cn.autobind.core.ConfigurableConverter;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 
@@ -43,7 +43,7 @@ public class DateConverter extends AbstractResolvableConverter {
 
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source == null) {
             return DefaultResult.successResult();
         } else {
@@ -62,7 +62,7 @@ public class DateConverter extends AbstractResolvableConverter {
     }
 
     private void registerToDateConverters() {
-        registerConfigurableConverter(String.class, Date.class, (value, config) -> CastUtils.parseDateTime(value, config.format()));
+        registerConfigurableConverter(String.class, Date.class, (value, config) -> CastUtils.parseDateTime(value, config.dateFormat()));
         registerConfigurableConverter(Date.class, Date.class, (value, config) -> value);
         registerConfigurableConverter(Instant.class, Date.class, (value, config) -> Date.from(value));
         registerConfigurableConverter(LocalDate.class, Date.class, (value, config) -> Date.from(value.atStartOfDay(ZoneId.systemDefault()).toInstant()));
@@ -84,7 +84,7 @@ public class DateConverter extends AbstractResolvableConverter {
 
 
     private void registerToInstantConverters() {
-        registerConfigurableConverter(String.class, Instant.class, (value, config) -> Objects.requireNonNull(CastUtils.parseDateTime(value, config.format())).toInstant());
+        registerConfigurableConverter(String.class, Instant.class, (value, config) -> Objects.requireNonNull(CastUtils.parseDateTime(value, config.dateFormat())).toInstant());
         registerConfigurableConverter(Instant.class, Instant.class, (value, config) -> value);
         registerConfigurableConverter(Date.class, Instant.class, (value, config) -> value.toInstant());
         registerConfigurableConverter(LocalDate.class, Instant.class, (value, config) -> value.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant());
@@ -99,7 +99,7 @@ public class DateConverter extends AbstractResolvableConverter {
     private void registerToCalendarConverters() {
         registerConfigurableConverter(String.class, Calendar.class, (value, config) -> {
             Calendar calendar = Calendar.getInstance();
-            calendar.setTime(Objects.requireNonNull(CastUtils.parseDateTime(value, config.format())));
+            calendar.setTime(Objects.requireNonNull(CastUtils.parseDateTime(value, config.dateFormat())));
             return calendar;
         });
         registerConfigurableConverter(Instant.class, Calendar.class, (value, config) -> {
@@ -159,7 +159,7 @@ public class DateConverter extends AbstractResolvableConverter {
     }
 
     private void registerToLocalDateConverters() {
-        registerConfigurableConverter(String.class, LocalDate.class, (value, config) -> CastUtils.parseLocalDate(value, config.format()));
+        registerConfigurableConverter(String.class, LocalDate.class, (value, config) -> CastUtils.parseLocalDate(value, config.dateFormat()));
         registerConfigurableConverter(Instant.class, LocalDate.class, (value, config) -> value.atZone(ZoneId.systemDefault()).toLocalDate());
         registerConfigurableConverter(Calendar.class, LocalDate.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
         registerConfigurableConverter(Date.class, LocalDate.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
@@ -172,7 +172,7 @@ public class DateConverter extends AbstractResolvableConverter {
     }
 
     private void registerToLocalTimeConverters() {
-        registerConfigurableConverter(String.class, LocalTime.class, (value, config) -> CastUtils.parseLocalTime(value, config.format()));
+        registerConfigurableConverter(String.class, LocalTime.class, (value, config) -> CastUtils.parseLocalTime(value, config.dateFormat()));
         registerConfigurableConverter(Instant.class, LocalTime.class, (value, config) -> value.atZone(ZoneId.systemDefault()).toLocalTime());
         registerConfigurableConverter(Calendar.class, LocalTime.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalTime());
         registerConfigurableConverter(Date.class, LocalTime.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalTime());
@@ -185,7 +185,7 @@ public class DateConverter extends AbstractResolvableConverter {
     }
 
     private void registerToLocalDateTimeConverters() {
-        registerConfigurableConverter(String.class, LocalDateTime.class, (value, config) -> CastUtils.parseLocalDateTime(value, config.format()));
+        registerConfigurableConverter(String.class, LocalDateTime.class, (value, config) -> CastUtils.parseLocalDateTime(value, config.dateFormat()));
         registerConfigurableConverter(Instant.class, LocalDateTime.class, (value, config) -> value.atZone(ZoneId.systemDefault()).toLocalDateTime());
         registerConfigurableConverter(Calendar.class, LocalDateTime.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
         registerConfigurableConverter(Date.class, LocalDateTime.class, (value, config) -> value.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
@@ -199,7 +199,7 @@ public class DateConverter extends AbstractResolvableConverter {
 
     private void registerToZonedDateTimeConverters() {
         registerConfigurableConverter(String.class, ZonedDateTime.class, (value, config) -> {
-            Date date = CastUtils.parseDateTime(value, config.format());
+            Date date = CastUtils.parseDateTime(value, config.dateFormat());
             if (date == null) {
                 return null;
             } else {
@@ -220,7 +220,7 @@ public class DateConverter extends AbstractResolvableConverter {
 
     private void registerToOffsetDateTimeConverters() {
         registerConfigurableConverter(String.class, OffsetDateTime.class, (value, config) -> {
-            Date date = CastUtils.parseDateTime(value, config.format());
+            Date date = CastUtils.parseDateTime(value, config.dateFormat());
             if (date == null) {
                 return null;
             } else {
@@ -240,7 +240,7 @@ public class DateConverter extends AbstractResolvableConverter {
 
     private void registerToOffsetTimeConverters() {
         registerConfigurableConverter(String.class, OffsetTime.class, (value, config) -> {
-            Date date = CastUtils.parseDateTime(value, config.format());
+            Date date = CastUtils.parseDateTime(value, config.dateFormat());
             if (date == null) {
                 return null;
             } else {

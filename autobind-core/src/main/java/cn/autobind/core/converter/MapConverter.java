@@ -3,13 +3,10 @@
  */
 package cn.autobind.core.converter;
 
+import cn.autobind.core.*;
 import cn.autobind.core.mapper.BeanMappers;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
-import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 
@@ -31,7 +28,7 @@ public class MapConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (!TypeUtils.isMapClass(targetType.resolve())) {
             return DefaultResult.errorResult("source or target type can not be null");
         }
@@ -41,7 +38,7 @@ public class MapConverter extends AbstractResolvableConverter {
         if (!(source instanceof Map) && !TypeUtils.isJavaBeanClass(source.getClass())) {
             return DefaultResult.errorResult("source type must be java bean or map");
         }
-        if (config.lazyMode()) {
+        if (config instanceof AutoBindResolveConfig && ((AutoBindResolveConfig) config).lazyMode()) {
             return ResolvableConverters.getLazyLoadConverter().convert(source, targetType, config);
         }
         ResolvableConverter keyConverter = this.getConverter(targetType, 0);
@@ -51,8 +48,8 @@ public class MapConverter extends AbstractResolvableConverter {
         }
         Map<Object, Object> resultMap = TypeUtils.createMap(targetType.resolve());
         Map<?, Object> mapSource = getAndConvertSource(source, targetType, config);
-        TypeWrapper keyType = TypeWrappers.getAndResolveGenericType(targetType, 0);
-        TypeWrapper valueType = TypeWrappers.getAndResolveGenericType(targetType, 1);
+        TypeInfo keyType = Types.getAndResolveGenericType(targetType, 0);
+        TypeInfo valueType = Types.getAndResolveGenericType(targetType, 1);
         for (Map.Entry<?, Object> entry : mapSource.entrySet()) {
             Result<Object> keyResult = keyConverter.convert(entry.getKey(), keyType, config);
             Result<Object> valueResult = valueConverter.convert(entry.getValue(), valueType, config);
@@ -67,16 +64,16 @@ public class MapConverter extends AbstractResolvableConverter {
         return DefaultResult.successResult(CastUtils.castSafe(resultMap));
     }
 
-    private Map<?, Object> getAndConvertSource(Object source, TypeWrapper targetType, ResolveConfig config) {
+    private Map<?, Object> getAndConvertSource(Object source, TypeInfo targetType, ResolveConfig config) {
         if (source instanceof Map) {
             return CastUtils.castSafe(source);
         } else {
-            return BeanMappers.getBeanMapper(source.getClass(), targetType, config).beanToMap(source);
+            return BeanMappers.getMapper(source.getClass(), targetType, config).beanToMap(source);
         }
     }
 
-    private ResolvableConverter getConverter(TypeWrapper targetType, int genericIndex) {
-        TypeWrapper genericType = TypeWrappers.getAndResolveGenericType(targetType, genericIndex);
+    private ResolvableConverter getConverter(TypeInfo targetType, int genericIndex) {
+        TypeInfo genericType = Types.getAndResolveGenericType(targetType, genericIndex);
         return ResolvableConverters.getConverter(genericType.resolveOrObject());
     }
 

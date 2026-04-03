@@ -15,6 +15,10 @@
              <groupId>cn.autobind</groupId>
              <artifactId>autobind-core</artifactId>
          </dependency>
+         <dependency>
+             <groupId>cn.autobind</groupId>
+             <artifactId>autobind-integrations</artifactId>
+         </dependency>
 
      </dependencies>
 

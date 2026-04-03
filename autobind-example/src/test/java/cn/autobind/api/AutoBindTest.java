@@ -3,7 +3,6 @@ package cn.autobind.api;
 import cn.autobind.api.pojo.basic.*;
 import cn.autobind.core.Result;
 import cn.autobind.core.TypeReference;
-import cn.autobind.core.type.BeanClassWrapper;
 import com.alibaba.fastjson.JSONObject;
 import org.apache.commons.collections4.map.HashedMap;
 import org.junit.Assert;

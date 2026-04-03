@@ -3,7 +3,6 @@
  */
 package cn.autobind.core;
 
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.converter.*;
 
 /**
@@ -17,7 +16,7 @@ import cn.autobind.core.converter.*;
  * </ol>等，可用于大部分类型转换场景
  * @author houqq
  * @date: 2025年6月16日
- * @see TypeWrapper
+ * @see TypeInfo
  * @see ResolveConfig
  * @see Result
  * @see AbstractResolvableConverter
@@ -25,13 +24,13 @@ import cn.autobind.core.converter.*;
 public interface ResolvableConverter {
 
     /**
-     * 将源对象转为目标对象，目标类型是{@link TypeWrapper}，
+     * 将源对象转为目标对象，目标类型是{@link TypeInfo}，
      * 是一种封装了Type可解析包括泛型的类型，{@link ResolveConfig}是解析时的配置
      * @param source 源对象
      * @param targetType 目标类型
      * @param config 运行时配置
      * @return 返回结果
      */
-    <T> Result<T> convert(Object source, TypeWrapper targetType, ResolveConfig config);
+    <T> Result<T> convert(Object source, TypeInfo targetType, ResolveConfig config);
 
 }

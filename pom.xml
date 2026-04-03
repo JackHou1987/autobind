@@ -103,6 +103,11 @@
             </dependency>
             <dependency>
                 <groupId>cn.autobind</groupId>
+                <artifactId>autobind-integrations</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.autobind</groupId>
                 <artifactId>autobind-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -193,6 +198,19 @@
                     <version>3.2.0</version>
                     <configuration>
                         <encoding>${project.build.sourceEncoding}</encoding>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>3.2.0</version>
+                    <configuration>
+                        <source>1.8</source>
+                        <target>1.8</target>
+                        <failOnError>false</failOnError> <!-- 不因错误而失败 -->
+                        <additionalJOptions>
+                            <additionalJOption>-J-Xmx1024m</additionalJOption>
+                        </additionalJOptions>
                     </configuration>
                 </plugin>
             </plugins>

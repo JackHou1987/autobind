@@ -5,12 +5,9 @@ package cn.autobind.core.converter;
 
 import java.util.Map;
 
+import cn.autobind.core.*;
 import cn.autobind.core.mapper.BeanMappers;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.BeanMapper;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 
@@ -26,11 +23,10 @@ public class JavaBeanConverter extends AbstractResolvableConverter {
     public static JavaBeanConverter instance = new JavaBeanConverter();
 
     private JavaBeanConverter() {
-
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
         if (!TypeUtils.isJavaBeanClass(targetType.resolve())) {
             return DefaultResult.errorResult("object can not be null");
         }
@@ -44,10 +40,10 @@ public class JavaBeanConverter extends AbstractResolvableConverter {
         if (!TypeUtils.isMapClass(source.getClass()) && !TypeUtils.isJavaBeanClass(source.getClass())) {
             return DefaultResult.errorResult("object can not be null");
         }
-        if (config.lazyMode()) {
+        if (config instanceof AutoBindResolveConfig && ((AutoBindResolveConfig) config).lazyMode()) {
             return ResolvableConverters.getLazyLoadConverter().convert(source, targetType, config);
         }
-        BeanMapper<T> mapper = BeanMappers.getBeanMapper(source.getClass(), targetType, config);
+        BeanMapper<T> mapper = BeanMappers.getMapper(source.getClass(), targetType, config);
         Result<T> result;
         if (TypeUtils.isMapClass(source.getClass())) {
             result = mapper.mapToBean(CastUtils.toMap((Map<?, ?>) source), config.validator());

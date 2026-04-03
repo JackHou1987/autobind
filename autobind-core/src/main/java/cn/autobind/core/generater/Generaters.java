@@ -3,11 +3,7 @@
  */
 package cn.autobind.core.generater;
 
-import cn.autobind.core.BeanMapper;
-import cn.autobind.core.Generater;
-import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.*;
 
 import java.util.function.Supplier;
 
@@ -23,7 +19,7 @@ import java.util.function.Supplier;
  */
 public class Generaters {
 
-    public static Generater<ResolvableConverter> arrayConverterGenerater(Class<?> sourceClass, TypeWrapper targetType) {
+    public static Generater<ResolvableConverter> arrayConverterGenerater(Class<?> sourceClass, TypeInfo targetType) {
         return new ArrayConverterGenerater(sourceClass, targetType);
     }
 
@@ -31,7 +27,7 @@ public class Generaters {
         return new LazyLoadProxyGenerater(targetClass, supplier);
     }
 
-    public static Generater<BeanMapper<?>> beanMapperGenerater(Class<?> sourceClass, TypeWrapper targetType, ResolveConfig config) {
+    public static Generater<BeanMapper<?>> beanMapperGenerater(Class<?> sourceClass, TypeInfo targetType, ResolveConfig config) {
         return new BeanMapperGenerater(sourceClass, targetType, config);
     }
 }

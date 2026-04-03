@@ -3,12 +3,9 @@
  */
 package cn.autobind.core.converter;
 
+import cn.autobind.core.*;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
-import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 
@@ -31,15 +28,15 @@ public class CollectionConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object object, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object object, TypeInfo targetType, ResolveConfig config) {
         if (!TypeUtils.isCollectionClass(targetType.resolve())) {
             return DefaultResult.errorResult("object can not be null");
         }
-        if (config.lazyMode()) {
+        if (config instanceof AutoBindResolveConfig && ((AutoBindResolveConfig) config).lazyMode()) {
             return ResolvableConverters.getLazyLoadConverter().convert(object, targetType, config);
         }
         List<Object> source = TypeUtils.arrayOrCollectionToList(object);
-        TypeWrapper genericType = TypeWrappers.getAndResolveGenericType(targetType, 0);
+        TypeInfo genericType = Types.getAndResolveGenericType(targetType, 0);
         ResolvableConverter valueConverter = ResolvableConverters.getConverter(genericType.resolve());
         if (valueConverter != null) {
             Collection<Object> resultCollection = TypeUtils.createCollection(targetType.resolve());

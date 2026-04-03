@@ -3,12 +3,12 @@
  */
 package cn.autobind.core.converter;
 
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.generater.Generaters;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
@@ -33,7 +33,7 @@ public class ArrayConverter extends AbstractResolvableConverter {
     }
 
     @Override
-    protected <T> Result<T> doConvert(Object object, TypeWrapper targetType, ResolveConfig config) {
+    protected <T> Result<T> doConvert(Object object, TypeInfo targetType, ResolveConfig config) {
         if (!TypeUtils.isArrayClass(targetType.resolve())) {
             return DefaultResult.errorResult("target type must be array");
         }
@@ -49,11 +49,11 @@ public class ArrayConverter extends AbstractResolvableConverter {
         // component type是数组类型
         if (targetType.getComponentType().getType() instanceof GenericArrayType
                 || TypeUtils.isArrayClass(targetType.getComponentType().resolve())) {
-            TypeWrapper componentType = TypeWrappers.getAndResolveComponentNonArrayType(targetType);
+            TypeInfo componentType = Types.getAndResolveComponentNonArrayType(targetType);
             Class<?> componentClass = TypeUtils.getArrayClass(componentType.resolveOrObject(), TypeUtils.getArrayTypeDimension(targetType.getComponentType().getType()));
             return convertArray(ArrayConverter.instance, targetType.getComponentType(), config, source, componentClass);
         } else { // 子类型非数组类型
-            TypeWrapper componentType = TypeWrappers.getAndResolveComponentNonArrayType(targetType);
+            TypeInfo componentType = Types.getAndResolveComponentNonArrayType(targetType);
             ResolvableConverter valueConverter = ResolvableConverters.getConverter(componentType.resolve());
             if (valueConverter != null) {
                 return convertArray(valueConverter, targetType.getComponentType(), config, source, componentType.resolveOrObject());
@@ -63,7 +63,7 @@ public class ArrayConverter extends AbstractResolvableConverter {
         }
     }
 
-    private <T> Result<T> convertArray(ResolvableConverter converter, TypeWrapper componentType, ResolveConfig config, List<Object> source, Class<?> componentNonArrayClass) {
+    private <T> Result<T> convertArray(ResolvableConverter converter, TypeInfo componentType, ResolveConfig config, List<Object> source, Class<?> componentNonArrayClass) {
         Object targetArray = Array.newInstance(componentNonArrayClass, source.size());
         for (int i = 0; i < source.size(); i++) {
             Result<Object> value = converter.convert(source.get(i), componentType, config);

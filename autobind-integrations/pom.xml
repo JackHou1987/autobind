@@ -14,7 +14,20 @@
         <!-- AutoBind 核心 -->
         <dependency>
             <groupId>cn.autobind</groupId>
-            <artifactId>autobind-api</artifactId>
+            <artifactId>autobind-core</artifactId>
+        </dependency>
+        <!-- Apache POI 核心依赖，用于处理旧的 .xls 格式 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi</artifactId>
+            <version>5.3.0</version>
+        </dependency>
+
+        <!-- Apache POI OOXML 依赖，用于处理新的 .xlsx 格式 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.4.0</version>
         </dependency>
     </dependencies>
 </project>

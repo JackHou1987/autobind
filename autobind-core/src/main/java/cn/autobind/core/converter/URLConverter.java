@@ -1,9 +1,11 @@
 package cn.autobind.core.converter;
 
 
+import cn.autobind.core.AutoBindResolveConfig;
 import cn.autobind.core.Converter;
-import cn.autobind.core.ConverterType;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.Formatter;
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.config.ResolveConfigs;
 import com.google.common.base.Strings;
 
 import java.net.URLDecoder;
@@ -21,7 +23,7 @@ public class URLConverter implements Converter<String, String> {
     private final ResolveConfig resolveConfig;
 
     public URLConverter(ResolveConfig resolveConfig) {
-        this.resolveConfig = Optional.ofNullable(resolveConfig).orElse(ResolveConfig.defaultConfig());
+        this.resolveConfig = Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig());
     }
 
     @Override
@@ -29,12 +31,17 @@ public class URLConverter implements Converter<String, String> {
         try {
             if (Strings.isNullOrEmpty(source)) {
                 return null;
-            } else if (resolveConfig.converterType() == ConverterType.URL_ENCODE) {
+            }
+            if (!(resolveConfig instanceof AutoBindResolveConfig)) {
+                return source;
+            }
+            AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) resolveConfig;
+            if (autoBindResolveConfig.formatter() == Formatter.URL_ENCODE) {
                 return URLEncoder.encode(source, resolveConfig.charset());
-            } else if (resolveConfig.converterType() == ConverterType.URL_DECODE) {
+            } else if (autoBindResolveConfig.formatter() == Formatter.URL_DECODE) {
                 return URLDecoder.decode(source, resolveConfig.charset());
             } else {
-                return null;
+                return source;
             }
         } catch (Exception e) {
             return source;

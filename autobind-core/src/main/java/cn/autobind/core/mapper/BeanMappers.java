@@ -4,8 +4,9 @@
 package cn.autobind.core.mapper;
 
 import cn.autobind.core.BeanMapper;
-import cn.autobind.core.config.ResolveConfig;
-import cn.autobind.core.TypeWrapper;
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
+import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.generater.Generaters;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
@@ -21,11 +22,11 @@ import java.util.Optional;
  */
 public class BeanMappers {
 
-    public static <T> BeanMapper<T> getBeanMapper(Class<?> sourceClass, TypeWrapper targetType, ResolveConfig config) {
+    public static <T> BeanMapper<T> getMapper(Class<?> sourceClass, TypeInfo targetType, ResolveConfig config) {
         if (targetType == null) {
             throw new IllegalStateException("get mapper error, unkown type");
         } else {
-            ResolveConfig resolveConfig = Optional.ofNullable(config).orElse(ResolveConfig.defaultConfig());
+            ResolveConfig resolveConfig = Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig());
             Class<?> targetClass = targetType.resolveOrObject();
             if (TypeUtils.isJavaBeanClass(targetClass)) {
                 if (resolveConfig.fastMode()) {

@@ -3,9 +3,7 @@
  */
 package cn.autobind.core;
 
-
 import cn.autobind.core.spi.ConverterProvider;
-import cn.autobind.core.config.ResolveConfig;
 
 /**
  *   自定义转换器，通过AutoBindField注解或者SPI加载，转换有如下优先级,从高到低

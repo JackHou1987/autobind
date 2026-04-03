@@ -3,9 +3,6 @@
  */
 package cn.autobind.core;
 
-import cn.autobind.core.config.ResolveConfig;
-
-import java.lang.reflect.Field;
 import java.util.Map;
 
 /**
@@ -49,6 +46,6 @@ public interface BeanMapper<T> {
 
     T getTarget();
 
-    void reportFieldConvertError(String resultMsg, Field field);
+    void reportFieldConvertError(String resultMsg, String fieldName);
 
 }

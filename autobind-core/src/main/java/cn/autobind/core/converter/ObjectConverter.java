@@ -4,10 +4,10 @@
 package cn.autobind.core.converter;
 
 
+import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.config.ResolveConfig;
 import cn.autobind.core.Result;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.mapper.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
 
@@ -27,7 +27,7 @@ public class ObjectConverter implements ResolvableConverter {
     }
 
     @Override
-    public <T> Result<T> convert(Object source, TypeWrapper targetType, ResolveConfig config) {
+    public <T> Result<T> convert(Object source, TypeInfo targetType, ResolveConfig config) {
         return DefaultResult.successResult(CastUtils.castSafe(source));
     }
 

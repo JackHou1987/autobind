@@ -55,13 +55,13 @@ public @interface AutoBindField {
     RoundingMode roundingMode() default RoundingMode.HALF_UP;
 
     /**
-     *  日期字段格式
+     * 日期字段格式
      */
-    String format() default "yyyy-MM-dd HH:mm:ss";
+    String dateFormat() default "yyyy-MM-dd HH:mm:ss";
 
     String decimalFormat() default "";
 
-    boolean exclude() default false;
+    boolean ignore() default false;
 
     /**
      *  默认值
@@ -71,9 +71,9 @@ public @interface AutoBindField {
     /**
      *  默认使用该字段自定义converter,其次用内部converter
      */
-    Class<?> customConverter() default Void.class;;
+    Class<?> customConverter() default Void.class;
 
-    ConverterType converterType() default ConverterType.NONE;
+    Formatter formatter() default Formatter.NONE;
 
     /**
      * 字符集编码格式

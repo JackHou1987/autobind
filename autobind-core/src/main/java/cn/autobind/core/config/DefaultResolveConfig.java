@@ -1,6 +1,7 @@
 package cn.autobind.core.config;
 
 import cn.autobind.core.*;
+import cn.autobind.core.BeanField;
 import cn.autobind.core.utils.CastUtils;
 import com.google.common.base.Strings;
 
@@ -13,15 +14,15 @@ import java.util.Optional;
  * @author houqq
  * @date: 2025年7月4日
  * @see AutoBindField
- * @see ResolveConfig#merge
+ * @see DefaultResolveConfig#merge
  */
-public class ResolveConfig {
+public class DefaultResolveConfig {
 
     private boolean fastMode;
 
     private int scale;
 
-    private String format;
+    private String dateFormat;
 
     private String decimalFormat;
 
@@ -33,7 +34,7 @@ public class ResolveConfig {
 
     private Converter<?, ?> customConverter;
 
-    private ConverterType converterType;
+    private Formatter formatter;
 
     /**
      * 全局校验器
@@ -51,18 +52,18 @@ public class ResolveConfig {
 
     private boolean lazyMode;
 
-    public static ResolveConfig defaultConfig() {
-        return new ResolveConfig();
+    public static DefaultResolveConfig defaultConfig() {
+        return new DefaultResolveConfig();
     }
 
-    private ResolveConfig() {
+    private DefaultResolveConfig() {
     }
 
-    private ResolveConfig(ResolveConfig origin) {
-        ResolveConfig config = Optional.ofNullable(origin).orElse(ResolveConfig.defaultConfig());
+    private DefaultResolveConfig(DefaultResolveConfig origin) {
+        DefaultResolveConfig config = Optional.ofNullable(origin).orElse(DefaultResolveConfig.defaultConfig());
         this.fastMode = config.fastMode;
         this.lazyMode = config.lazyMode;
-        this.format = config.format;
+        this.dateFormat = config.dateFormat;
         this.roundingMode = config.roundingMode;
         this.scale = config.scale;
         this.defaultValue = config.defaultValue;
@@ -73,14 +74,14 @@ public class ResolveConfig {
         this.deepSeek = config.deepSeek;
         this.failFast = config.failFast;
         this.validationDisable = config.validationDisable;
-        this.converterType = config.converterType;
+        this.formatter = config.formatter;
     }
 
     public <S, T> Converter<S, T> getCustomConverter() {
         return CastUtils.castSafe(this.customConverter);
     }
 
-    public ResolveConfig customConverter(Class<?> cls) {
+    public DefaultResolveConfig customConverter(Class<?> cls) {
         if (cls != null && cls != Void.class) {
             try {
                 this.customConverter = (Converter<?, ?>) cls.newInstance();
@@ -91,20 +92,15 @@ public class ResolveConfig {
         return this;
     }
 
-    /**
-     * 配置合并
-     * @param: 全局配置
-     * @param: 局部配置
-     * @return: 合并后的配置
-     */
-    public static ResolveConfig merge(ResolveConfig config, AutoBindField autoBind) {
-        ResolveConfig resolveConfig = ResolveConfig.create(config);
+    public static DefaultResolveConfig merge(DefaultResolveConfig config, BeanField beanField) {
+        DefaultResolveConfig resolveConfig = DefaultResolveConfig.create(config);
+        AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
         if (autoBind != null) {
             boolean deepSeek = resolveConfig.deepSeek && autoBind.deepSeek();
             if (!Strings.isNullOrEmpty(autoBind.recvFieldName()) && autoBind.recvFieldName().contains(".")) {
                 deepSeek = false;
             }
-            return resolveConfig.format(autoBind.format())
+            return resolveConfig.dateFormat(autoBind.dateFormat())
                     .scale(autoBind.scale())
                     .deepSeek(deepSeek)
                     .charset(autoBind.charset())
@@ -112,26 +108,26 @@ public class ResolveConfig {
                     .defaultValue(autoBind.defaultValue())
                     .decimalFormat(autoBind.decimalFormat())
                     .customConverter(autoBind.customConverter())
-                    .converterType(autoBind.converterType())
+                    .formatter(autoBind.formatter())
                     .lazyMode(autoBind.lazyMode());
         } else {
             return resolveConfig;
         }
     }
 
-    public static ResolveConfig create() {
-        return new ResolveConfig(ResolveConfig.defaultConfig());
+    public static DefaultResolveConfig create() {
+        return new DefaultResolveConfig(DefaultResolveConfig.defaultConfig());
     }
 
-    public static ResolveConfig create(ResolveConfig config) {
-        return new ResolveConfig(config);
+    public static DefaultResolveConfig create(DefaultResolveConfig config) {
+        return new DefaultResolveConfig(config);
     }
 
     public boolean fastMode() {
         return fastMode;
     }
 
-    public ResolveConfig fastMode(boolean fastMode) {
+    public DefaultResolveConfig fastMode(boolean fastMode) {
         this.fastMode = fastMode;
         return this;
     }
@@ -140,7 +136,7 @@ public class ResolveConfig {
         return lazyMode;
     }
 
-    public ResolveConfig lazyMode(boolean lazyMode) {
+    public DefaultResolveConfig lazyMode(boolean lazyMode) {
         this.lazyMode = lazyMode;
         return this;
     }
@@ -149,7 +145,7 @@ public class ResolveConfig {
         return deepSeek;
     }
 
-    public ResolveConfig deepSeek(boolean deepSeek) {
+    public DefaultResolveConfig deepSeek(boolean deepSeek) {
         this.deepSeek = deepSeek;
         return this;
     }
@@ -158,26 +154,26 @@ public class ResolveConfig {
         return scale;
     }
 
-    public ResolveConfig scale(int scale) {
+    public DefaultResolveConfig scale(int scale) {
         this.scale = scale;
         return this;
     }
 
-    public ConverterType converterType() {
-        return converterType;
+    public Formatter formatter() {
+        return formatter;
     }
 
-    public ResolveConfig converterType(ConverterType converterType) {
-        this.converterType = converterType;
+    public DefaultResolveConfig formatter(Formatter formatter) {
+        this.formatter = formatter;
         return this;
     }
 
-    public String format() {
-        return format;
+    public String dateFormat() {
+        return dateFormat;
     }
 
-    public ResolveConfig format(String format) {
-        this.format = format;
+    public DefaultResolveConfig dateFormat(String format) {
+        this.dateFormat = format;
         return this;
     }
 
@@ -185,7 +181,7 @@ public class ResolveConfig {
         return decimalFormat;
     }
 
-    public ResolveConfig decimalFormat(String decimalFormat) {
+    public DefaultResolveConfig decimalFormat(String decimalFormat) {
         this.decimalFormat = decimalFormat;
         return this;
     }
@@ -194,7 +190,7 @@ public class ResolveConfig {
         return roundingMode;
     }
 
-    public ResolveConfig roundingMode(RoundingMode roundingMode) {
+    public DefaultResolveConfig roundingMode(RoundingMode roundingMode) {
         this.roundingMode = roundingMode;
         return this;
     }
@@ -203,7 +199,7 @@ public class ResolveConfig {
         return charset;
     }
 
-    public ResolveConfig charset(String charset) {
+    public DefaultResolveConfig charset(String charset) {
         this.charset = charset;
         return this;
     }
@@ -212,7 +208,7 @@ public class ResolveConfig {
         return this.defaultValue;
     }
 
-    public ResolveConfig defaultValue(String defaultValue) {
+    public DefaultResolveConfig defaultValue(String defaultValue) {
         this.defaultValue = defaultValue;
         return this;
     }
@@ -221,7 +217,7 @@ public class ResolveConfig {
         return this.validator;
     }
 
-    public ResolveConfig validator(Validator validator) {
+    public DefaultResolveConfig validator(Validator validator) {
         this.validator = validator;
         return this;
     }
@@ -230,7 +226,7 @@ public class ResolveConfig {
         return failFast;
     }
 
-    public ResolveConfig failFast(boolean failFast) {
+    public DefaultResolveConfig failFast(boolean failFast) {
         this.failFast = failFast;
         return this;
     }
@@ -239,7 +235,7 @@ public class ResolveConfig {
         return validationDisable;
     }
 
-    public ResolveConfig validationDisable(boolean validationDisable) {
+    public DefaultResolveConfig validationDisable(boolean validationDisable) {
         this.validationDisable = validationDisable;
         return this;
     }

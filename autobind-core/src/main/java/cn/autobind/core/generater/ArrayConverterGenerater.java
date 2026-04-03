@@ -1,9 +1,9 @@
 package cn.autobind.core.generater;
 
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.Generater;
 import cn.autobind.core.ResolvableConverter;
-import cn.autobind.core.TypeWrapper;
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 import javassist.ClassPool;
@@ -37,9 +37,9 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
 
     private final Class<?> sourceClass;
 
-    private final TypeWrapper targetType;
+    private final TypeInfo targetType;
 
-    public ArrayConverterGenerater(Class<?> sourceClass, TypeWrapper targetType) {
+    public ArrayConverterGenerater(Class<?> sourceClass, TypeInfo targetType) {
         if (sourceClass == null || targetType == null || targetType.resolve() == null) {
             throw new IllegalStateException("source or target type can not be null");
         }
@@ -75,7 +75,7 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
         cls.setSuperclass(pool.get("cn.autobind.core.converter.AbstractResolvableConverter"));
         return cls;
     }
-    private void generateArrayResolveMethodStub(CtClass ctClass, TypeWrapper arrayType) throws Exception {
+    private void generateArrayResolveMethodStub(CtClass ctClass, TypeInfo arrayType) throws Exception {
         ctClass.addMethod(CtNewMethod.make(generateObjectToArrayStub(arrayType), ctClass));
     }
 
@@ -86,20 +86,20 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
      * @param: 数组array type
      * @return: String
      */
-    private String generateObjectToArrayStub(TypeWrapper arrayType) {
+    private String generateObjectToArrayStub(TypeInfo arrayType) {
         // 获取数组最终组件类型
-        Class<?> compomentClass = TypeWrappers.getAndResolveComponentNonArrayType(arrayType).resolveOrObject();
+        Class<?> compomentClass = Types.getAndResolveComponentNonArrayType(arrayType).resolveOrObject();
         // 获取数组维度
         int dimension = TypeUtils.getArrayTypeDimension(arrayType.getType());
         StringBuilder body = new StringBuilder();
-        body.append(CastUtils.format("public Result doConvert(Object object, TypeWrapper targetType, ResolveConfig config) {"));
+        body.append(CastUtils.format("public Result doConvert(Object object, TypeInfo targetType, ResolveConfig config) {"));
         body.append(CastUtils.formatAndIndent2(SOURCE_NULL_CODE, TypeUtils.getArrayCanonicalName(compomentClass, dimension), TypeUtils.getArrayCanonicalName(compomentClass, dimension, "0")));
         body.append(CastUtils.formatAndIndent2("List source = TypeUtils.arrayOrCollectionToList(object);"));
         body.append(CastUtils.formatAndIndent2("if (source.isEmpty()) {"));
         body.append(CastUtils.formatAndIndent4("%s target = new %s;", TypeUtils.getArrayCanonicalName(compomentClass, dimension), TypeUtils.getArrayCanonicalName(compomentClass, dimension, "0")));
         body.append(CastUtils.formatAndIndent4("return DefaultResult.successResult(target);"));
         body.append(CastUtils.formatAndIndent2("}"));
-        TypeWrapper componentType = arrayType.getComponentType();
+        TypeInfo componentType = arrayType.getComponentType();
         Class<?> componentTypeClass = componentType.resolveOrObject();
         body.append(CastUtils.formatAndIndent2(GET_RESOLVER_CODE, TypeUtils.getCanonicalNameWithSuffix(componentTypeClass)));
         body.append(CastUtils.formatAndIndent2("if (resolver == null) {"));
@@ -107,7 +107,7 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
         body.append(CastUtils.formatAndIndent2("}"));
         body.append(CastUtils.formatAndIndent2("%s target = new %s[source.size()]%s;", TypeUtils.getArrayCanonicalName(compomentClass, dimension), TypeUtils.getCanonicalName(compomentClass), TypeUtils.getArrayBracketDesc(dimension - 1, "")));
         body.append(CastUtils.formatAndIndent2("DefaultResult result = new DefaultResult();"));
-        body.append(CastUtils.formatAndIndent2("TypeWrapper componentType = targetType.getComponentType();"));
+        body.append(CastUtils.formatAndIndent2("TypeInfo componentType = targetType.getComponentType();"));
         body.append(CastUtils.formatAndIndent2("for (int i = 0; i < source.size(); ++i) {"));
         body.append(CastUtils.formatAndIndent4("Object childSource = source.get(i);"));
         body.append(CastUtils.formatAndIndent4("if (childSource == null) { continue; }"));
@@ -144,8 +144,8 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
         pool.importPackage("cn.autobind.core.mapper.DefaultResult");
         pool.importPackage("cn.autobind.core.utils.TypeUtils");
         pool.importPackage("cn.autobind.core.utils.CastUtils");
-        pool.importPackage("cn.autobind.core.TypeWrapper");
-        pool.importPackage("cn.autobind.core.config.ResolveConfig");
+        pool.importPackage("cn.autobind.core.TypeInfo");
+        pool.importPackage("cn.autobind.core.ResolveConfig");
         pool.importPackage("java.util.List");
     }
 

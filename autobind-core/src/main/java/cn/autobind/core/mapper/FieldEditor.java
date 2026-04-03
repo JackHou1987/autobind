@@ -4,9 +4,8 @@
 package cn.autobind.core.mapper;
 
 import cn.autobind.core.*;
+import cn.autobind.core.BeanField;
 import cn.autobind.core.exception.AutoBindException;
-
-import java.lang.reflect.Field;
 
 /**
  * @ClassName: FieldEditor
@@ -30,22 +29,18 @@ public class FieldEditor<S, T> {
 
     public void edit() {
         Object value = fieldConverter.convert(source);
-        if (value != null) {
-            Field field = fieldConverter.getField();
-            if (field == null) {
-                throw new AutoBindException("bean bind exception: field not found");
-            }
-            try {
-                Object target = fieldConverter.getTarget();
-                if (target == null) {
-                    throw new AutoBindException("bean bind exception: target not found");
-                }
-                field.setAccessible(true);
-                field.set(target, value);
-            } catch (Exception e) {
-                throw new AutoBindException("bean bind exception: field set error");
-            }
+        if (value == null) {
+            return;
         }
+        BeanField field = fieldConverter.getField();
+        if (field == null) {
+            throw new AutoBindException("bean bind exception: field not found");
+        }
+        Object target = fieldConverter.getTarget();
+        if (target == null) {
+            throw new AutoBindException("bean bind exception: target not found");
+        }
+        field.setValue(target, value);
     }
 
     public Object convert() {

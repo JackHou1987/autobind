@@ -24,7 +24,7 @@ public class SourceWithAnnotation {
 
     private SourceDeepWithAnnotation sourceDeepWithAnnotation;
 
-    @AutoBindField(format = "yyyy-MM-dd")
+    @AutoBindField(dateFormat = "yyyy-MM-dd")
     private Date date1;
 
     private Date date2;

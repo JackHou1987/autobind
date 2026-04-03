@@ -1,5 +1,6 @@
-package cn.autobind.core.type;
+package cn.autobind.core.bean;
 
+import cn.autobind.core.BeanField;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
@@ -15,53 +16,44 @@ public class BeanFieldNode {
     /**
      * 调用链当前节点
      */
-    private BeanFieldWrapper current;
+    private BeanField current;
 
     /**
      * 调用链下一节点
      */
     private BeanFieldNode next;
 
-    public BeanFieldNode getNext() {
-        return next;
-    }
-
     public void setNext(BeanFieldNode next) {
         this.next = next;
     }
 
-    public BeanFieldWrapper getCurrent() {
+    public BeanField getCurrent() {
         return current;
     }
 
-    public void setCurrent(BeanFieldWrapper current) {
+    public void setCurrent(BeanField current) {
         this.current = current;
-    }
-
-    public BeanFieldNode(BeanFieldWrapper current, BeanFieldNode next) {
-        this.current = current;
-        this.next = next;
     }
 
     public String generateInvokeStub(String sourceObjectVarName) {
         StringBuilder body = new StringBuilder();
-        if (current.getFieldType().isPrimitive()) {
-            String primitiveTypeName = TypeUtils.getPrimitiveClassWrapName(current.getFieldType());
+        if (current.getField().getType().isPrimitive()) {
+            String primitiveTypeName = TypeUtils.getPrimitiveClassWrapName(current.getField().getType());
             body.append(CastUtils.format("return CastUtils.toWrap%sValue(%s.%s());", primitiveTypeName, sourceObjectVarName, current.getReadMethod().getName()));
             return body.toString();
         } else {
             body.append(CastUtils.format("if (%s == null || %s.%s() == null) {", sourceObjectVarName, sourceObjectVarName, current.getReadMethod().getName()));
-            if (current.getAutoBind() != null && !Strings.isNullOrEmpty(current.getAutoBind().defaultValue())) {
-                body.append(CastUtils.formatAndIndent2("return %s;", current.getAutoBind().defaultValue()));
+            if (current.getFieldAnnotation() != null && !Strings.isNullOrEmpty(current.getDefaultValue())) {
+                body.append(CastUtils.formatAndIndent2("return %s;", current.getDefaultValue()));
             } else {
                 body.append(CastUtils.formatAndIndent2("return null;"));
             }
             body.append(CastUtils.format("} else {"));
-            body.append(CastUtils.formatAndIndent2("%s %s = %s.%s();", TypeUtils.getCanonicalName(current.getFieldType()), sourceObjectVarName + "_" + current.getFieldName(), sourceObjectVarName, current.getReadMethod().getName()));
+            body.append(CastUtils.formatAndIndent2("%s %s = %s.%s();", TypeUtils.getCanonicalName(current.getField().getType()), sourceObjectVarName + "_" + current.getDisplayName(), sourceObjectVarName, current.getReadMethod().getName()));
             if (next != null) {
-                body.append(CastUtils.formatAndIndent2(next.generateInvokeStub(sourceObjectVarName + "_" + current.getFieldName())));
+                body.append(CastUtils.formatAndIndent2(next.generateInvokeStub(sourceObjectVarName + "_" + current.getDisplayName())));
             } else {
-                body.append(CastUtils.formatAndIndent2("return %s;", sourceObjectVarName + "_" + current.getFieldName()));
+                body.append(CastUtils.formatAndIndent2("return %s;", sourceObjectVarName + "_" + current.getDisplayName()));
             }
             body.append(CastUtils.format("}"));
             return body.toString();

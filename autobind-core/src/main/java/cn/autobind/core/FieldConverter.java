@@ -1,7 +1,5 @@
 package cn.autobind.core;
 
-import java.lang.reflect.Field;
-
 /**
  * @author houqq
  * @version 1.0.0
@@ -10,7 +8,7 @@ import java.lang.reflect.Field;
  */
 public interface FieldConverter<S, T> extends Converter<S, T> {
 
-    Field getField();
+    BeanField getField();
 
     T getTarget();
 

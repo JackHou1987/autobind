@@ -6,7 +6,7 @@ package cn.autobind.core;
  * @description
  * @date 2026/02/02
  */
-public enum ConverterType {
+public enum Formatter {
 
     NONE,           // 不使用特殊转换器
 
@@ -21,10 +21,6 @@ public enum ConverterType {
     BASE64_ENCODE_MIME,
 
     BASE64_DECODE_MIME,
-
-    DATE_FORMAT,    // 日期格式化
-
-    NUMBER_FORMAT,   // 数字格式化
 
     URL_ENCODE,
 

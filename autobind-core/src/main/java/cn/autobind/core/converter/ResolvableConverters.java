@@ -1,6 +1,6 @@
 package cn.autobind.core.converter;
 
-import cn.autobind.core.FieldTypeWrapper;
+import cn.autobind.core.FieldTypeInfo;
 import cn.autobind.core.ResolvableConverter;
 import cn.autobind.core.utils.TypeUtils;
 
@@ -179,7 +179,7 @@ public class ResolvableConverters {
      * @param: targetClass
      * @return: TypeValueResolver
      */
-    public static ResolvableConverter getConverter(FieldTypeWrapper targetType) {
+    public static ResolvableConverter getConverter(FieldTypeInfo targetType) {
         if (targetType == null) {
             throw new IllegalArgumentException("target type can not be null");
         }

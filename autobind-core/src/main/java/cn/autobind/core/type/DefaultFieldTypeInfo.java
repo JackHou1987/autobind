@@ -1,51 +1,52 @@
 package cn.autobind.core.type;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.Arrays;
 import java.util.Map;
 
-import cn.autobind.core.FieldTypeWrapper;
-import cn.autobind.core.TypeWrapper;
+import cn.autobind.core.FieldTypeInfo;
+import cn.autobind.core.TypeInfo;
+import cn.autobind.core.BeanField;
 import org.springframework.core.ResolvableType;
 
 /**
  * @author houqq
  * @date: 2025年6月23日
  */
-public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTypeWrapper {
+public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeInfo {
 
     private final ResolvableType fieldResolvableType;
 
-    private final Field field;
+    private final BeanField fieldWrapper;
 
     private final Class<?> implClass;
 
     /**
      * 该fieldtype为泛型时,该actualType可能不为空
      */
-    private TypeWrapper actualType;
+    private TypeInfo actualType;
 
     /**
      * @param field 当前字段
      * @param implClass 字段所属类
      * @param variableContext 泛型上下文
      */
-    public FieldTypeWrapperImpl(Field field, Class<?> implClass, Map<String, TypeWrapper> variableContext) {
+    public DefaultFieldTypeInfo(BeanField field, Class<?> implClass, Map<String, TypeInfo> variableContext) {
         super(variableContext);
         if (field == null || implClass == null) {
             throw new IllegalArgumentException("field or impl class or variable context can not be null");
         }
-        this.field = field;
+        this.fieldWrapper = field;
         this.implClass = implClass;
-        this.fieldResolvableType = ResolvableType.forField(field, implClass);
+        this.fieldResolvableType = ResolvableType.forField(fieldWrapper.getField(), implClass);
         // 该字段类型为泛型
-        if (fieldResolvableType.getType() instanceof TypeVariable || fieldResolvableType.getType() instanceof WildcardType) {
+        if (fieldResolvableType.getType() instanceof TypeVariable
+                || fieldResolvableType.getType() instanceof WildcardType) {
             // 无法解析
             if (fieldResolvableType.resolve() == null) {
-                Map<String, TypeWrapper> context = getVariableContext();
+                Map<String, TypeInfo> context = getVariableContext();
                 actualType = context.get(fieldResolvableType.getType().getTypeName());
             }
         }
@@ -61,13 +62,13 @@ public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTy
      * @param implClass 字段所属类
      * @param actualType 实际类型
      */
-    private FieldTypeWrapperImpl(Field field, Class<?> implClass, TypeWrapper actualType) {
-        if (field == null || implClass == null) {
+    private DefaultFieldTypeInfo(BeanField fieldWrapper, Class<?> implClass, TypeInfo actualType) {
+        if (fieldWrapper == null || implClass == null) {
             throw new IllegalArgumentException("field or declaringClass can not be null");
         }
-        this.field = field;
+        this.fieldWrapper = fieldWrapper;
         this.implClass = implClass;
-        this.fieldResolvableType = ResolvableType.forField(field, implClass);
+        this.fieldResolvableType = ResolvableType.forField(fieldWrapper.getField(), implClass);
         this.actualType = actualType;
     }
 
@@ -77,12 +78,12 @@ public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTy
      * @param implClass 字段所属类
      * @param resolvableType 实际类型
      */
-    private FieldTypeWrapperImpl(Field field, Class<?> implClass, ResolvableType resolvableType) {
-        if (field == null || implClass == null || resolvableType == null) {
+    private DefaultFieldTypeInfo(BeanField fieldWrapper, Class<?> implClass, ResolvableType resolvableType) {
+        if (fieldWrapper == null || implClass == null || resolvableType == null) {
             throw new IllegalArgumentException("field or declaringClass or resolvableType can not be null");
         }
         this.fieldResolvableType = resolvableType;
-        this.field = field;
+        this.fieldWrapper = fieldWrapper;
         this.implClass = implClass;
     }
 
@@ -96,35 +97,35 @@ public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTy
     }
 
     @Override
-    public TypeWrapper getGeneric(int index) {
+    public TypeInfo getGeneric(int index) {
         if (index < 0) {
             throw new IllegalArgumentException("illegal argument index");
         }
         if (actualType != null) {
-            return new FieldTypeWrapperImpl(field, implClass, actualType.getGeneric(index));
+            return new DefaultFieldTypeInfo(fieldWrapper, implClass, actualType.getGeneric(index));
         } else {
             if (fieldResolvableType == null) {
                 throw new IllegalStateException("resolvableType can not be null");
             }
-            return new FieldTypeWrapperImpl(field, implClass, fieldResolvableType.getGeneric(index));
+            return new DefaultFieldTypeInfo(fieldWrapper, implClass, fieldResolvableType.getGeneric(index));
         }
     }
 
     @Override
-    public TypeWrapper[] getGenerics() {
+    public TypeInfo[] getGenerics() {
         if (actualType != null) {
-            return Arrays.stream(actualType.getGenerics()).map(value -> new FieldTypeWrapperImpl(field, implClass, value)).toArray(FieldTypeWrapperImpl[]::new);
+            return Arrays.stream(actualType.getGenerics()).map(value -> new DefaultFieldTypeInfo(fieldWrapper, implClass, value)).toArray(DefaultFieldTypeInfo[]::new);
         } else {
-            return Arrays.stream(fieldResolvableType.getGenerics()).map(value -> new FieldTypeWrapperImpl(field, implClass, value)).toArray(FieldTypeWrapperImpl[]::new);
+            return Arrays.stream(fieldResolvableType.getGenerics()).map(value -> new DefaultFieldTypeInfo(fieldWrapper, implClass, value)).toArray(DefaultFieldTypeInfo[]::new);
         }
     }
 
     @Override
-    public TypeWrapper getComponentType() {
+    public TypeInfo getComponentType() {
         if (actualType != null) {
-            return new FieldTypeWrapperImpl(field, this.implClass, actualType.getComponentType());
+            return new DefaultFieldTypeInfo(fieldWrapper, this.implClass, actualType.getComponentType());
         } else {
-            return new FieldTypeWrapperImpl(field, this.implClass, fieldResolvableType.getComponentType());
+            return new DefaultFieldTypeInfo(fieldWrapper, this.implClass, fieldResolvableType.getComponentType());
         }
     }
 
@@ -147,24 +148,13 @@ public class FieldTypeWrapperImpl extends AbstractTypeWrapper implements FieldTy
     }
 
     @Override
-    public Class<?> getFieldTypeClass() {
-        ResolvableType resolvableType = ResolvableType.forField(field, implClass);
-        Class<?> cls = resolvableType.resolve();
-        if (cls == null) {
-            return field.getType();
-        } else {
-            return cls;
-        }
-    }
-
-    @Override
     public Type getFieldGenericType() {
-        return field.getGenericType();
+        return fieldWrapper.getField().getGenericType();
     }
 
     @Override
-    public TypeWrapper resolveComponentType(TypeWrapper componentType) {
-        return new FieldTypeWrapperImpl(field, implClass, super.resolveComponentType(componentType));
+    public TypeInfo resolveComponentType(TypeInfo componentType) {
+        return new DefaultFieldTypeInfo(fieldWrapper, implClass, super.resolveComponentType(componentType));
     }
 
 }

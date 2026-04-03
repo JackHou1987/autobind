@@ -1,17 +1,15 @@
 package cn.autobind.example;
 
 import cn.autobind.api.AutoBind;
-import cn.autobind.core.Result;
+import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.TypeReference;
-import cn.autobind.core.config.ResolveConfig;
+import cn.autobind.core.config.ResolveConfigs;
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.google.common.base.Stopwatch;
 import com.google.common.collect.Lists;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -128,7 +126,7 @@ public class Test {
         stopwatch1.stop();
         Stopwatch stopwatch = Stopwatch.createStarted();
         for (int i = 0; i < 1; i++) {
-            ResolveConfig config = ResolveConfig.create().failFast(false).fastMode(true);
+            ResolveConfig config = ResolveConfigs.defaultConfig().enableFailFast().enableFastMode();
             Target<Target.TargetSub3<String, Integer>> result = AutoBind.convert(source, new TypeReference<Target<Target.TargetSub3<String, Integer>>>() {}, config);
             System.out.println(JSONObject.toJSONString(result));
         }

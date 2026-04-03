@@ -6,9 +6,9 @@ package cn.autobind.core.spi;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import cn.autobind.core.type.TypeWrappers;
+import cn.autobind.core.TypeInfo;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.Converter;
-import cn.autobind.core.TypeWrapper;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.ServiceLoaderUtils;
 import org.apache.commons.collections4.MapUtils;
@@ -33,7 +33,7 @@ public class ConverterProvider {
 
     static {
         ServiceLoaderUtils.loadClass(Converter.class).forEach(converter -> {
-            TypeWrapper typeWrapper = TypeWrappers.getType(converter.getClass());
+            TypeInfo typeWrapper = Types.getType(converter.getClass());
             Class<?> sourceClass = typeWrapper.getGeneric(0).resolveOrObject();
             Class<?> targetClass = typeWrapper.getGeneric(1).resolveOrObject();
             Map<Class<?>, Converter<?, ?>> targetConverterMap = converterMap.computeIfAbsent(sourceClass, (key) -> new ConcurrentHashMap<>());
