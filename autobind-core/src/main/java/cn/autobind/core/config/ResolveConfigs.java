@@ -1,7 +1,6 @@
 package cn.autobind.core.config;
 
-import cn.autobind.core.AutoBindResolveConfig;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;

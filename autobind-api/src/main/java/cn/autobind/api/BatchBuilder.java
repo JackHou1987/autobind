@@ -1,8 +1,8 @@
 package cn.autobind.api;
 
-import cn.autobind.core.Result;
-import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.mapper.ExecutableResult;
+import cn.autobind.core.result.Result;
+import cn.autobind.core.result.DefaultResult;
+import cn.autobind.core.result.ExecutableResult;
 
 import java.util.HashMap;
 import java.util.Map;

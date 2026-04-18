@@ -1,8 +1,11 @@
 package cn.autobind.core.config;
 
-import cn.autobind.core.*;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.AutoBindField;
+import cn.autobind.core.bean.BeanField;
+import cn.autobind.core.converter.Converter;
+import cn.autobind.core.validator.Validator;
 import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.AutoBindField.Formatter;
 import com.google.common.base.Strings;
 
 import java.math.RoundingMode;
@@ -50,8 +53,6 @@ public class DefaultResolveConfig {
 
     private boolean validationDisable;
 
-    private boolean lazyMode;
-
     public static DefaultResolveConfig defaultConfig() {
         return new DefaultResolveConfig();
     }
@@ -62,7 +63,6 @@ public class DefaultResolveConfig {
     private DefaultResolveConfig(DefaultResolveConfig origin) {
         DefaultResolveConfig config = Optional.ofNullable(origin).orElse(DefaultResolveConfig.defaultConfig());
         this.fastMode = config.fastMode;
-        this.lazyMode = config.lazyMode;
         this.dateFormat = config.dateFormat;
         this.roundingMode = config.roundingMode;
         this.scale = config.scale;
@@ -108,8 +108,7 @@ public class DefaultResolveConfig {
                     .defaultValue(autoBind.defaultValue())
                     .decimalFormat(autoBind.decimalFormat())
                     .customConverter(autoBind.customConverter())
-                    .formatter(autoBind.formatter())
-                    .lazyMode(autoBind.lazyMode());
+                    .formatter(autoBind.formatter());
         } else {
             return resolveConfig;
         }
@@ -129,15 +128,6 @@ public class DefaultResolveConfig {
 
     public DefaultResolveConfig fastMode(boolean fastMode) {
         this.fastMode = fastMode;
-        return this;
-    }
-
-    public boolean lazyMode() {
-        return lazyMode;
-    }
-
-    public DefaultResolveConfig lazyMode(boolean lazyMode) {
-        this.lazyMode = lazyMode;
         return this;
     }
 

@@ -1,7 +1,7 @@
 package cn.autobind.core.converter;
 
-import cn.autobind.core.FieldTypeInfo;
-import cn.autobind.core.ResolvableConverter;
+import cn.autobind.core.TypeInfo;
+import cn.autobind.core.converter.resolvable.*;
 import cn.autobind.core.utils.TypeUtils;
 
 import java.io.File;
@@ -179,15 +179,15 @@ public class ResolvableConverters {
      * @param: targetClass
      * @return: TypeValueResolver
      */
-    public static ResolvableConverter getConverter(FieldTypeInfo targetType) {
-        if (targetType == null) {
+    public static ResolvableConverter getConverter(TypeInfo typeInfo) {
+        if (typeInfo == null) {
             throw new IllegalArgumentException("target type can not be null");
         }
-        if (targetType.getFieldGenericType() instanceof TypeVariable
-                || targetType.getFieldGenericType() instanceof WildcardType) {
+        if (typeInfo.getType() instanceof TypeVariable
+                || typeInfo.getType() instanceof WildcardType) {
             return VariableConverter.instance;
         } else {
-            Class<?> targetTypeClass = targetType.resolve();
+            Class<?> targetTypeClass = typeInfo.resolve();
             ResolvableConverter valueResolver = resolvableConverters.get(targetTypeClass);
             if (valueResolver != null) {
                 return valueResolver;
@@ -226,10 +226,6 @@ public class ResolvableConverters {
                 return null;
             }
         }
-    }
-
-    public static ResolvableConverter getLazyLoadConverter() {
-        return LazyLoadValueConverter.instance;
     }
 
 }

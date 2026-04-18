@@ -1,9 +1,9 @@
 package cn.autobind.core.config;
 
 
-import cn.autobind.core.Converter;
+import cn.autobind.core.converter.Converter;
 import cn.autobind.core.ResolveConfig;
-import cn.autobind.core.Validator;
+import cn.autobind.core.validator.Validator;
 
 import java.math.RoundingMode;
 import java.util.Optional;

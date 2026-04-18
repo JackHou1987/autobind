@@ -2,6 +2,7 @@ package cn.autobind.core;
 
 import cn.autobind.api.AutoBind;
 import cn.autobind.api.pojo.basic.*;
+import cn.autobind.core.result.Result;
 import com.alibaba.fastjson.JSONObject;
 import org.apache.commons.collections4.map.HashedMap;
 import org.junit.Assert;

@@ -10,10 +10,14 @@ import java.util.Map;
 
 import cn.autobind.core.*;
 import cn.autobind.core.TypeInfo;
+import cn.autobind.core.bean.BeanClass;
+import cn.autobind.core.bean.BeanField;
+import cn.autobind.core.result.Result;
 import cn.autobind.core.type.Types;
 
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
+import cn.autobind.core.validator.Validator;
 import org.apache.commons.collections4.MapUtils;
 
 import com.google.common.base.Strings;
@@ -26,8 +30,8 @@ import com.google.common.base.Strings;
  */
 public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
 
-    public DefaultBeanMapper(T target, Map<String, TypeInfo> variableContext, ResolveConfig config) {
-        super(target, variableContext, config);
+    public DefaultBeanMapper(TypeInfo targetType, ResolveConfig config) {
+        super(targetType, config);
     }
 
     @Override
@@ -115,7 +119,6 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
                     || TypeUtils.isArrayClass(valueClass)) {
                 result.putAll(collectSendFieldNameObjects(beanField.getFieldAnnotation(), field, value));
             } else {
-//                AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
                 if (value == null) {
                     String defaultValue = beanField.getDefaultValue();
                     if (!Strings.isNullOrEmpty(defaultValue)) {
@@ -126,18 +129,6 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
                     value = CastUtils.setNumberScale(value, beanField);
                     value = CastUtils.formatDate(value, beanField);
                 }
-//                if (value == null && autoBind != null) {
-//                    String defaultValue = autoBind.defaultValue();
-//                    if (!Strings.isNullOrEmpty(defaultValue)) {
-//                        assert field != null;
-//                        value = CastUtils.setNumberScale(CastUtils.convert(defaultValue, field.getType()), autoBind);
-//                        value = CastUtils.formatDate(value, autoBind);
-//                    }
-//                } else {
-//                    // 转换数字和日期格式
-//                    value = CastUtils.setNumberScale(value, autoBind);
-//                    value = CastUtils.formatDate(value, autoBind);
-//                }
                 result.putAll(collectSendFieldNameObjects(beanField.getFieldAnnotation(), field, value));
             }
         });
@@ -159,6 +150,5 @@ public class DefaultBeanMapper<T> extends AbstractBeanMapper<T> {
         }
         return result;
     }
-
-
+    
 }

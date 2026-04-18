@@ -2,9 +2,12 @@ package cn.autobind.api;
 
 import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.mapper.DefaultResult;
-import cn.autobind.core.mapper.ExecutableResult;
-import cn.autobind.core.spi.ConverterProvider;
+import cn.autobind.core.converter.Converter;
+import cn.autobind.core.converter.ResolvableConverter;
+import cn.autobind.core.result.DefaultResult;
+import cn.autobind.core.result.ExecutableResult;
+import cn.autobind.core.result.Result;
+import cn.autobind.core.converter.spi.ConverterProvider;
 import cn.autobind.core.type.Types;
 import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.*;
@@ -124,6 +127,14 @@ public final class AutoBind {
         }
     }
 
+    public static <T> List<T> convertToList(Object source, TypeReference<List<T>> typeReference, ResolveConfig config) {
+        if (typeReference != null) {
+            return convert(source, typeReference, Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).enableFailFast());
+        } else {
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, Types.getType(List.class), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).enableFailFast()).instance());
+        }
+    }
+
     public static Long convertToLong(Object source) {
         return convert(source, Long.class, ResolveConfigs.defaultConfig().enableFailFast());
     }
@@ -195,11 +206,11 @@ public final class AutoBind {
         return convert(source, enumClass, ResolveConfigs.defaultConfig().enableFailFast());
     }
 
-    public static <T> List<T> excelConvert(String excelPath, Class<T> targetClass) {
+    public static <T> List<T> excelConvert(String excelPath, TypeReference<List<T>> typeReference) {
         ResolveConfig config = ResolveConfigs.defaultConfig();
         config.setCustomConverter(ExcelReader.class);
-        List<Map<String, Object>> excelContents = AutoBind.convertToList(excelPath, new TypeReference<List<Map<String, Object>>>() {});
-        return AutoBind.convert(excelContents, new TypeReference<List<T>>() {});
+        List<Map<String, Object>> excelContents = AutoBind.convertToList(excelPath, new TypeReference<List<Map<String, Object>>>() {}, config);
+        return AutoBind.convertToList(excelContents, typeReference);
     }
 
     private static <T> Result<T> doConvert(ResolvableConverter converter, Object source, TypeInfo targetType, ResolveConfig config) {

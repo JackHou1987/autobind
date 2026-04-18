@@ -10,14 +10,12 @@ import java.util.Map;
  *  封装了{@link Type}类型，每个typewrapper均包含一个map结构用于保存泛型类型的type名称和实际类型的映射，用于上下文泛型解析。
  * <ol>
  * <li>{@link TypeInfo#resolve}方法会返回该类型的class。
- * <li>{@link FieldTypeInfo}类型特指javabean字段类型。
- * <li>每个类型都有一个varibale context(泛型上下文)，一种存储类型名和参数化类型的map结构，如当前类型是{@link FieldTypeInfo}则其泛型上下文是所声明的class的参数化类型名称和类型名map,
+ * <li>每个类型都有一个varibale context(泛型上下文)，一种存储类型名和参数化类型的map结构，其泛型上下文是所声明的class的参数化类型名称和类型名map,
  * 当调用{@link TypeInfo#resolveVariableContext}方法时返回，
  * 得到的泛型map会保存在beanmapper或fieldtypewrapperimpl中，用于泛型解析。
  * </ol>
  * @author houqq
  * @date: 2025年6月23日
- * @see FieldTypeInfo
  */
 public interface TypeInfo {
 

@@ -6,22 +6,17 @@ import java.lang.reflect.WildcardType;
 import java.util.Arrays;
 import java.util.Map;
 
-import cn.autobind.core.FieldTypeInfo;
 import cn.autobind.core.TypeInfo;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
 import org.springframework.core.ResolvableType;
 
 /**
  * @author houqq
  * @date: 2025年6月23日
  */
-public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeInfo {
+public class DefaultFieldTypeInfo extends AbstractTypeInfo {
 
     private final ResolvableType fieldResolvableType;
-
-    private final BeanField fieldWrapper;
-
-    private final Class<?> implClass;
 
     /**
      * 该fieldtype为泛型时,该actualType可能不为空
@@ -30,17 +25,31 @@ public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeI
 
     /**
      * @param field 当前字段
-     * @param implClass 字段所属类
      * @param variableContext 泛型上下文
      */
-    public DefaultFieldTypeInfo(BeanField field, Class<?> implClass, Map<String, TypeInfo> variableContext) {
-        super(variableContext);
-        if (field == null || implClass == null) {
-            throw new IllegalArgumentException("field or impl class or variable context can not be null");
+//    public DefaultFieldTypeInfo(BeanField field, Map<String, TypeInfo> variableContext) {
+//        super(variableContext);
+//        if (field == null) {
+//            throw new IllegalArgumentException("field can not be null");
+//        }
+//        this.fieldResolvableType = ResolvableType.forField(field.getField(), field.getBeanClass().getBeanCls());
+//        // 该字段类型为泛型
+//        if (fieldResolvableType.getType() instanceof TypeVariable
+//                || fieldResolvableType.getType() instanceof WildcardType) {
+//            // 无法解析
+//            if (fieldResolvableType.resolve() == null) {
+//                Map<String, TypeInfo> context = getVariableContext();
+//                actualType = context.get(fieldResolvableType.getType().getTypeName());
+//            }
+//        }
+//    }
+
+    public DefaultFieldTypeInfo(BeanField field, TypeInfo beanType) {
+        super(beanType);
+        if (field == null) {
+            throw new IllegalArgumentException("field can not be null");
         }
-        this.fieldWrapper = field;
-        this.implClass = implClass;
-        this.fieldResolvableType = ResolvableType.forField(fieldWrapper.getField(), implClass);
+        this.fieldResolvableType = ResolvableType.forField(field.getField(), field.getBeanClass().getBeanCls());
         // 该字段类型为泛型
         if (fieldResolvableType.getType() instanceof TypeVariable
                 || fieldResolvableType.getType() instanceof WildcardType) {
@@ -52,39 +61,13 @@ public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeI
         }
     }
 
-    /**
-     * 调用此构造方法的场景
-     * <ol>
-     * <li>该字段类型为泛型， typeWrapper 参数为运行时泛型上下文中的实例
-     * <li>该字段类型为参数化类型，typeWrapper 为实际参数化类型
-     * </ol>
-     * @param field 字段field
-     * @param implClass 字段所属类
-     * @param actualType 实际类型
-     */
-    private DefaultFieldTypeInfo(BeanField fieldWrapper, Class<?> implClass, TypeInfo actualType) {
-        if (fieldWrapper == null || implClass == null) {
-            throw new IllegalArgumentException("field or declaringClass can not be null");
-        }
-        this.fieldWrapper = fieldWrapper;
-        this.implClass = implClass;
-        this.fieldResolvableType = ResolvableType.forField(fieldWrapper.getField(), implClass);
+    private DefaultFieldTypeInfo(ResolvableType fieldResolvableType, TypeInfo actualType) {
+        this.fieldResolvableType = fieldResolvableType;
         this.actualType = actualType;
     }
 
-    /**
-     * 当该生成该字段的参数化类型时，调用此构造方法
-     * @param field 字段field
-     * @param implClass 字段所属类
-     * @param resolvableType 实际类型
-     */
-    private DefaultFieldTypeInfo(BeanField fieldWrapper, Class<?> implClass, ResolvableType resolvableType) {
-        if (fieldWrapper == null || implClass == null || resolvableType == null) {
-            throw new IllegalArgumentException("field or declaringClass or resolvableType can not be null");
-        }
+    private DefaultFieldTypeInfo(ResolvableType resolvableType) {
         this.fieldResolvableType = resolvableType;
-        this.fieldWrapper = fieldWrapper;
-        this.implClass = implClass;
     }
 
     @Override
@@ -102,30 +85,30 @@ public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeI
             throw new IllegalArgumentException("illegal argument index");
         }
         if (actualType != null) {
-            return new DefaultFieldTypeInfo(fieldWrapper, implClass, actualType.getGeneric(index));
+            return new DefaultFieldTypeInfo(fieldResolvableType, actualType.getGeneric(index));
         } else {
             if (fieldResolvableType == null) {
                 throw new IllegalStateException("resolvableType can not be null");
             }
-            return new DefaultFieldTypeInfo(fieldWrapper, implClass, fieldResolvableType.getGeneric(index));
+            return new DefaultFieldTypeInfo(fieldResolvableType.getGeneric(index));
         }
     }
 
     @Override
     public TypeInfo[] getGenerics() {
         if (actualType != null) {
-            return Arrays.stream(actualType.getGenerics()).map(value -> new DefaultFieldTypeInfo(fieldWrapper, implClass, value)).toArray(DefaultFieldTypeInfo[]::new);
+            return Arrays.stream(actualType.getGenerics()).map(value -> new DefaultFieldTypeInfo(fieldResolvableType, value)).toArray(DefaultFieldTypeInfo[]::new);
         } else {
-            return Arrays.stream(fieldResolvableType.getGenerics()).map(value -> new DefaultFieldTypeInfo(fieldWrapper, implClass, value)).toArray(DefaultFieldTypeInfo[]::new);
+            return Arrays.stream(fieldResolvableType.getGenerics()).map(DefaultFieldTypeInfo::new).toArray(DefaultFieldTypeInfo[]::new);
         }
     }
 
     @Override
     public TypeInfo getComponentType() {
         if (actualType != null) {
-            return new DefaultFieldTypeInfo(fieldWrapper, this.implClass, actualType.getComponentType());
+            return new DefaultFieldTypeInfo(fieldResolvableType, actualType.getComponentType());
         } else {
-            return new DefaultFieldTypeInfo(fieldWrapper, this.implClass, fieldResolvableType.getComponentType());
+            return new DefaultFieldTypeInfo(fieldResolvableType.getComponentType());
         }
     }
 
@@ -148,13 +131,8 @@ public class DefaultFieldTypeInfo extends AbstractTypeInfo implements FieldTypeI
     }
 
     @Override
-    public Type getFieldGenericType() {
-        return fieldWrapper.getField().getGenericType();
-    }
-
-    @Override
     public TypeInfo resolveComponentType(TypeInfo componentType) {
-        return new DefaultFieldTypeInfo(fieldWrapper, implClass, super.resolveComponentType(componentType));
+        return new DefaultFieldTypeInfo(fieldResolvableType, super.resolveComponentType(componentType));
     }
 
 }

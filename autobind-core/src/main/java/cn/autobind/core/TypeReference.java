@@ -10,5 +10,4 @@ package cn.autobind.core;
  * @see AutoBind
  */
 public interface TypeReference<T> {
-    
 }

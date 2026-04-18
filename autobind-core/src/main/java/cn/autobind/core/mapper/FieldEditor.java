@@ -3,8 +3,8 @@
  */
 package cn.autobind.core.mapper;
 
-import cn.autobind.core.*;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
+import cn.autobind.core.converter.FieldConverter;
 import cn.autobind.core.exception.AutoBindException;
 
 /**

@@ -1,6 +1,6 @@
 package cn.autobind.excel;
 
-import cn.autobind.core.Converter;
+import cn.autobind.core.converter.Converter;
 import cn.autobind.core.exception.AutoBindException;
 import com.google.common.base.Strings;
 import org.apache.poi.ss.usermodel.*;

@@ -1,7 +1,7 @@
 package cn.autobind.api;
 
-import cn.autobind.core.Result;
-import cn.autobind.core.mapper.ExecutableResult;
+import cn.autobind.core.result.Result;
+import cn.autobind.core.result.ExecutableResult;
 
 /**
  * @author houqq

@@ -3,12 +3,9 @@
  */
 package cn.autobind.core.type;
 
-import cn.autobind.core.FieldTypeInfo;
 import cn.autobind.core.TypeInfo;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
 
-import java.util.HashMap;
-import java.util.Map;
 
 
 /**
@@ -35,8 +32,8 @@ public class Types {
         return new DefaultTypeInfo(baseType, implType);
     }
 
-    public static FieldTypeInfo getFieldType(BeanField fieldWrapper, Class<?> implClass, Map<String, TypeInfo> variableContext) {
-        return new DefaultFieldTypeInfo(fieldWrapper, implClass, variableContext);
+    public static TypeInfo getFieldType(BeanField beanField, TypeInfo beanType) {
+        return new DefaultFieldTypeInfo(beanField, beanType);
     }
 
     public static TypeInfo getAndResolveGenericType(TypeInfo typeWrapper, int index) {
@@ -67,14 +64,6 @@ public class Types {
             } else {
                 return componentType;
             }
-        }
-    }
-
-    public static FieldTypeInfo getFieldType(BeanField fieldWrapper, Class<?> implClass, TypeInfo typeWrapper) {
-        if (typeWrapper != null) {
-            return new DefaultFieldTypeInfo(fieldWrapper, implClass, typeWrapper.resolveVariableContext());
-        } else {
-            return new DefaultFieldTypeInfo(fieldWrapper, implClass, new HashMap<>());
         }
     }
 }

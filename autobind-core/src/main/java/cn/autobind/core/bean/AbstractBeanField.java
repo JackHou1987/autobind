@@ -1,6 +1,5 @@
 package cn.autobind.core.bean;
 
-import cn.autobind.core.BeanField;
 import cn.autobind.core.exception.AutoBindException;
 import org.springframework.util.ReflectionUtils;
 
@@ -16,17 +15,20 @@ import java.lang.reflect.Modifier;
  */
 public abstract class AbstractBeanField implements BeanField {
 
+    private final BeanClass beanClass;
+
     private final Field field;
 
     private final Method writeMethod;
 
     private final Method readMethod;
 
-    public AbstractBeanField(Field field) {
-        if (field == null || Modifier.isStatic(field.getModifiers())) {
-            throw new IllegalArgumentException("field is null or static");
+    public AbstractBeanField(Field field, BeanClass beanClass) {
+        if (field == null || Modifier.isStatic(field.getModifiers()) || beanClass == null) {
+            throw new IllegalArgumentException("field or impl class can not be null");
         }
         this.field = field;
+        this.beanClass = beanClass;
         String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
         String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
         this.writeMethod = ReflectionUtils.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
@@ -83,5 +85,10 @@ public abstract class AbstractBeanField implements BeanField {
         } else {
             return getField().getName();
         }
+    }
+
+    @Override
+    public BeanClass getBeanClass() {
+        return beanClass;
     }
 }

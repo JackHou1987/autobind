@@ -1,7 +1,8 @@
 package cn.autobind.api;
 
 import cn.autobind.api.pojo.basic.*;
-import cn.autobind.core.Result;
+import cn.autobind.api.pojo.excel.User;
+import cn.autobind.core.result.Result;
 import cn.autobind.core.TypeReference;
 import com.alibaba.fastjson.JSONObject;
 import org.apache.commons.collections4.map.HashedMap;
@@ -138,6 +139,9 @@ public class AutoBindTest {
         Assert.assertEquals(result, (Double) Double.parseDouble("17.39"));
         BigDecimal resultDouble = AutoBind.convertToBigDecimal(result);
         Assert.assertEquals(new BigDecimal(numberStr), resultDouble);
+        short shortNum = 100;
+        Integer intNum = AutoBind.convertToInteger(shortNum);
+        Assert.assertEquals(Integer.valueOf(shortNum), intNum);
     }
 
     @Test
@@ -217,6 +221,12 @@ public class AutoBindTest {
         Assert.assertEquals(25, age);
         Assert.assertEquals("张三", targetDeepResult.instance().getName());
         Assert.assertEquals("sourceKey", targetDeepResult.instance().getMapKey());
+    }
+
+    @Test
+    public void testExcelConversion() {
+        List<User> users = AutoBind.excelConvert("C:\\Users\\jackhou1987\\Desktop\\test.xlsx", new TypeReference<List<User>>() {});
+        Assert.assertEquals(2, users.size());
     }
 
 }

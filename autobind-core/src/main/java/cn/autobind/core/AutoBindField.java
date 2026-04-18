@@ -85,5 +85,50 @@ public @interface AutoBindField {
      */
     boolean deepSeek() default false;
 
-    boolean lazyMode() default false;
+    enum Formatter {
+        
+        NONE,           // 不使用特殊转换器
+
+        BASE64_DECODE,  // Base64解码
+
+        BASE64_DECODE_URL,
+
+        BASE64_ENCODE, // Base64编码
+
+        BASE64_ENCODE_URL,
+
+        BASE64_ENCODE_MIME,
+
+        BASE64_DECODE_MIME,
+
+        URL_ENCODE,
+
+        /**
+         * url解码
+         */
+        URL_DECODE,
+
+        CURRENCY_FORMAT,
+
+        PLAIN_STRING,
+
+        /**
+         * 二进制
+         */
+        BINARY,
+
+        /**
+         * 十六进制
+         */
+        HEX,
+
+        /**
+         * 八进制
+         */
+        OCT,
+
+        ABSOLUTE_PATH,
+
+        NATIVE_BUFFER
+    }
 }

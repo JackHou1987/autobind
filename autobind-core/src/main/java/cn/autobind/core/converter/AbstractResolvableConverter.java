@@ -10,10 +10,11 @@ import java.util.Optional;
 
 import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.mapper.CompatibleResult;
-import cn.autobind.core.mapper.DefaultResult;
+import cn.autobind.core.result.CompatibleResult;
+import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.exception.ConvertException;
-import cn.autobind.core.spi.ConverterProvider;
+import cn.autobind.core.result.Result;
+import cn.autobind.core.converter.spi.ConverterProvider;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;

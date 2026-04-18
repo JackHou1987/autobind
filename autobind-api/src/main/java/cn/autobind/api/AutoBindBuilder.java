@@ -1,9 +1,8 @@
 package cn.autobind.api;
 
 
-import cn.autobind.core.AutoBindResolveConfig;
-import cn.autobind.core.Converter;
-import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.config.AutoBindResolveConfig;
+import cn.autobind.core.converter.Converter;
 import cn.autobind.core.config.ResolveConfigs;
 
 import java.math.RoundingMode;

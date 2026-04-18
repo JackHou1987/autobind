@@ -22,15 +22,15 @@ public abstract class AbstractTypeInfo implements TypeInfo {
 
     private Map<String, TypeInfo> variableContext = new HashMap<>();
 
-    public AbstractTypeInfo(Map<String, TypeInfo> variableContext) {
-        if (variableContext == null) {
-            throw new IllegalArgumentException("variableContext can not be null");
+
+    public AbstractTypeInfo(TypeInfo beanType) {
+        if (beanType == null) {
+            throw new IllegalArgumentException("beanType can not be null");
         }
-        this.variableContext = variableContext;
+        this.variableContext = beanType.resolveVariableContext();
     }
 
     public AbstractTypeInfo() {
-
     }
 
     @Override

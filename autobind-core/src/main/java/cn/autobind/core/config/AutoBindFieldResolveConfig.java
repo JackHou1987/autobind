@@ -1,6 +1,9 @@
 package cn.autobind.core.config;
 
 import cn.autobind.core.*;
+import cn.autobind.core.AutoBindField.Formatter;
+import cn.autobind.core.bean.BeanField;
+import cn.autobind.core.converter.Converter;
 import cn.autobind.core.utils.CastUtils;
 import com.google.common.base.Strings;
 
@@ -20,8 +23,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
 
     private boolean deepSeek;
 
-    private boolean lazyMode;
-
     public AutoBindFieldResolveConfig() {
 
     }
@@ -31,7 +32,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
         ResolveConfig config = Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig());
         if (config instanceof AutoBindFieldResolveConfig) {
             AutoBindFieldResolveConfig autoBindFieldResolveConfig = (AutoBindFieldResolveConfig) config;
-            this.lazyMode = autoBindFieldResolveConfig.lazyMode();
             this.customConverter = autoBindFieldResolveConfig.customConverter();
             this.deepSeek = autoBindFieldResolveConfig.deepSeek();
             this.formatter = autoBindFieldResolveConfig.formatter();
@@ -78,17 +78,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
     }
 
     @Override
-    public boolean lazyMode() {
-        return lazyMode;
-    }
-
-    @Override
-    public AutoBindResolveConfig enableLazyMode() {
-        this.lazyMode = true;
-        return this;
-    }
-
-    @Override
     public ResolveConfig merge(BeanField beanField) {
         AutoBindResolveConfig config = new AutoBindFieldResolveConfig(this);
         AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
@@ -108,9 +97,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
             config.setDecimalFormat(autoBind.decimalFormat());
             config.setCustomConverter(autoBind.customConverter());
             config.setFormatter(autoBind.formatter());
-            if (autoBind.lazyMode()) {
-                config.enableLazyMode();
-            }
         }
         return config;
     }

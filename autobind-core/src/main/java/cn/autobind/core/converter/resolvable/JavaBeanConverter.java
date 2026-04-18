@@ -1,0 +1,60 @@
+/**
+ *
+ */
+package cn.autobind.core.converter.resolvable;
+
+import java.util.Map;
+
+import cn.autobind.core.*;
+import cn.autobind.core.converter.AbstractResolvableConverter;
+import cn.autobind.core.mapper.BeanMapper;
+import cn.autobind.core.mapper.BeanMappers;
+import cn.autobind.core.result.DefaultResult;
+import cn.autobind.core.result.Result;
+import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.utils.TypeUtils;
+
+/**
+ * @ClassName: JavaBeanConverter
+ * @Description: TODO
+ * @author houqq
+ * @date: 2025年6月16日
+ *
+ */
+public class JavaBeanConverter extends AbstractResolvableConverter {
+
+    public static JavaBeanConverter instance = new JavaBeanConverter();
+
+    private JavaBeanConverter() {
+    }
+
+    @Override
+    protected <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config) {
+        if (!TypeUtils.isJavaBeanClass(targetType.resolve())) {
+            return DefaultResult.errorResult("object can not be null");
+        }
+        if (source == null) {
+            try {
+                return DefaultResult.successResult(CastUtils.castSafe(targetType.resolve().newInstance()));
+            } catch (Exception e) {
+                return DefaultResult.errorResult("create intance error");
+            }
+        }
+        if (!TypeUtils.isMapClass(source.getClass()) && !TypeUtils.isJavaBeanClass(source.getClass())) {
+            return DefaultResult.errorResult("object can not be null");
+        }
+        BeanMapper<T> mapper = BeanMappers.getMapper(source.getClass(), targetType, config);
+        Result<T> result;
+        if (TypeUtils.isMapClass(source.getClass())) {
+            result = mapper.mapToBean(CastUtils.toMap((Map<?, ?>) source), config.validator());
+        } else {
+            result = mapper.beanToBean(source, config.validator());
+        }
+        if (!result.success()) {
+            return DefaultResult.errorResult(result.instance(), result.resultMsg());
+        } else {
+            return DefaultResult.successResult(result.instance());
+        }
+    }
+
+}

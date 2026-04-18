@@ -1,16 +1,10 @@
 package cn.autobind.excel.config;
 
-import cn.autobind.core.AutoBindField;
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.config.AbstractResolveConfig;
-import cn.autobind.core.config.AutoBindFieldResolveConfig;
-import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.excel.AutoBindExcelField;
-import com.google.common.base.Strings;
-
-import java.util.Optional;
 
 /**
  * @author houqq

@@ -1,18 +1,18 @@
 package cn.autobind.core.mapper;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
-import cn.autobind.core.BeanField;
+import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.converter.BeanFieldConverter;
-import cn.autobind.core.BeanClass;
+import cn.autobind.core.converter.normal.BeanFieldConverter;
+import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.exception.AutoBindException;
+import cn.autobind.core.result.Result;
 import cn.autobind.core.type.Types;
 import cn.autobind.core.*;
 import cn.autobind.core.utils.*;
+import cn.autobind.core.validator.BeanValidator;
+import cn.autobind.core.validator.Validator;
 import org.apache.commons.collections4.MapUtils;
 
 import com.google.common.base.Strings;
@@ -28,30 +28,39 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     protected BeanValidator<T> beanValidator;
 
-    protected Map<String, FieldEditor<Object, Object>> fieldEditors = new HashMap<>();
+    protected Map<String, FieldEditor<Object, Object>> fieldEditors = new LinkedHashMap<>();
 
     protected BeanClass beanClassWrapper;
 
     protected T target;
 
-    protected Map<String, TypeInfo> variableContext;
+    protected TypeInfo beanType;
 
     protected ResolveConfig config;
 
-    public AbstractBeanMapper(T target, Map<String, TypeInfo> variableContext, ResolveConfig config) {
-        if (target == null) {
-            throw new IllegalStateException("instance can not be null");
+    public AbstractBeanMapper(TypeInfo beanType, ResolveConfig config) {
+        if (beanType == null) {
+            throw new IllegalArgumentException("targetType cannot be null");
         }
-        if (!TypeUtils.isJavaBeanClass(target.getClass()) && !TypeUtils.isMapClass(target.getClass())) {
-            throw new IllegalStateException("instance must be java bean or map");
+        Class<?> targetClass = beanType.resolveOrObject();
+        if (!TypeUtils.isMapClass(targetClass) && !TypeUtils.isJavaBeanClass(targetClass)) {
+            throw new IllegalStateException("targetType must be a map or a bean class");
         }
-        this.target = target;
-        this.variableContext = Optional.ofNullable(variableContext).orElse(new HashMap<>());
-        this.config = config;
-        if (TypeUtils.isJavaBeanClass(target.getClass())) {
-            this.beanClassWrapper = BeanClass.forClass(this.target.getClass());
-            beanValidator = new BeanValidator<>(this);
+        this.beanType = beanType;
+        try {
+            if (TypeUtils.isJavaBeanClass(targetClass)) {
+                this.target = CastUtils.castSafe(targetClass.newInstance());
+                this.beanClassWrapper = BeanClass.forClass(targetClass);
+                this.beanValidator = new BeanValidator<>(this);
+                this.config = Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig());
+            } else {
+                this.target = CastUtils.castSafe(TypeUtils.createMap(targetClass));
+                this.config = Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig());
+            }
+        } catch (Exception e) {
+            throw new AutoBindException(e);
         }
+
     }
 
     @Override
@@ -80,16 +89,14 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         fieldNameMap.forEach((fieldName, beanField) -> {
             // 新增condition校验器
             beanValidator.addConditionValidator(beanField);
-            FieldTypeInfo typeInfo = Types.getFieldType(beanField, target.getClass(), this.variableContext);
+            TypeInfo typeInfo = Types.getFieldType(beanField, beanType);
             ResolveConfig resolveConfig = ResolveConfigs.create(config, beanField);
-            fieldEditors.put(beanField.getFieldName(), new FieldEditor<>(getValue(beanField.getDisplayName(), map, CastUtils.deepSeek(resolveConfig)), new BeanFieldConverter(this, beanField, typeInfo)));
+            fieldEditors.put(beanField.getFieldName(), new FieldEditor<>(getValue(beanField.getRecvName(), map, CastUtils.deepSeek(resolveConfig)), new BeanFieldConverter(this, beanField, typeInfo)));
         });
         // 新增全局校验器
         beanValidator.addGlobalValidator(validator);
         bind();
     }
-
-
 
     /**
      * @Title: validate
@@ -130,9 +137,10 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     /**
      * 从source map中找到keyName对应的value
-     * @param: source map
-     * @param: key name
-     * @return: key value
+     * @param keyName keyName
+     * @param source source
+     * @param deepSeek deepSeek
+     * @return value
      */
     private Object doGetValue(String keyName, Map<String, Object> source, boolean deepSeek) {
         if (source.get(keyName) != null) {

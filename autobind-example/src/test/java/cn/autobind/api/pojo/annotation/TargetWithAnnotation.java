@@ -1,7 +1,7 @@
 package cn.autobind.api.pojo.annotation;
 
 import cn.autobind.core.AutoBindField;
-import cn.autobind.core.Formatter;
+import cn.autobind.core.AutoBindField.Formatter;
 
 import java.math.BigDecimal;
 
