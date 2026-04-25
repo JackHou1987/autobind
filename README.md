@@ -140,6 +140,7 @@ Map<String, Result<?>> results = batch.execute();
 ```java
 AutoBindBuilder builder = AutoBind.create();
 builder.fastMode(true);
+builder.convert(...)
 ```
 
 ### 条件转换
