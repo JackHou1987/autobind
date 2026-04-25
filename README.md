@@ -18,7 +18,7 @@ AutoBind 是一个强大的 Java 对象转换工具库，支持复杂嵌套对�
 
 | 模块 | 说明 |
 |------|------|
-| **Meta** | 封装 `java.lang.reflect.Type`，结合 Spring ResolvableType 提供完善的嵌套类型包括泛型类型解析支持,提供java bean 字段及类型解析 |
+| **Meta** | 封装 `java.lang.reflect.Type`，结合 Spring ResolvableType 提供完善的嵌套类型包括泛型类型解析支持，同时提供java bean 字段及类型解析 |
 | **Converter** | 提供用户自定义 Converter 和内置 Converter，支持多种类型转换 |
 | **Config** | 提供精细的转换配置能力 |
 | **BeanMapper** | 封装 JavaBean 与 JavaBean、JavaBean 与 Map 之间的转换功能 |
