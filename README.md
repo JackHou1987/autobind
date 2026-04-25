@@ -14,6 +14,7 @@ AutoBind 是一个强大的 Java 对象转换工具库，支持复杂嵌套对�
 6. **高性能**：基于字节码生成技术，显著提升转换性能
 
 ## 核心模块
+![输入图片说明](.workflow/%E6%9E%B6%E6%9E%84%E6%A8%A1%E5%9E%8B.jpg)
 
 | 模块 | 说明 |
 |------|------|
@@ -22,7 +23,7 @@ AutoBind 是一个强大的 Java 对象转换工具库，支持复杂嵌套对�
 | **Config Module** | 提供精细的转换配置能力，支持自定义校验器和 EL 表达式校验 |
 | **BeanMapper Module** | 封装 JavaBean 与 JavaBean、JavaBean 与 Map 之间的转换功能 |
 | **Performance Module** | 基于字节码生成原生代码，优化转换性能 |
-![输入图片说明](.workflow/%E6%9E%B6%E6%9E%84%E6%A8%A1%E5%9E%8B.jpg)
+
 ## 快速开始
 
 ### Maven 依赖
