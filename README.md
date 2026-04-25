@@ -115,19 +115,20 @@ Map<String, Result<?>> results = batch.execute();
 
 ## 配置选项
 
-`ResolveConfig` 提供以下配置项：
+`ResolveConfig`&`AutoBindField` 提供以下配置项：
 
 | 配置项 | 说明 |
 |--------|------|
 | `format` | 日期格式 |
+| `decimalFormat` | 金额格式 |
 | `scale` | 数值精度 |
 | `roundingMode` | 舍入模式 |
-| `deepSeek` | 是否深度搜索嵌套对象 |
+| `deepSeek` | 当目标对象没有匹配字段时，是否继续匹配目标对象中嵌套对象的字段 |
 | `fastMode` | 启用快速模式（字节码优化） |
 | `failFast` | 快速失败模式 |
 | `charset` | 字符编码 |
 | `defaultValue` | 默认值 |
-| `customConverter` | 自定义转换器 |
+| `customConverter` | 自定义转换器会覆盖默认转换器 |
 | `validator` | 校验器 |
 
 ## 高级特性
