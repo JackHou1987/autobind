@@ -34,19 +34,20 @@ public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
     // outerkey -> target array class, innerkey -> source class(缓存source为object的array resolver缓存)
     private static final Map<Class<?>, Map<Class<?>, ResolvableConverter>> arrayResolverCache = new ConcurrentHashMap<>();
 
-//    private final Class<?> sourceClass;
+    private final Class<?> sourceClass;
 
     private final TypeInfo targetType;
 
-    public ArrayConverterGenerater(TypeInfo targetType) {
+    public ArrayConverterGenerater(TypeInfo targetType, Class<?> sourceClass) {
         if (targetType == null || targetType.resolve() == null) {
             throw new IllegalStateException("source or target type can not be null");
         }
         this.targetType = targetType;
+        this.sourceClass = sourceClass;
     }
 
     @Override
-    public ResolvableConverter generate(Class<?> sourceClass) {
+    public ResolvableConverter generate() {
         if (sourceClass == null) {
             throw new IllegalStateException("sourceClass can not be null");
         }

@@ -7,18 +7,20 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.google.common.base.Strings;
 import org.springframework.core.CollectionFactory;
 import org.springframework.core.ResolvableType;
 import org.springframework.util.ReflectionUtils;
+
 
 
 /**
@@ -30,7 +32,37 @@ import org.springframework.util.ReflectionUtils;
  */
 public class TypeUtils {
 
-    private static Map<Class<?>, Boolean> javaBeanClassMap = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> BEAN_CLASS_CACHE = new HashMap<>();
+
+    private static final Map<Class<?>, Boolean> MAP_CLASS_CACHE = new ConcurrentHashMap<>();
+
+    private static final Map<Class<?>, Boolean> COLLECTION_CLASS_CACHE = new ConcurrentHashMap<>();
+
+    private static final Map<Class<?>, Boolean> ARRAY_CLASS_CACHE = new ConcurrentHashMap<>();
+
+    private static final Map<Class<?>, String> CANONICAL_NAME_MAP = new ConcurrentHashMap<>();
+
+    static {
+        BEAN_CLASS_CACHE.put(String.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Number.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Boolean.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Character.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Byte.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Short.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Integer.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Long.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Float.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Double.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Date.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(BigDecimal.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(int.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(LocalDate.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(LocalDateTime.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Collection.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Map.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(List.class, Boolean.FALSE);
+        BEAN_CLASS_CACHE.put(Object[].class, Boolean.FALSE);
+    }
 
     /**
      *  获得数组组件类型，当为多维数组时，返回最终非数组组件类型
@@ -156,9 +188,9 @@ public class TypeUtils {
     public static List<Object> arrayOrCollectionToList(Object object) {
         if (object == null) {
             return new ArrayList<>();
-        } else if (ClassUtils.isCollectionClass(object.getClass())) {
+        } else if (isCollectionClass(object.getClass())) {
             return new ArrayList<>((Collection<?>) object);
-        } else if (ClassUtils.isArrayClass(object.getClass())) {
+        } else if (isArrayClass(object.getClass())) {
             return arrayToList(object);
         } else {
             List<Object> collection = new ArrayList<>();
@@ -168,7 +200,7 @@ public class TypeUtils {
     }
 
     private static List<Object> arrayToList(Object array) {
-        if (array == null || !ClassUtils.isArrayClass(array.getClass())) {
+        if (array == null || !isArrayClass(array.getClass())) {
             return new ArrayList<>();
         } else {
             int size = Array.getLength(array);
@@ -192,33 +224,35 @@ public class TypeUtils {
      * @return: boolean
      */
     public static boolean isJavaBeanClass(Class<?> cls) {
-        if (cls == null) {
-            return false;
-        } else {
-            return javaBeanClassMap.computeIfAbsent(cls, (key) -> {
-                if (cls.isPrimitive()
-                        || cls.isArray()
-                        || cls.isInterface()
-                        || cls.isAnnotation()
-                        || cls.isEnum()
-                        || cls.isAnonymousClass()
-                        || cls.isSynthetic()) {
-                    return false;
-                }
-                AtomicBoolean found = new AtomicBoolean(false);
-                ReflectionUtils.doWithFields(cls, (field) -> {
-                    if (!Modifier.isStatic(field.getModifiers())) {
-                        Method getterMethod = ClassUtils.findGetterMethod(field);
-                        Method setterMethod = ClassUtils.findSetterMethod(field);
-                        if (getterMethod != null && setterMethod != null) {
-                            found.set(true);
-                        }
-                    }
-                });
-                return found.get();
-            });
-
+        Boolean isJavaBeanClazz = BEAN_CLASS_CACHE.get(cls);
+        if (isJavaBeanClazz != null && isJavaBeanClazz) {
+            return true;
         }
+        Supplier<Boolean> supplier = () -> {
+            if (cls.isPrimitive()
+                    || cls.isArray()
+                    || cls.isInterface()
+                    || cls.isAnnotation()
+                    || cls.isEnum()
+                    || cls.isAnonymousClass()
+                    || cls.isSynthetic()) {
+                return false;
+            }
+            AtomicBoolean found = new AtomicBoolean(false);
+            ReflectionUtils.doWithFields(cls, (field) -> {
+                if (!Modifier.isStatic(field.getModifiers())) {
+                    Method getterMethod = findGetterMethod(field);
+                    Method setterMethod = findSetterMethod(field);
+                    if (getterMethod != null && setterMethod != null) {
+                        found.set(true);
+                    }
+                }
+            });
+            return found.get();
+        };
+        Boolean javaBeanClass = supplier.get();
+        Boolean exist = BEAN_CLASS_CACHE.putIfAbsent(cls, javaBeanClass);
+        return exist == null ? javaBeanClass : exist;
     }
 
     /**
@@ -228,7 +262,7 @@ public class TypeUtils {
      * @return: boolean
      */
     public static boolean isMapClass(Class<?> cls) {
-        return cls != null && Map.class.isAssignableFrom(cls);
+        return MAP_CLASS_CACHE.computeIfAbsent(cls, key -> cls != null && Map.class.isAssignableFrom(cls));
     }
 
     /**
@@ -239,10 +273,12 @@ public class TypeUtils {
      */
     public static boolean isCollectionClass(Class<?> cls) {
         return cls != null && Collection.class.isAssignableFrom(cls);
+//        return COLLECTION_CLASS_CACHE.computeIfAbsent(cls, key -> cls != null && Collection.class.isAssignableFrom(cls));
     }
 
     public static boolean isArrayClass(Class<?> cls) {
         return cls != null && cls.isArray();
+//        return ARRAY_CLASS_CACHE.computeIfAbsent(cls, key -> cls != null && cls.isArray());
     }
 
     public static boolean isPrimitiveArrayClass(Class<?> cls) {
@@ -501,7 +537,13 @@ public class TypeUtils {
         if (cls == null) {
             return null;
         } else {
-            return org.apache.commons.lang3.ClassUtils.getCanonicalName(cls);
+            String canonicalName = CANONICAL_NAME_MAP.get(cls);
+            if (!Strings.isNullOrEmpty(canonicalName)) {
+                return canonicalName;
+            }
+            String newName = org.apache.commons.lang3.ClassUtils.getCanonicalName(cls);
+            String oldName = CANONICAL_NAME_MAP.putIfAbsent(cls, newName);
+            return Strings.isNullOrEmpty(oldName) ? newName : oldName;
         }
     }
     /**
@@ -515,7 +557,7 @@ public class TypeUtils {
         if (cls == null) {
             return null;
         } else {
-            return org.apache.commons.lang3.ClassUtils.getCanonicalName(cls) + ".class";
+            return getCanonicalName(cls) + ".class";
         }
     }
 

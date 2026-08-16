@@ -7,10 +7,9 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
     <artifactId>autobind-api</artifactId>
-    <name>Archetype - autobind-api</name>
+    <name>autobind-api</name>
     <url>http://maven.apache.org</url>
      <dependencies>
-         <!-- 依赖核心模块 -->
          <dependency>
              <groupId>cn.autobind</groupId>
              <artifactId>autobind-core</artifactId>
@@ -19,7 +18,6 @@
              <groupId>cn.autobind</groupId>
              <artifactId>autobind-integrations</artifactId>
          </dependency>
-
      </dependencies>
 
 </project>

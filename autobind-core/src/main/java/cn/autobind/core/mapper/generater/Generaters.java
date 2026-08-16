@@ -4,8 +4,11 @@
 package cn.autobind.core.mapper.generater;
 
 import cn.autobind.core.*;
+import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.converter.ResolvableConverter;
 import cn.autobind.core.mapper.BeanMapper;
+
+import java.util.function.Function;
 
 
 /**
@@ -18,11 +21,12 @@ import cn.autobind.core.mapper.BeanMapper;
  */
 public class Generaters {
 
-    public static Generater<ResolvableConverter> arrayConverterGenerater(TypeInfo targetType) {
-        return new ArrayConverterGenerater(targetType);
+    public static Generater<ResolvableConverter> arrayConverterGenerater(TypeInfo targetType, Class<?> sourceClass) {
+        return new ArrayConverterGenerater(targetType, sourceClass);
     }
 
-    public static Generater<BeanMapper<?>> beanMapperGenerater(TypeInfo targetType, ResolveConfig config) {
-        return new BeanMapperGenerater(targetType, config);
+    public static Generater<BeanMapper<?>> beanMapperGenerater(TypeInfo targetType, ResolveConfig config, Class<?> sourceClass) {
+        return new BeanMapperGenerater(targetType, config, sourceClass);
     }
+
 }

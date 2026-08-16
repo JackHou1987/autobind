@@ -4,6 +4,7 @@
 package cn.autobind.core.mapper;
 
 import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.TypeInfo;
 import cn.autobind.core.converter.ResolvableConverter;
 import cn.autobind.core.result.Result;
 import cn.autobind.core.validator.Validator;
@@ -47,7 +48,11 @@ public interface BeanMapper<T> {
      */
     Map<String, Object> beanToMap(T source);
 
+    Result<T> map(Object source);
+
     ResolveConfig getConfig();
+
+    void setConfig(ResolveConfig config);
 
     T getTarget();
 

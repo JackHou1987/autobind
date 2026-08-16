@@ -5,41 +5,49 @@ package cn.autobind.core.type;
 
 import java.lang.reflect.Type;
 import java.util.Arrays;
+import java.util.Objects;
 
 import cn.autobind.core.TypeInfo;
 import org.springframework.core.ResolvableType;
 
 
 /**
- * DefaultTypeInfo
+ * ClassType
  * @author houqq
  * @date: 2025年6月23日
  *
  */
-public class DefaultTypeInfo extends AbstractTypeInfo {
+public class ClassType extends AbstractTypeInfo {
 
     private final ResolvableType resolvableType;
 
-    public DefaultTypeInfo() {
+    private Class<?> baseClass;
+
+    private Class<?> implClass;
+
+    public ClassType() {
         resolvableType = ResolvableType.NONE;
     }
 
-    public DefaultTypeInfo(Class<?> baseClass, Class<?> implClass) {
+    public ClassType(Class<?> baseClass, Class<?> implClass) {
         if (baseClass == null || implClass == null) {
             throw new IllegalArgumentException("base type or impl type can not be null");
         }
+        this.baseClass = baseClass;
+        this.implClass = implClass;
         this.resolvableType = ResolvableType.forClass(baseClass, implClass);
     }
 
-    public DefaultTypeInfo(Class<?> baseClass) {
+    public ClassType(Class<?> baseClass) {
         if (baseClass == null) {
             throw new IllegalArgumentException("base type can not be null");
         }
+        this.baseClass = baseClass;
         this.resolvableType = ResolvableType.forClass(baseClass);
     }
 
 
-    private DefaultTypeInfo(ResolvableType resolvableType) {
+    private ClassType(ResolvableType resolvableType) {
         if (resolvableType == null) {
             throw new IllegalArgumentException("resolvable type can not be null");
         }
@@ -57,12 +65,12 @@ public class DefaultTypeInfo extends AbstractTypeInfo {
         if (index < 0) {
             throw new IllegalArgumentException("illegal argument index");
         }
-        return new DefaultTypeInfo(this.resolvableType.getGeneric(index));
+        return new ClassType(this.resolvableType.getGeneric(index));
     }
 
     @Override
     public TypeInfo[] getGenerics() {
-        return Arrays.stream(resolvableType.getGenerics()).map(DefaultTypeInfo::new).toArray(DefaultTypeInfo[]::new);
+        return Arrays.stream(resolvableType.getGenerics()).map(ClassType::new).toArray(ClassType[]::new);
     }
 
     @Override
@@ -72,7 +80,7 @@ public class DefaultTypeInfo extends AbstractTypeInfo {
 
     @Override
     public TypeInfo getComponentType() {
-        return new DefaultTypeInfo(resolvableType.getComponentType());
+        return new ClassType(resolvableType.getComponentType());
     }
 
     @Override
@@ -80,4 +88,15 @@ public class DefaultTypeInfo extends AbstractTypeInfo {
         return resolvableType == ResolvableType.NONE;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        ClassType classType = (ClassType) o;
+        return Objects.equals(resolvableType, classType.resolvableType);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(resolvableType);
+    }
 }

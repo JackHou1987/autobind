@@ -19,7 +19,7 @@ public class SourceWithAnnotation {
 
     private int age;
 
-    @AutoBindField(sendFieldName = "desc")
+    @AutoBindField(fieldName = "desc")
     private String description;
 
     private SourceDeepWithAnnotation sourceDeepWithAnnotation;

@@ -24,7 +24,7 @@ public class Target<F> {
 //	@AutoBindFieldImpl(recvFieldName = "src3")
 //	private List<Integer> src3;
 
-    @AutoBindField(recvFieldName = "src4")
+    @AutoBindField(fieldName = "src4")
     private Map<String, Object> src4;
 
 //	@AutoBindFieldImpl(recvFieldName = "src4")
@@ -32,24 +32,24 @@ public class Target<F> {
 
     private int[][] src13;
 
-    @AutoBindField(recvFieldName = "src5")
+    @AutoBindField(fieldName = "src5")
     private Map<String, TargetSub1>[] src5;
     //
-    @AutoBindField(recvFieldName = "src7")
+    @AutoBindField(fieldName = "src7")
     private F src7;
 
 //	private ThreadLocal<TargetSub1> src8;
 
-    @AutoBindField(recvFieldName = "src9")
+    @AutoBindField(fieldName = "src9")
     private Map<String, TargetSub1>[][] src9;
 
     @AutoBindField(dateFormat = "yyyyMMdd HH:mm:ss")
     private String src10;
 
-    @AutoBindField(recvFieldName = "src11")
+    @AutoBindField(fieldName = "src11")
     private Map<String, Object> src11;
 
-    @AutoBindField(recvFieldName = "src12")
+    @AutoBindField(fieldName = "src12")
     private TargetSub1 src12;
 
 //    private Stream<Integer> src15;
@@ -57,13 +57,13 @@ public class Target<F> {
     @AutoBindField
     private String src16;
 
-    @AutoBindField(recvFieldName = "src16")
+    @AutoBindField(fieldName = "src16")
     private String src17;
 
-    @AutoBindField(recvFieldName = "src3")
+    @AutoBindField(fieldName = "src3")
     private List target13;
 
-    @AutoBindField(recvFieldName = "src3")
+    @AutoBindField(fieldName = "src3")
     private Set<Integer> target14;
 
     private char src18;

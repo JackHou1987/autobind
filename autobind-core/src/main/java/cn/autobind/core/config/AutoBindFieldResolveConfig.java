@@ -78,12 +78,11 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
     }
 
     @Override
-    public ResolveConfig merge(BeanField beanField) {
+    public AutoBindResolveConfig merge(AutoBindField autoBind) {
         AutoBindResolveConfig config = new AutoBindFieldResolveConfig(this);
-        AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
         if (autoBind != null) {
             boolean deepSeek = config.deepSeek() && autoBind.deepSeek();
-            if (!Strings.isNullOrEmpty(autoBind.recvFieldName()) && autoBind.recvFieldName().contains(".")) {
+            if (!Strings.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
                 deepSeek = false;
             }
             if (deepSeek) {
@@ -100,4 +99,30 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
         }
         return config;
     }
+
+    @Override
+    public ResolveConfig merge(BeanField beanField) {
+        AutoBindResolveConfig config = new AutoBindFieldResolveConfig(this);
+        AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
+        if (autoBind != null) {
+            boolean deepSeek = config.deepSeek() && autoBind.deepSeek();
+            if (!Strings.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
+                deepSeek = false;
+            }
+            if (deepSeek) {
+                config.enableDeepSeek();
+            }
+            config.setDateFormat(autoBind.dateFormat());
+            config.setScale(autoBind.scale());
+            config.setCharset(autoBind.charset());
+            config.setRoundingMode(autoBind.roundingMode());
+            config.setDefaultValue(autoBind.defaultValue());
+            config.setDecimalFormat(autoBind.decimalFormat());
+            config.setCustomConverter(autoBind.customConverter());
+            config.setFormatter(autoBind.formatter());
+        }
+        return config;
+    }
+
+
 }

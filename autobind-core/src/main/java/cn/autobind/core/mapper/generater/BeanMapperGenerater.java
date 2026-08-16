@@ -27,6 +27,7 @@ import org.springframework.util.CollectionUtils;
  * @date: 2025年11月5日
  *
  */
+@Deprecated
 public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
 
     // key -> java bean class value -> mapper
@@ -41,7 +42,9 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
 
     private BeanClass beanClass;
 
-    public BeanMapperGenerater(TypeInfo targetType, ResolveConfig config) {
+    private final Class<?> sourceClass;
+
+    public BeanMapperGenerater(TypeInfo targetType, ResolveConfig config, Class<?> sourceClass) {
         if (targetType == null || targetType.resolve() == null) {
             throw new IllegalStateException("target type can not be null");
         }
@@ -50,10 +53,11 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
         if (TypeUtils.isJavaBeanClass(targetType.resolve())) {
             this.beanClass = BeanClass.forClass(targetType.resolve());
         }
+        this.sourceClass = sourceClass;
     }
 
     @Override
-    public BeanMapper<?> generate(Class<?> sourceClass) {
+    public BeanMapper<?> generate() {
         if (sourceClass == null) {
             throw new IllegalStateException("source class can not be null");
         }
@@ -74,8 +78,10 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                     generateConstructStub(pool, ctClass);
                     generateBeanToMapMethodStub(ctClass, sourceClass);
                     Class<?> mapperClass = ctClass.toClass();
-                    Constructor<?> constructor = mapperClass.getConstructor(TypeInfo.class, ResolveConfig.class);
-                    return (BeanMapper<?>) constructor.newInstance(targetType, config);
+                    Constructor<?> constructor = mapperClass.getConstructor(TypeInfo.class);
+                    BeanMapper<?> beanMapper = (BeanMapper<?>) constructor.newInstance(targetType);
+                    beanMapper.setConfig(config);
+                    return beanMapper;
                 } catch (Exception e) {
                     return null;
                 }
@@ -100,8 +106,10 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                         generateBeanToBeanMethodStub(ctClass, sourceClass);
                     }
                     Class<?> mapperClass = ctClass.toClass();
-                    Constructor<?> constructor = mapperClass.getConstructor(TypeInfo.class, ResolveConfig.class);
-                    return (BeanMapper<?>) constructor.newInstance(targetType, config);
+                    Constructor<?> constructor = mapperClass.getConstructor(TypeInfo.class);
+                    BeanMapper<?> beanMapper = (BeanMapper<?>) constructor.newInstance(targetType);
+                    beanMapper.setConfig(config);
+                    return beanMapper;
                 } catch (Exception e) {
                     return null;
                 }
@@ -125,14 +133,14 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
 
 
     private void generateConstructStub(ClassPool pool, CtClass cls) throws Exception {
-        CtConstructor constructor = new CtConstructor(new CtClass[] {pool.get("cn.autobind.core.TypeInfo"), pool.get("cn.autobind.core.ResolveConfig")}, cls);
+        CtConstructor constructor = new CtConstructor(new CtClass[] {pool.get("cn.autobind.core.TypeInfo")}, cls);
         constructor.setBody(generateConstructBodyStub());
         cls.addConstructor(constructor);
     }
 
     private String generateConstructBodyStub() {
         return CastUtils.format("{") +
-                CastUtils.formatAndIndent2("super($1, $2);") +
+                CastUtils.formatAndIndent2("super($1);") +
                 CastUtils.format("}");
     }
 
@@ -156,7 +164,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             if (Strings.isNullOrEmpty(fieldName)) {
                 throw new IllegalStateException("method name or var name can not be null");
             }
-            BeanFieldNode beanFieldNode = sourceBeanClass.doSearchFieldNodeByFieldName(targetField.getRecvName(), config);
+            BeanFieldNode beanFieldNode = sourceBeanClass.doSearchFieldNodeByFieldName(targetField.getFieldName(), config);
             if (beanFieldNode == null || beanFieldNode.getCurrent() == null) {
                 Map<String, BeanField> mapFields = sourceBeanClass.getMapFields();
                 Map<String, BeanField> objectFields = sourceBeanClass.getObjectFields();
@@ -265,7 +273,7 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             if (!Strings.isNullOrEmpty(conditionContent)) {
                 body.append(CastUtils.formatAndIndent2(conditionContent));
             }
-            body.append(CastUtils.formatAndIndent2("BeanField %s_beanField = BeanClass.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.beanClass.getBeanCls()), fieldName));
+            body.append(CastUtils.formatAndIndent2("BeanField %s_beanField = BeanClass.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.beanClass.getActualClass()), fieldName));
             body.append(CastUtils.formatAndIndent2("TypeInfo %s_typeWrapper = Types.getFieldType(%s_beanField, beanType);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new FieldEditor(this.%sValue(object), new BeanFieldConverter(this, %s_beanField, %s_typeWrapper)));",
                     fieldName, fieldName, fieldName, fieldName, fieldName, fieldName));
@@ -296,20 +304,17 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             if (TypeUtils.isCollectionClass(fieldType)
                     || TypeUtils.isMapClass(fieldType)
                     || TypeUtils.isArrayClass(fieldType)) {
-                String[] sendFieldNames = CastUtils.getSendFieldNames(beanField.getFieldAnnotation(), beanField.getField());
-                if (sendFieldNames != null) {
-                    for (String sendFieldName : sendFieldNames) {
-                        body.append(CastUtils.formatAndIndent2("map.put(\"%s\", source.%s());", sendFieldName,
-                                beanField.getReadMethod().getName()));
-                    }
+                String displayName = CastUtils.getDisplayName(beanField.getFieldAnnotation(), beanField.getField());
+                if (!Strings.isNullOrEmpty(displayName)) {
+                    body.append(CastUtils.formatAndIndent2("map.put(\"%s\", source.%s());", displayName,
+                            beanField.getReadMethod().getName()));
                 }
             } else if (TypeUtils.isJavaBeanClass(fieldType)) {
-                String[] sendFieldNames = CastUtils.getSendFieldNames(beanField.getFieldAnnotation(), beanField.getField());
-                if (sendFieldNames != null) {
-                    for (String sendFieldName : sendFieldNames) {
-                        body.append(CastUtils.formatAndIndent2("map.put(\"%s\", BeanMappers.getMapper(%s, Types.getType(Map.class), getConfig()).beanToMap(source.%s()));", sendFieldName,
-                                TypeUtils.getCanonicalNameWithSuffix(fieldType), beanField.getReadMethod().getName()));
-                    }
+                String displayName = CastUtils.getDisplayName(beanField.getFieldAnnotation(), beanField.getField());
+                if (!Strings.isNullOrEmpty(displayName)) {
+                    body.append(CastUtils.formatAndIndent2("map.put(\"%s\", BeanMappers.getMapper(%s, Types.getType(Map.class), getConfig()).beanToMap(source.%s()));",
+                            displayName,
+                            TypeUtils.getCanonicalNameWithSuffix(fieldType), beanField.getReadMethod().getName()));
                 }
             } else {
                 if (fieldType.isPrimitive()) {
@@ -340,11 +345,9 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                         fieldName,
                         fieldName,
                         fieldName));
-                String[] sendFieldNames = CastUtils.getSendFieldNames(beanField.getFieldAnnotation(), beanField.getField());
-                if (sendFieldNames != null) {
-                    for (String sendFieldName : sendFieldNames) {
-                        body.append(CastUtils.formatAndIndent4("map.put(\"%s\", %s_value);", sendFieldName, fieldName));
-                    }
+                String displayName = CastUtils.getDisplayName(beanField.getFieldAnnotation(), beanField.getField());
+                if (!Strings.isNullOrEmpty(displayName)) {
+                    body.append(CastUtils.formatAndIndent4("map.put(\"%s\", %s_value);", displayName, fieldName));
                 }
             }
         });
@@ -404,10 +407,10 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
             if (!Strings.isNullOrEmpty(validateBody)) {
                 body.append(CastUtils.formatAndIndent2(validateBody));
             }
-            body.append(CastUtils.formatAndIndent2("BeanField %s_beanField = BeanClass.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.beanClass.getBeanCls()), fieldName));
+            body.append(CastUtils.formatAndIndent2("BeanField %s_beanField = BeanClass.forClass(%s).getField(\"%s\");", fieldName, TypeUtils.getCanonicalNameWithSuffix(this.beanClass.getActualClass()), fieldName));
             body.append(CastUtils.formatAndIndent2("TypeInfo %s_typeWrapper = Types.getFieldType(%s_beanField, target.getClass(), beanType);", fieldName, fieldName));
             body.append(CastUtils.formatAndIndent2("fieldEditors.put(\"%s\", new FieldEditor(super.getValue(\"%s\", map, ResolveConfigs.create(config, %s_beanField).deepSeek()), new BeanFieldConverter(this, %s_beanField, %s_typeWrapper)));",
-                    fieldName, beanField.getRecvName(), fieldName, fieldName, fieldName, fieldName, fieldName));
+                    fieldName, beanField.getFieldName(), fieldName, fieldName, fieldName, fieldName, fieldName));
         });
         body.append(CastUtils.formatAndIndent2("super.beanValidator.addGlobalValidator(validator);"));
         body.append(CastUtils.formatAndIndent2("bind();"));
@@ -445,8 +448,8 @@ public class BeanMapperGenerater implements Generater<BeanMapper<?>> {
                         fieldName));
             }
             body.append(CastUtils.formatAndIndent4("%s targetObject = (%s) getTarget();",
-                    TypeUtils.getCanonicalName(beanClass.getBeanCls()),
-                    TypeUtils.getCanonicalName(beanClass.getBeanCls())));
+                    TypeUtils.getCanonicalName(beanClass.getActualClass()),
+                    TypeUtils.getCanonicalName(beanClass.getActualClass())));
             body.append(CastUtils.formatAndIndent4("targetObject.%s(%s_value);", beanField.getWriteMethod().getName(), fieldName));
             body.append(CastUtils.formatAndIndent2("}"));
         });

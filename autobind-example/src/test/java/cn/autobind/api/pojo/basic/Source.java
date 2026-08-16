@@ -9,7 +9,6 @@ import java.util.Date;
  * @description
  * @date 2026/01/17
  */
-
 public class Source {
 
     private Long id;
@@ -26,7 +25,7 @@ public class Source {
 
     private String mapKey;
 
-    private SourceDeep deep;
+//    private SourceDeep deep;
 
     public Source(Long id, String name, Integer age) {
         this.id = id;
@@ -93,11 +92,11 @@ public class Source {
         this.mapKey = mapKey;
     }
 
-    public SourceDeep getDeep() {
-        return deep;
-    }
-
-    public void setDeep(SourceDeep deep) {
-        this.deep = deep;
-    }
+//    public SourceDeep getDeep() {
+//        return deep;
+//    }
+//
+//    public void setDeep(SourceDeep deep) {
+//        this.deep = deep;
+//    }
 }

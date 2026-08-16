@@ -1,5 +1,6 @@
 package cn.autobind.core.config;
 
+import cn.autobind.core.AutoBindField;
 import cn.autobind.core.AutoBindField.Formatter;
 import cn.autobind.core.ResolveConfig;
 
@@ -18,4 +19,6 @@ public interface AutoBindResolveConfig extends ResolveConfig {
     boolean deepSeek();
 
     AutoBindResolveConfig enableDeepSeek();
+
+    AutoBindResolveConfig merge(AutoBindField autoBindField);
 }

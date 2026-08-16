@@ -12,9 +12,8 @@ import java.lang.annotation.Target;
 import java.math.RoundingMode;
 
 /**
- *   用在javabean字段上，定义如何对一个字段(source -> target)进行转换，该注解对source field和target field均有效。
- *    不配置该注解则使用默认配置进行转换。该注解提供多种常用配置如字段名称、日期或数值格式等。
- *    指定
+ * 用在javabean字段上，定义如何对一个字段(source -> target)进行转换，该注解对source field和target field均有效。
+ * 不配置该注解则使用默认配置进行转换。该注解提供多种常用配置如字段名称、日期或数值格式等。
  * @author houqq
  * @date: 2025年6月4日
  */
@@ -25,14 +24,9 @@ import java.math.RoundingMode;
 public @interface AutoBindField {
 
     /**
-     * 接收字段名
+     * 字段名
      */
-    String recvFieldName() default "";
-
-    /**
-     * 输出字段名
-     */
-    String[] sendFieldName() default {};
+    String fieldName() default "";
 
     /**
      * el表达式校验

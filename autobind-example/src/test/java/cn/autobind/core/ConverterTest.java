@@ -183,7 +183,7 @@ public class ConverterTest {
         Map<String, Object> objectMap = new HashMap<>();
         objectMap.put("mapKey", "objectKey");
         deep.setObject(objectMap);
-        source.setDeep(deep);
+//        source.setDeep(deep);
         System.out.println(JSONObject.toJSONString(source));
         Result<TargetDeep> targetDeepResult = AutoBind.deepConvert(deep, TargetDeep.class);
         Assert.assertNotNull(targetDeepResult);
@@ -208,7 +208,7 @@ public class ConverterTest {
         Map<String, Object> objectMap = new HashMap<>();
         objectMap.put("mapKey", "objectKey");
         deep.setObject(objectMap);
-        source.setDeep(deep);
+//        source.setDeep(deep);
         System.out.println(JSONObject.toJSONString(source));
         Result<TargetDeep> targetDeepResult = AutoBind.deepConvert(deep, TargetDeep.class);
         Assert.assertNotNull(targetDeepResult);

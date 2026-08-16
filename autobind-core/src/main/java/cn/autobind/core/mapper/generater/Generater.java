@@ -11,6 +11,6 @@ package cn.autobind.core.mapper.generater;
  */
 public interface Generater<T> {
 
-    T generate(Class<?> sourceClass);
+    T generate();
 
 }

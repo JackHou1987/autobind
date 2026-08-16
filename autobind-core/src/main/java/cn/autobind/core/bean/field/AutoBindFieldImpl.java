@@ -22,15 +22,15 @@ public class AutoBindFieldImpl extends AbstractBeanField {
 
     private final String displayName;
 
-    public AutoBindFieldImpl(Field field, BeanClass beanClass) {
-        super(field, beanClass);
+    public AutoBindFieldImpl(Field field, BeanClass beanClass, boolean beanType) {
+        super(field, beanClass, beanType);
         this.autoBindField = field.getAnnotation(AutoBindField.class);
         if (autoBindField != null && autoBindField.ignore()) {
             throw new IllegalStateException("AutoBindField is required");
         }
         if (autoBindField != null) {
-            if (!Strings.isNullOrEmpty(autoBindField.recvFieldName())) {
-                displayName = autoBindField.recvFieldName();
+            if (!Strings.isNullOrEmpty(autoBindField.fieldName())) {
+                displayName = autoBindField.fieldName();
             } else {
                 displayName = field.getName();
             }
@@ -40,6 +40,12 @@ public class AutoBindFieldImpl extends AbstractBeanField {
     }
 
     @Override
+    public String getFieldName() {
+        return displayName;
+    }
+
+
+    @Override
     public Object getFieldAnnotation() {
         return autoBindField;
     }
@@ -47,11 +53,6 @@ public class AutoBindFieldImpl extends AbstractBeanField {
     @Override
     public Class<?> getFieldAnnotationType() {
         return AutoBindField.class;
-    }
-
-    @Override
-    public String getRecvName() {
-        return displayName;
     }
 
     @Override

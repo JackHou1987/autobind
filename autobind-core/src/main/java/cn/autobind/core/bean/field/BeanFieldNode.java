@@ -11,6 +11,7 @@ import com.google.common.base.Strings;
  * @author houqq
  * @date: 2025年9月3日
  */
+@Deprecated
 public class BeanFieldNode {
 
     /**
@@ -49,11 +50,11 @@ public class BeanFieldNode {
                 body.append(CastUtils.formatAndIndent2("return null;"));
             }
             body.append(CastUtils.format("} else {"));
-            body.append(CastUtils.formatAndIndent2("%s %s = %s.%s();", TypeUtils.getCanonicalName(current.getField().getType()), sourceObjectVarName + "_" + current.getRecvName(), sourceObjectVarName, current.getReadMethod().getName()));
+            body.append(CastUtils.formatAndIndent2("%s %s = %s.%s();", TypeUtils.getCanonicalName(current.getField().getType()), sourceObjectVarName + "_" + current.getFieldName(), sourceObjectVarName, current.getReadMethod().getName()));
             if (next != null) {
-                body.append(CastUtils.formatAndIndent2(next.generateInvokeStub(sourceObjectVarName + "_" + current.getRecvName())));
+                body.append(CastUtils.formatAndIndent2(next.generateInvokeStub(sourceObjectVarName + "_" + current.getFieldName())));
             } else {
-                body.append(CastUtils.formatAndIndent2("return %s;", sourceObjectVarName + "_" + current.getRecvName()));
+                body.append(CastUtils.formatAndIndent2("return %s;", sourceObjectVarName + "_" + current.getFieldName()));
             }
             body.append(CastUtils.format("}"));
             return body.toString();

@@ -10,6 +10,7 @@ import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,11 +22,11 @@ import java.util.Objects;
  */
 public class BeanValidator<T> {
 
-    private List<Validator> internalValidators = new ArrayList<>();
+    private final List<Validator> internalValidators = new ArrayList<>();
 
-    private BeanMapper<T> beanMapper;
+    private final BeanMapper<T> beanMapper;
 
-    private EvaluationContext context;
+    private final EvaluationContext context;
 
     public BeanValidator(BeanMapper<T> beanMapper) {
         if (beanMapper == null) {
@@ -59,14 +60,13 @@ public class BeanValidator<T> {
     }
 
     private List<String> doValidate() {
-        List<String> errorMsg = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(internalValidators)) {
-            final Validator.ValidationErrors validationErrors = (fieldName, msg) -> errorMsg.add(msg);
-            if (!CollectionUtils.isEmpty(internalValidators)) {
-                internalValidators.stream().filter(Objects::nonNull)
-                        .forEach(validator -> validator.validate(beanMapper.getTarget(), validationErrors));
-            }
+        if (CollectionUtils.isEmpty(internalValidators)) {
+            return Collections.emptyList();
         }
+        List<String> errorMsg = new ArrayList<>();
+        final Validator.ValidationErrors validationErrors = (fieldName, msg) -> errorMsg.add(msg);
+        internalValidators.stream().filter(Objects::nonNull)
+                .forEach(validator -> validator.validate(beanMapper.getTarget(), validationErrors));
         return errorMsg;
     }
 

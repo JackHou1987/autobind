@@ -75,33 +75,33 @@ import java.util.stream.Stream;
  */
 public class ResolvableConverters {
 
-    private static Map<Class<?>, ResolvableConverter> resolvableConverters = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, ResolvableConverter> resolvableConverters = new ConcurrentHashMap<>();
 
-    private static Class<?>[] dateTypes = new Class<?> [] {Date.class, Instant.class,
+    private static final Class<?>[] DATE_TYPES = new Class<?> [] {Date.class, Instant.class,
             LocalDate.class, LocalTime.class, LocalDateTime.class, Calendar.class,
             ZonedDateTime.class, OffsetDateTime.class, OffsetTime.class};
 
-    private static Class<?>[] sqlDateTypes = new Class<?> [] {java.sql.Date.class, java.sql.Time.class,
+    private static final Class<?>[] sqlDateTypes = new Class<?> [] {java.sql.Date.class, java.sql.Time.class,
             java.sql.Timestamp.class};
 
-    private static Class<?>[] numberTypes = new Class<?> [] {byte.class, Byte.class,
+    private static final Class<?>[] numberTypes = new Class<?> [] {byte.class, Byte.class,
             short.class, Short.class, int.class, Integer.class, long.class,
             Long.class, float.class, Float.class, double.class, Double.class,
             BigInteger.class, BigDecimal.class, OptionalInt.class,
             OptionalDouble.class, OptionalLong.class};
 
-    private static Class<?>[] genericTypes = new Class<?> [] {Optional.class, ThreadLocal.class,
+    private static final Class<?>[] genericTypes = new Class<?> [] {Optional.class, ThreadLocal.class,
             SoftReference.class, WeakReference.class, AtomicReference.class, Stream.class};
 
-    private static Class<?>[] stringTypes = new Class<?> [] {String.class, char[].class,
+    private static final Class<?>[] stringTypes = new Class<?> [] {String.class, char[].class,
             StringBuffer.class, StringBuilder.class, char.class, Character.class};
 
-    private static Class<?>[] normalTypes = new Class<?> [] {UUID.class, URL.class,
+    private static final Class<?>[] normalTypes = new Class<?> [] {UUID.class, URL.class,
             URI.class, File.class, Charset.class, Locale.class,
             ZoneId.class, Class.class, Path.class, Boolean.class, boolean.class,
             ByteBuffer.class, TimeZone.class, EnumSet.class, EnumMap.class, BitSet.class};
 
-    private static Class<?>[] atomicTypes = new Class<?> [] {AtomicIntegerArray.class,
+    private static final Class<?>[] atomicTypes = new Class<?> [] {AtomicIntegerArray.class,
             AtomicLongArray.class, AtomicReferenceArray.class,
             AtomicLong.class, AtomicInteger.class, AtomicBoolean.class};
 
@@ -125,7 +125,7 @@ public class ResolvableConverters {
         resolvableConverters.put(HashMap.class, MapConverter.instance);
         resolvableConverters.put(LinkedHashMap.class, MapConverter.instance);
         resolvableConverters.put(ConcurrentHashMap.class, MapConverter.instance);
-        for (Class<?> dateType : dateTypes) {
+        for (Class<?> dateType : DATE_TYPES) {
             resolvableConverters.put(dateType, DateConverter.instance);
         }
         for (Class<?> dateType : sqlDateTypes) {
@@ -163,9 +163,9 @@ public class ResolvableConverters {
             return valueResolver;
         }
         if (TypeUtils.isArrayClass(targetClass)) {
-            return ArrayConverter.instance;
+            return resolvableConverters.computeIfAbsent(targetClass, (key) -> ArrayConverter.instance);
         } else if (TypeUtils.isEnumClass(targetClass)) {
-            return EnumConverter.instance;
+            return resolvableConverters.computeIfAbsent(targetClass, (key) -> EnumConverter.instance);
         } else if (TypeUtils.isJavaBeanClass(targetClass)) {
             return resolvableConverters.computeIfAbsent(targetClass, (key) -> JavaBeanConverter.instance);
         } else {
@@ -193,9 +193,9 @@ public class ResolvableConverters {
                 return valueResolver;
             }
             if (TypeUtils.isArrayClass(targetTypeClass)) {
-                return ArrayConverter.instance;
+                return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> ArrayConverter.instance);
             } else if (TypeUtils.isEnumClass(targetTypeClass)) {
-                return EnumConverter.instance;
+                return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> EnumConverter.instance);
             } else if (TypeUtils.isJavaBeanClass(targetTypeClass)) {
                 return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> JavaBeanConverter.instance);
             } else {

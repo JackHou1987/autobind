@@ -13,10 +13,10 @@ import java.math.BigDecimal;
  */
 public class TargetWithAnnotation {
 
-    @AutoBindField(recvFieldName = "firstName")
+    @AutoBindField(fieldName = "firstName")
     private String fullName;
 
-    @AutoBindField(recvFieldName = "age")
+    @AutoBindField(fieldName = "age")
     private int userAge;
 
     @AutoBindField(condition = "userAge >= 18", defaultValue = "未成年")

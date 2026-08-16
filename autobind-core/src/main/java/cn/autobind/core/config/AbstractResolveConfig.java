@@ -45,7 +45,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     private Converter<?, ?> customConverter;
 
     public AbstractResolveConfig() {
-        validationEnable = true;
+        validationEnable = false;
     }
 
     public AbstractResolveConfig(ResolveConfig resolveConfig) {

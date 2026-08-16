@@ -603,8 +603,8 @@ public class CastUtils {
         } else if (autoBind == null) {
             return field.getName();
         } else {
-            if (!Strings.isNullOrEmpty(autoBind.recvFieldName())) {
-                return autoBind.recvFieldName();
+            if (!Strings.isNullOrEmpty(autoBind.fieldName())) {
+                return autoBind.fieldName();
             } else {
                 return field.getName();
             }
@@ -636,15 +636,15 @@ public class CastUtils {
         }
     }
 
-    public static String[] getSendFieldNames(Object fieldAnnotation, Field field) {
+    public static String getDisplayName(Object fieldAnnotation, Field field) {
         if (!(fieldAnnotation instanceof AutoBindField)) {
-            return new String[] { field.getName() };
+            return field.getName();
         } else {
             AutoBindField autoBind = (AutoBindField) fieldAnnotation;
-            if (autoBind.sendFieldName() != null && autoBind.sendFieldName().length != 0) {
-                return autoBind.sendFieldName();
+            if (!Strings.isNullOrEmpty(autoBind.fieldName())) {
+                return autoBind.fieldName();
             } else {
-                return new String[] {field.getName()};
+                return field.getName();
             }
         }
     }
@@ -694,6 +694,18 @@ public class CastUtils {
             AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
             return autoBindResolveConfig.deepSeek();
         }
+    }
+
+    public static String capitalize(String str) {
+        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
+    }
+
+    public static String classNameToDescription(Class<?> clazz) {
+        if (clazz == null) {
+            return null;
+        }
+        String className = clazz.getName();
+        return className.replace(".", "/");
     }
 
 }

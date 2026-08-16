@@ -11,7 +11,6 @@ import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.result.Result;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.type.Types;
-import cn.autobind.core.mapper.generater.Generaters;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
 
@@ -38,14 +37,6 @@ public class ArrayConverter extends AbstractResolvableConverter {
     protected <T> Result<T> doConvert(Object object, TypeInfo targetType, ResolveConfig config) {
         if (!TypeUtils.isArrayClass(targetType.resolve())) {
             return DefaultResult.errorResult("target type must be array");
-        }
-        if (config != null && config.fastMode()) {
-            ResolvableConverter converter = Generaters.arrayConverterGenerater(targetType).generate(object.getClass());
-            if (converter == null) {
-                return DefaultResult.errorResult("generate array resolver error");
-            } else {
-                return converter.convert(object, targetType, config);
-            }
         }
         List<Object> source = TypeUtils.arrayOrCollectionToList(object);
         // component type是数组类型

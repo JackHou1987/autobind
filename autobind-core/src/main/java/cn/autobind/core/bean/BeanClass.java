@@ -4,9 +4,9 @@
 package cn.autobind.core.bean;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.bean.field.BeanFieldNode;
@@ -28,38 +28,51 @@ import com.google.common.base.Strings;
  */
 public class BeanClass {
 
+    private static final ThreadLocal<Map<Class<?>, BeanClass>> VISITED = ThreadLocal.withInitial(IdentityHashMap::new);
+
     /**
      * key->field name value->field wrapper
      */
-    private Map<String, BeanField> fields = new LinkedHashMap<>();
+    private final Map<String, BeanField> fields = new HashMap<>();
 
-    private Map<String, BeanClass> beanFieldMap = new ConcurrentHashMap<>();
+    private final Map<String, BeanClass> beanFieldMap = new ConcurrentHashMap<>();
 
-    private Queue<Field> beanFields = new ConcurrentLinkedQueue<>();
+    private final Map<String, BeanField> beanFields = new HashMap<>();
 
-    private Map<String, BeanField> mapFields = new LinkedHashMap<>();
+    private final Map<String, BeanField> mapFields = new HashMap<>();
 
-    private Map<String, BeanField> objectFields = new LinkedHashMap<>();
+    private final Map<String, BeanField> objectFields = new HashMap<>();
 
-    private static Map<Class<?>, BeanClass> classCache = new ConcurrentHashMap<>();
+    public static final Map<Class<?>, BeanClass> BEAN_CLASS_CACHE = new ConcurrentHashMap<>();
 
-    private Class<?> objectClass;
+    /**
+     * key -> class, value -> getter方法
+     */
+    private static final Map<Field, Method> CLASS_READ_METHOD_CACHE = new ConcurrentHashMap<>();
+
+    /**
+     * key -> class, value -> setter方法
+     */
+    private static final Map<Field, Method> CLASS_WRITE_METHOD_CACHE = new ConcurrentHashMap<>();
+
+    private final Class<?> objectClass;
 
     public static BeanClass forClass(Class<?> objectClass) {
         if (objectClass == null) {
             throw new IllegalStateException("service class can not be null");
         }
-        BeanClass beanClass = classCache.computeIfAbsent(objectClass, (key) -> new BeanClass(objectClass));
-        beanClass.initFields();
-        return beanClass;
+        return BEAN_CLASS_CACHE.computeIfAbsent(objectClass, key -> new BeanClass(objectClass));
     }
 
     private BeanClass(Class<?> objectClass) {
         try {
+            VISITED.get().put(objectClass, this);
             this.objectClass = objectClass;
             initFields();
         } catch (Exception e) {
             throw new IllegalStateException(e.getMessage());
+        } finally {
+            VISITED.get().remove(objectClass);
         }
     }
 
@@ -77,17 +90,25 @@ public class BeanClass {
 
     private void initFields() {
         ReflectionUtils.doWithFields(objectClass, field -> {
-            BeanField beanField = BeanFields.create(field, this);
-            if (beanField == null) {
-                return;
-            }
-            fields.put(field.getName(), beanField);
             if (TypeUtils.isJavaBeanClass(field.getType())) {
-                beanFields.add(field);
+                BeanField beanField = BeanFields.create(field, this, true);
+                fields.put(field.getName(), beanField);
+                beanFields.put(field.getName(), beanField);
+                // 递归遍历
+                if (!VISITED.get().containsKey(field.getType())) {
+                    BeanClass.forClass(field.getType());
+                }
             } else if (TypeUtils.isMapClass(field.getType())) {
+                BeanField beanField = BeanFields.create(field, this, false);
+                fields.put(field.getName(), beanField);
                 mapFields.put(field.getName(), beanField);
             } else if (field.getType() == Object.class) {
+                BeanField beanField = BeanFields.create(field, this, false);
+                fields.put(field.getName(), beanField);
                 objectFields.put(field.getName(), beanField);
+            } else {
+                BeanField beanField = BeanFields.create(field, this, false);
+                fields.put(field.getName(), beanField);
             }
         });
     }
@@ -110,7 +131,7 @@ public class BeanClass {
             return new BeanFieldNode();
         }
         BeanFieldNode beanFieldNode = new BeanFieldNode();
-        if (beanFieldMap == null || beanFieldMap.isEmpty()) {
+        if (beanFieldMap.isEmpty()) {
             return beanFieldNode;
         } else {
             Set<Map.Entry<String, BeanClass>> entries = beanFieldMap.entrySet();
@@ -118,8 +139,8 @@ public class BeanClass {
                 if (entry.getValue() == null || entry.getKey() == null) {
                     continue;
                 }
-                if (circularDetectClassMap.get(entry.getValue().getBeanCls()) == null) {
-                    circularDetectClassMap.put(entry.getValue().getBeanCls(), getBeanCls());
+                if (circularDetectClassMap.get(entry.getValue().getActualClass()) == null) {
+                    circularDetectClassMap.put(entry.getValue().getActualClass(), getActualClass());
                     BeanFieldNode next = entry.getValue().doSearchFieldNodeByFieldName(fieldName, circularDetectClassMap, config);
                     BeanField current = fields.get(entry.getKey());
                     if (current == null) {
@@ -134,15 +155,21 @@ public class BeanClass {
         }
     }
 
-    public BeanField getField(String fieldName) {
-        if (Strings.isNullOrEmpty(fieldName)) {
-            return null;
-        } else {
-            return fields.get(fieldName);
-        }
+    public static Method findReadMethod(Field field) {
+        return CLASS_READ_METHOD_CACHE.computeIfAbsent(field, key -> {
+            String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
+            return ReflectionUtils.findMethod(field.getDeclaringClass(), getterMethodName);
+        });
     }
 
-    public Class<?> getBeanCls() {
+    public static Method findWriteMethod(Field field) {
+        return CLASS_WRITE_METHOD_CACHE.computeIfAbsent(field, key -> {
+            String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
+            return ReflectionUtils.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
+        });
+    }
+
+    public Class<?> getActualClass() {
         return this.objectClass;
     }
 

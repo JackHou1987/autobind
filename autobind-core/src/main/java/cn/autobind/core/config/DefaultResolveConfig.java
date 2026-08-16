@@ -97,7 +97,7 @@ public class DefaultResolveConfig {
         AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
         if (autoBind != null) {
             boolean deepSeek = resolveConfig.deepSeek && autoBind.deepSeek();
-            if (!Strings.isNullOrEmpty(autoBind.recvFieldName()) && autoBind.recvFieldName().contains(".")) {
+            if (!Strings.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
                 deepSeek = false;
             }
             return resolveConfig.dateFormat(autoBind.dateFormat())

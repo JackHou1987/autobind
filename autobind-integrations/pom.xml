@@ -7,27 +7,23 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
     <artifactId>autobind-integrations</artifactId>
-    <name>Archetype - autobind-integrations</name>
+    <name>autobind-integrations</name>
     <url>http://maven.apache.org</url>
 
     <dependencies>
-        <!-- AutoBind 核心 -->
         <dependency>
             <groupId>cn.autobind</groupId>
             <artifactId>autobind-core</artifactId>
         </dependency>
-        <!-- Apache POI 核心依赖，用于处理旧的 .xls 格式 -->
+
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi</artifactId>
-            <version>5.2.5</version>
         </dependency>
 
-        <!-- Apache POI OOXML 依赖，用于处理新的 .xlsx 格式 -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
-            <version>5.2.5</version>
         </dependency>
     </dependencies>
 </project>

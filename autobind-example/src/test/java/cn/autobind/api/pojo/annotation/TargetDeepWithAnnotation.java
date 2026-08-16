@@ -11,7 +11,7 @@ import cn.autobind.core.AutoBindField;
  */
 public class TargetDeepWithAnnotation {
 
-    @AutoBindField(recvFieldName = "source.firstName")
+    @AutoBindField(fieldName = "source.firstName")
     private String fullName;
 
     public String getFullName() {

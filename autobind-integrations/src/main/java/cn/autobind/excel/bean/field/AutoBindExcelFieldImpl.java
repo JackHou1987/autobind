@@ -22,8 +22,8 @@ public class AutoBindExcelFieldImpl extends AbstractBeanField {
 
     private final String displayName;
 
-    public AutoBindExcelFieldImpl(Field field, BeanClass beanClass) {
-        super(field, beanClass);
+    public AutoBindExcelFieldImpl(Field field, BeanClass beanClass, boolean beanType) {
+        super(field, beanClass, beanType);
         this.autoBindExcelField = field.getAnnotation(AutoBindExcelField.class);
         if (this.autoBindExcelField == null || this.autoBindExcelField.ignore()) {
             throw new IllegalStateException("AutoBindExcelField is required");
@@ -46,17 +46,17 @@ public class AutoBindExcelFieldImpl extends AbstractBeanField {
     }
 
     @Override
-    public String getRecvName() {
-        return displayName;
-    }
-
-    @Override
     public String getDefaultValue() {
         if (autoBindExcelField == null) {
             return null;
         } else {
             return autoBindExcelField.defaultValue();
         }
+    }
+
+    @Override
+    public String getFieldName() {
+        return displayName;
     }
 
     @Override

@@ -400,21 +400,11 @@ public class ClassUtils {
 
 
     public static Method findGetterMethod(Field field) {
-        String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1, field.getName().length());
-        try {
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), getterMethodName);
-        } catch (Exception e) {
-            return null;
-        }
+        return TypeUtils.findGetterMethod(field);
     }
 
     public static Method findSetterMethod(Field field) {
-        String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1, field.getName().length());
-        try {
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
-        } catch (Exception e) {
-            return null;
-        }
+        return TypeUtils.findSetterMethod(field);
     }
 
 }

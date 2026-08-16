@@ -28,24 +28,24 @@ public class BeanFieldConverter implements FieldConverter<Object, Object> {
 
     private final ResolveConfig resolveConfig;
 
-    public BeanFieldConverter(BeanMapper<?> mapper, BeanField field, TypeInfo typeInfo) {
+    public BeanFieldConverter(BeanMapper<?> mapper, BeanField field, TypeInfo fieldType) {
         if (mapper == null) {
             throw new ConvertException("create field convert error: mapper not found");
         }
         if (field == null) {
             throw new ConvertException("create field convert error: field not found");
         }
-        if (typeInfo == null) {
+        if (fieldType == null) {
             throw new ConvertException("create field convert error: target type not found");
         }
-        ResolvableConverter resolvableConverter = ResolvableConverters.getConverter(typeInfo);
+        ResolvableConverter resolvableConverter = ResolvableConverters.getConverter(fieldType);
         if (resolvableConverter == null) {
             throw new ConvertException("create field convert error: converter not found");
         }
         this.converter = resolvableConverter;
         this.mapper = mapper;
         this.field = field;
-        this.typeInfo = typeInfo;
+        this.typeInfo = fieldType;
         this.resolveConfig = ResolveConfigs.create(mapper.getConfig(), field);
     }
 

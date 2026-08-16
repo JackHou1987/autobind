@@ -6,6 +6,8 @@ package cn.autobind.core.type;
 import cn.autobind.core.TypeInfo;
 import cn.autobind.core.bean.BeanField;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -14,26 +16,32 @@ import cn.autobind.core.bean.BeanField;
  */
 public class Types {
 
-    public static TypeInfo EMPTY = new DefaultTypeInfo();
+    private static final Map<Class<?>, Map<Class<?>, TypeInfo>> BASE_IMPL_CLASS_TYPE = new ConcurrentHashMap<>();
+
+    private static final Map<Class<?>, TypeInfo> BASE_CLASS_TYPE = new ConcurrentHashMap<>();
+
+    public static TypeInfo EMPTY = new ClassType();
 
     public static TypeInfo object() {
-        return new DefaultTypeInfo(Object.class);
+        return new ClassType(Object.class);
     }
 
     public static TypeInfo none() {
-        return new DefaultTypeInfo();
+        return new ClassType();
     }
 
     public static TypeInfo getType(Class<?> type) {
-        return new DefaultTypeInfo(type);
+        return BASE_CLASS_TYPE.computeIfAbsent(type, key -> new ClassType(type));
     }
 
     public static TypeInfo getType(Class<?> baseType, Class<?> implType) {
-        return new DefaultTypeInfo(baseType, implType);
+        return BASE_IMPL_CLASS_TYPE.computeIfAbsent(baseType, k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(implType, k -> new ClassType(baseType, implType));
     }
 
+
     public static TypeInfo getFieldType(BeanField beanField, TypeInfo beanType) {
-        return new DefaultFieldTypeInfo(beanField, beanType);
+        return new FieldType(beanField, beanType);
     }
 
     public static TypeInfo getAndResolveGenericType(TypeInfo typeWrapper, int index) {

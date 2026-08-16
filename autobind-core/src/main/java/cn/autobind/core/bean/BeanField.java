@@ -26,8 +26,6 @@ public interface BeanField {
 
     Class<?> getFieldAnnotationType();
 
-    String getRecvName();
-
     String getDefaultValue();
 
     String getFieldName();
@@ -43,4 +41,8 @@ public interface BeanField {
     RoundingMode getRoundingMode();
 
     String getDateFormate();
+
+    Object getValue(Object bean);
+
+    boolean beanType();
 }
