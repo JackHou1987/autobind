@@ -2,10 +2,6 @@ package cn.autobind.example;
 
 
 import cn.autobind.api.AutoBind;
-import cn.autobind.core.mapper.BeanMapper;
-import cn.autobind.example.pojo.annotation.MapperFactory;
-import cn.autobind.example.pojo.annotation.SourceWithAnnotation;
-import cn.autobind.example.pojo.annotation.TargetWithAnnotation;
 import cn.autobind.example.pojo.basic.SourceDeep;
 import cn.hutool.core.convert.Convert;
 import cn.autobind.example.pojo.basic.Source;
@@ -13,6 +9,11 @@ import cn.autobind.example.pojo.basic.Target;
 import com.alibaba.fastjson.JSONObject;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
+import org.openjdk.jmh.profile.GCProfiler;
+import org.openjdk.jmh.profile.StackProfiler;
+import org.openjdk.jmh.runner.Runner;
+import org.openjdk.jmh.runner.options.Options;
+import org.openjdk.jmh.runner.options.OptionsBuilder;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -36,20 +37,9 @@ import java.util.concurrent.TimeUnit;
 @State(Scope.Thread)
 public class AutoBindTestBenchmark {
 
-    private static SourceWithAnnotation sourceWithAnnotation = new SourceWithAnnotation();
+    private static final Source source = new Source();
 
-    private static Class<TargetWithAnnotation> targetWithAnnotationClass = TargetWithAnnotation.class;
-
-    private static Source source = new Source();
-
-    private static Class<Target> targetWithClass = Target.class;
-
-    private static DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    private static final BeanMapper<?> SOUECE_BEAN_TO_MAP =
-            MapperFactory.SourceWithAnnotation_BEAN_TO_MAP;
-    private static final BeanMapper<?> TARGET_MAP_TO_BEAN =
-            MapperFactory.TargetWithAnnotation_MAP_TO_BEAN;
+    private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Setup(Level.Trial)
     public void init() {
@@ -69,61 +59,48 @@ public class AutoBindTestBenchmark {
         source.setDeep(sourceDeep);
     }
 
-//    @Benchmark
-//    public void testConversion4HutoolWithAnnotation(Blackhole bh) {
-//        TargetWithAnnotation target = Convert.convert(targetWithAnnotationClass, sourceWithAnnotation);
-//        bh.consume(target);
-//    }
-//
-//    @Benchmark
-//    public void testConversionWithAnnotation(Blackhole bh) {
-//        TargetWithAnnotation target = AutoBind.convert(sourceWithAnnotation, targetWithAnnotationClass);
-//        bh.consume(target);
-//    }
-
     @Benchmark
     public void testConversion4FastJson(Blackhole bh) {
-        JSONObject target = JSONObject.parseObject(JSONObject.toJSONString(source));
+        Target target = JSONObject.parseObject(JSONObject.toJSONString(source), Target.class);
         bh.consume(target);
     }
 
     @Benchmark
     public void testConversion4Hutool(Blackhole bh) {
-        Map target = Convert.convert(Map.class, source);
+        Target target = Convert.convert(Target.class, source);
         bh.consume(target);
     }
 
     @Benchmark
     public void testConversion(Blackhole bh) {
-        Map target = AutoBind.convert(source, Map.class);
+        Target target = AutoBind.convert(source, Target.class);
         bh.consume(target);
     }
 
     public static void main(String[] args) throws Exception {
-        source.setAge(18);
-        source.setBirthday(new Date());
-        source.setId(1L);
-        source.setName("jack");
-        source.setMapKey("mapKey");
-        source.setCreateDate(formatter.format(LocalDateTime.now()));
-        source.setUpdateTime(formatter.format(LocalDateTime.now()));
-        SourceDeep sourceDeep = new SourceDeep();
-        Map<String, Object> map = new HashMap<>();
-        map.put("age", 18);
-        map.put("name", "jack");
-        sourceDeep.setMap(map);
-        sourceDeep.setObject("source deep");
-        source.setDeep(sourceDeep);
-        System.out.println(JSONObject.toJSONString(Convert.convert(Map.class, source)));
-        System.out.println(JSONObject.toJSONString(AutoBind.convert(source, Map.class)));
-        System.out.println(JSONObject.toJSONString(source));
-
-//        Options opt = new OptionsBuilder()
-//                .include(AutoBindTestBenchmark.class.getSimpleName())
-//                .addProfiler(GCProfiler.class)
-//                .addProfiler(StackProfiler.class)
-//                .build();
-//        new Runner(opt).run();
+        Options opt = new OptionsBuilder()
+                .include(AutoBindTestBenchmark.class.getSimpleName())
+                .addProfiler(GCProfiler.class)
+                .addProfiler(StackProfiler.class)
+                .build();
+        new Runner(opt).run();
+//        source.setAge(18);
+//        source.setBirthday(new Date());
+//        source.setId(1L);
+//        source.setName("jack");
+//        source.setMapKey("mapKey");
+//        source.setCreateDate(formatter.format(LocalDateTime.now()));
+//        source.setUpdateTime(formatter.format(LocalDateTime.now()));
+//        SourceDeep sourceDeep = new SourceDeep();
+//        Map<String, Object> map = new HashMap<>();
+//        map.put("age", 18);
+//        map.put("name", "jack");
+//        sourceDeep.setMap(map);
+//        sourceDeep.setObject("source deep");
+//        source.setDeep(sourceDeep);
+//        System.out.println(JSONObject.toJSONString(AutoBind.convert(source, Target.class)));
+//        System.out.println(JSONObject.toJSONString(Convert.convert(Target.class, source)));
+//        System.out.println(JSONObject.toJSONString(JSONObject.parseObject(JSONObject.toJSONString(source), Target.class)));
     }
 
 }

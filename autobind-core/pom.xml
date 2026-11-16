@@ -37,10 +37,6 @@
             <artifactId>fastjson</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.google.auto.service</groupId>
-            <artifactId>auto-service</artifactId>
-        </dependency>
-        <dependency>
             <groupId>net.bytebuddy</groupId>
             <artifactId>byte-buddy</artifactId>
         </dependency>
@@ -73,17 +69,6 @@
                         <arg>-XprintProcessorInfo</arg>
                         <arg>-XprintRounds</arg>
                     </compilerArgs>
-                    <annotationProcessorPaths>
-                        <!-- 关键：将注解处理器本身加入编译路径 -->
-                        <path>
-                            <groupId>com.google.auto.service</groupId>
-                            <artifactId>auto-service</artifactId>
-                            <version>1.0.1</version>
-                        </path>
-                    </annotationProcessorPaths>
-                    <generatedSourcesDirectory>
-                        ${project.build.directory}/generated-sources/annotations
-                    </generatedSourcesDirectory>
                 </configuration>
             </plugin>
 

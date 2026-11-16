@@ -5,7 +5,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.converter.normal.BeanFieldConverter;
+import cn.autobind.core.converter.DirectConvertible;
+import cn.autobind.core.converter.ResolvableConverter;
+import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.exception.AutoBindException;
 import cn.autobind.core.result.Result;
@@ -28,8 +30,6 @@ import com.google.common.base.Strings;
 public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     protected BeanValidator<T> beanValidator;
-
-    protected Map<String, FieldEditor<Object, Object>> fieldEditors = new LinkedHashMap<>();
 
     protected BeanClass beanClass;
 
@@ -56,23 +56,15 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         this.beanType = beanType;
         try {
             if (TypeUtils.isJavaBeanClass(targetClazz)) {
-                this.target = CastUtils.castSafe(CACHE_OBJECTS.computeIfAbsent(targetClazz, key -> {
-                    try {
-                        return key.newInstance();
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                }));
+                try {
+                    this.target = CastUtils.castSafe(targetClazz.newInstance());
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
                 this.beanClass = BeanClass.forClass(targetClazz);
                 this.beanValidator = new BeanValidator<>(this);
             } else {
-                this.target = CastUtils.castSafe(CACHE_OBJECTS.computeIfAbsent(targetClazz, key -> {
-                    try {
-                        return TypeUtils.createMap(targetClazz);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                }));
+                this.target = CastUtils.castSafe(TypeUtils.createMap(targetClazz));
             }
         } catch (Exception e) {
             throw new AutoBindException(e);
@@ -84,35 +76,54 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     @Override
     public Result<T> beanToBean(Object source, Validator validator) {
-        throw new UnsupportedOperationException("unsupport exception");
+        toBean4Map(BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source), validator);
+        return beanValidator.validate();
     }
 
     @Override
     public Map<String, Object> beanToMap(T source) {
-        throw new UnsupportedOperationException("unsupport exception");
+        if (source == null) {
+            return Collections.emptyMap();
+        } else {
+            return BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source);
+        }
     }
 
     @Override
     public Result<T> mapToBean(Map<String, Object> map, Validator validator) {
-        throw new UnsupportedOperationException("unsupport exception");
+        toBean4Map(map, validator);
+        return beanValidator.validate();
     }
 
-    protected void toBean4Map(Map<String, Object> map, Validator validator) {
+    protected void toBean4Map(Map<String, Object> beanMap, Validator validator) {
         Map<String, BeanField> fieldNameMap = beanClass.getAllFields();
         if (MapUtils.isEmpty(fieldNameMap)) {
             return;
         }
+        LinkedHashMap<String, Object> valueMap = new LinkedHashMap<>();
         for (Map.Entry<String, BeanField> entry : fieldNameMap.entrySet()) {
             BeanField beanField = entry.getValue();
             beanValidator.addConditionValidator(beanField);
             TypeInfo fieldType = Types.getFieldType(beanField, beanType);
             ResolveConfig resolveConfig = ResolveConfigs.create(config, beanField);
-            fieldEditors.put(beanField.getFieldName(), new FieldEditor<>(getValue(beanField.getFieldName(), map, CastUtils.deepSeek(resolveConfig)), new BeanFieldConverter(this, beanField, fieldType)));
+            // 去beanMap中找到字段名称为key的值
+            Object fieldValue = getValue(beanField.getFieldName(), beanMap, CastUtils.deepSeek(resolveConfig));
+            ResolvableConverter resolvableConverter = ResolvableConverters.getConverter(fieldType);
+            if (resolvableConverter == null) {
+                continue;
+            }
+            // 依据字段类型找到对应的converter并将值进行转换
+            Result<Object> result = resolvableConverter.convert(fieldValue, fieldType, resolveConfig);
+            if (!result.success()) {
+                this.reportFieldConvertError(result.resultMsg(), beanField.getFieldName());
+            }
+            valueMap.put(entry.getKey(), result.instance());
         }
         // 新增全局校验器
         beanValidator.addGlobalValidator(validator);
-        bind();
+        bind(getTarget(), valueMap);
     }
+
 
     /**
      * @Title: validate
@@ -122,9 +133,9 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         return beanValidator.validate();
     }
 
-    protected void bind() {
-        fieldEditors.forEach((fieldName, fieldEditor) -> fieldEditor.edit());
+    protected void bind(Object bean, LinkedHashMap<String, Object> valueMap) {
     }
+
 
     protected Object getValue(String keyName, Map<String, Object> source, boolean deepSeek) {
         if (Strings.isNullOrEmpty(keyName) || MapUtils.isEmpty(source)) {
@@ -221,4 +232,5 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     public Result<T> map(Object source) {
         throw new UnsupportedOperationException("unsupport exception");
     }
+
 }

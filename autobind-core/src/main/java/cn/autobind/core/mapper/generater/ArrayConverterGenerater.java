@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @date: 2025年10月31日
  *
  */
+@Deprecated
 public class ArrayConverterGenerater implements Generater<ResolvableConverter> {
 
     private static final String GET_RESOLVER_CODE = "ResolvableConverter resolver = ResolvableConverters.getConverter(%s);";

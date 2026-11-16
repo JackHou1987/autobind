@@ -29,7 +29,7 @@ import com.google.common.base.Strings;
  */
 public abstract class AbstractResolvableConverter implements ResolvableConverter {
 
-    private Map<Class<?>, Map<Class<?>, ConfigurableConverter<Object, Object>>> configurableConverters = new HashMap<>();
+    private final Map<Class<?>, Map<Class<?>, ConfigurableConverter<Object, Object>>> configurableConverters = new HashMap<>();
 
     public AbstractResolvableConverter() {
 

@@ -21,14 +21,8 @@ public class Target<F> {
 	// @AutoBindFieldImpl(condition = "src2 > 600", errorMsg = "error", defaultValue = "100")
     private BigInteger src2;
 
-//	@AutoBindFieldImpl(recvFieldName = "src3")
-//	private List<Integer> src3;
-
     @AutoBindField(fieldName = "src4")
     private Map<String, Object> src4;
-
-//	@AutoBindFieldImpl(recvFieldName = "src4")
-//	private Map src4;
 
     private int[][] src13;
 
@@ -37,8 +31,6 @@ public class Target<F> {
     //
     @AutoBindField(fieldName = "src7")
     private F src7;
-
-//	private ThreadLocal<TargetSub1> src8;
 
     @AutoBindField(fieldName = "src9")
     private Map<String, TargetSub1>[][] src9;
@@ -51,8 +43,6 @@ public class Target<F> {
 
     @AutoBindField(fieldName = "src12")
     private TargetSub1 src12;
-
-//    private Stream<Integer> src15;
 
     @AutoBindField
     private String src16;
@@ -70,21 +60,11 @@ public class Target<F> {
 
     public static class TargetSub1 {
 
-//        private String sub1;
-
         @AutoBindField(condition = "sub2 > 600", errorMsg = "error sub2", defaultValue = "200")
 //        @Min(value = 600, message = "min value must larger than 600")
         private long sub2;
 
         private LocalDate sub3;
-
-//		public String getSub1() {
-//			return sub1;
-//		}
-//
-//		public void setSub1(String sub1) {
-//			this.sub1 = sub1;
-//		}
 
         public long getSub2() {
             return sub2;

@@ -21,12 +21,12 @@ import org.apache.commons.collections4.MapUtils;
  */
 public class ConverterProvider {
 
-    private static ConverterProvider converterProvider = new ConverterProvider();
+    private static final ConverterProvider converterProvider = new ConverterProvider();
 
     /**
      * outerkey -> source class innerkey -> target class innvervalue-> converter
      */
-    private static Map<Class<?>, Map<Class<?>, Converter<?, ?>>> converterMap = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Map<Class<?>, Converter<?, ?>>> converterMap = new ConcurrentHashMap<>();
 
     private ConverterProvider() {
     }

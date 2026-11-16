@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.*;
 import cn.autobind.core.bean.BeanField;
@@ -37,6 +38,12 @@ public class CastUtils {
     
     private static final String[] PATTERNS = new String[] {"yyyy-MM-dd HH:mm:ss", "yyyyMMddHHmmss"};
 
+    private static final ConcurrentHashMap<String, DateTimeFormatter> FMT = new ConcurrentHashMap<>();
+
+    private static DateTimeFormatter formatter(String pattern) {
+        return FMT.computeIfAbsent(pattern, DateTimeFormatter::ofPattern);
+    }
+
     public static Object formatDate(Object value, BeanField beanField) {
         if (beanField == null || value == null) {
             return value;
@@ -48,19 +55,6 @@ public class CastUtils {
             return value;
         }
         return new SimpleDateFormat(beanField.getDateFormate()).format((Date) value);
-    }
-
-    public static Object formatDate(Object value, AutoBindField autoBind) {
-        if (autoBind == null || value == null) {
-            return value;
-        }
-        if (Strings.isNullOrEmpty(autoBind.dateFormat())) {
-            return value;
-        }
-        if (!(value instanceof Date)) {
-            return value;
-        }
-        return new SimpleDateFormat(autoBind.dateFormat()).format((Date) value);
     }
 
     public static Object formatDate(Object value, String format) {
@@ -127,7 +121,7 @@ public class CastUtils {
         } else {
             for (String pattern : PATTERNS) {
                 SimpleDateFormat formattter = new SimpleDateFormat(pattern);
-                Date date = null;
+                Date date;
                 try {
                     date = formattter.parse(str);
                     if (date != null) {
@@ -161,7 +155,7 @@ public class CastUtils {
         } else {
             for (String pattern : PATTERNS) {
                 try {
-                    return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
+                    return LocalDate.parse(dateStr, formatter(pattern));
                 } catch (Exception ignored) {
                 }
             }
@@ -177,7 +171,7 @@ public class CastUtils {
             return parseLocalDate(dateStr);
         }
         try {
-            return LocalDate.parse(dateStr, DateTimeFormatter.ofPattern(format));
+            return LocalDate.parse(dateStr, formatter(format));
         } catch (Exception ignored) {
             return null;
         }
@@ -188,7 +182,7 @@ public class CastUtils {
             return null;
         } else {
             for (String pattern : PATTERNS) {
-                DateTimeFormatter formater = DateTimeFormatter.ofPattern(pattern);
+                DateTimeFormatter formater = formatter(pattern);
                 try {
                     return LocalTime.parse(dateStr, formater);
                 } catch (Exception ignored) {
@@ -206,7 +200,7 @@ public class CastUtils {
             return parseLocalTime(dateStr);
         }
         try {
-            DateTimeFormatter formater = DateTimeFormatter.ofPattern(format);
+            DateTimeFormatter formater = formatter(format);
             return LocalTime.parse(dateStr, formater);
         } catch (Exception ignored) {
             return null;
@@ -219,7 +213,7 @@ public class CastUtils {
         } else {
             for (String pattern : PATTERNS) {
                 try {
-                    return LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
+                    return LocalDateTime.parse(dateStr, formatter(pattern));
                 } catch (Exception ignored) {
                 }
             }
@@ -235,7 +229,7 @@ public class CastUtils {
             return parseLocalDateTime(dateStr);
         }
         try {
-            return LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(format));
+            return LocalDateTime.parse(dateStr, formatter(format));
         } catch (Exception ignored) {
             return null;
         }
@@ -288,6 +282,7 @@ public class CastUtils {
             return bytes;
         }
     }
+
     public static char toPrimCharacterValue(Character value) {
         if (value == null) {
             return 0;
@@ -295,7 +290,6 @@ public class CastUtils {
             return value;
         }
     }
-
 
     public static float toPrimFloatValue(Float value) {
         if (value == null) {
@@ -560,28 +554,7 @@ public class CastUtils {
             return value;
         }
     }
-    public static Object setNumberScale(Number value, int scale, RoundingMode roundingMode) {
-        if (value == null || scale < 0) {
-            return value;
-        }
-        RoundingMode mode = Optional.ofNullable(roundingMode).orElse(RoundingMode.HALF_UP);
-        if (value instanceof BigDecimal) {
-            BigDecimal bigDecimalValue = (BigDecimal) value;
-            return bigDecimalValue.setScale(scale, mode);
-        } else if (value instanceof Double) {
-            BigDecimal bigDecimalValue = BigDecimal.valueOf((Double) value);
-            return bigDecimalValue.setScale(scale, mode).doubleValue();
-        } else if (value instanceof Float) {
-            BigDecimal bigDecimalValue = BigDecimal.valueOf((Float) value);
-            return bigDecimalValue.setScale(scale, mode).floatValue();
-        } else {
-            return value;
-        }
-    }
 
-    public static boolean isCreatable(String str) {
-        return org.apache.commons.lang3.math.NumberUtils.isCreatable(str);
-    }
 
     public static String decimalFormat(Number number, String format) {
         if (number == null || Strings.isNullOrEmpty(format)) {
@@ -649,19 +622,6 @@ public class CastUtils {
         }
     }
 
-    public static Object getFieldValue(Field field, Object instance) {
-        if (field == null) {
-            return null;
-        } else {
-            field.setAccessible(true);
-            try {
-                return field.get(instance);
-            } catch (Exception e) {
-                return null;
-            }
-        }
-    }
-
     public static Object convert(Object value, Class<?> targetType) {
         ResolvableConverter resolver = ResolvableConverters.getConverter(targetType);
         try {
@@ -694,10 +654,6 @@ public class CastUtils {
             AutoBindResolveConfig autoBindResolveConfig = (AutoBindResolveConfig) config;
             return autoBindResolveConfig.deepSeek();
         }
-    }
-
-    public static String capitalize(String str) {
-        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
     }
 
     public static String classNameToDescription(Class<?> clazz) {

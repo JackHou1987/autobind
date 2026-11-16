@@ -9,6 +9,7 @@ package cn.autobind.core.mapper.generater;
  * @author houqq
  * @see Generaters
  */
+@Deprecated
 public interface Generater<T> {
 
     T generate();

@@ -169,6 +169,10 @@ public class BeanClass {
         });
     }
 
+    /**
+     * 获取beanclass对应的实际类型
+     * @return
+     */
     public Class<?> getActualClass() {
         return this.objectClass;
     }

@@ -40,8 +40,6 @@ public class Source {
 
     private Date src10;
 
-//	private Map<String, SourceSub> src11;
-
     private Map<String, Object> src12;
 
     private SourceParent src11;
@@ -148,8 +146,8 @@ public class Source {
 
         private String sub1;
 
-        @AutoBindField(scale = 2, roundingMode = RoundingMode.HALF_UP)
-        private double sub2;
+//        @AutoBindField(scale = 2, roundingMode = RoundingMode.HALF_UP)
+//        private double sub2;
 
         private Date sub3;
 
@@ -161,13 +159,13 @@ public class Source {
             this.sub1 = sub1;
         }
 
-        public double getSub2() {
-            return sub2;
-        }
-
-        public void setSub2(double sub2) {
-            this.sub2 = sub2;
-        }
+//        public double getSub2() {
+//            return sub2;
+//        }
+//
+//        public void setSub2(double sub2) {
+//            this.sub2 = sub2;
+//        }
 
         public Date getSub3() {
             return sub3;

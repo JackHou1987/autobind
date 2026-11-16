@@ -37,7 +37,7 @@ public class Test {
         Map<String, Source.SourceSub> map5 = new HashMap<>();
         Source.SourceSub sourceSub5 = new Source.SourceSub();
         sourceSub5.setSub1("sub5");
-        sourceSub5.setSub2(0);
+//        sourceSub5.setSub2(0);
         sourceSub5.setSub3(new Date());
         map5.put("key", sourceSub5);
         List<Map<String, Source.SourceSub>> list = new ArrayList<>();
@@ -52,7 +52,7 @@ public class Test {
         Map<String, Source.SourceSub> map9 = new HashMap<>();
         Source.SourceSub sourceSub9 = new Source.SourceSub();
         sourceSub9.setSub1("sub6");
-        sourceSub9.setSub2(0);
+//        sourceSub9.setSub2(0);
         sourceSub9.setSub3(new Date());
         map9.put("sub9map", sourceSub9);
         src9.add(Lists.newArrayList(map9));
@@ -87,7 +87,7 @@ public class Test {
         source.setSrc3(Lists.newArrayList("311", "322"));
         Source.SourceSub sourceSub = new Source.SourceSub();
         sourceSub.setSub1("sub1");
-        sourceSub.setSub2(700.98);
+//        sourceSub.setSub2(700.98);
         sourceSub.setSub3(new Date());
         source.setSrc4(sourceSub);
         Map<String, Source.SourceSub> map = new HashMap<>();

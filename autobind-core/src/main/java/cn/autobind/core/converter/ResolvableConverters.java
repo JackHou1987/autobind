@@ -204,28 +204,4 @@ public class ResolvableConverters {
         }
     }
 
-    public static ResolvableConverter getConverter(Field field, Class<?> fieldClass) {
-        if (field == null || fieldClass == null) {
-            throw new IllegalArgumentException("field or class can not be null");
-        }
-        if (field.getGenericType() instanceof TypeVariable
-                || field.getGenericType() instanceof WildcardType) {
-            return VariableConverter.instance;
-        } else {
-            ResolvableConverter converter = resolvableConverters.get(fieldClass);
-            if (converter != null) {
-                return converter;
-            }
-            if (TypeUtils.isArrayClass(fieldClass)) {
-                return ArrayConverter.instance;
-            } else if (TypeUtils.isEnumClass(fieldClass)) {
-                return EnumConverter.instance;
-            } else if (TypeUtils.isJavaBeanClass(fieldClass)) {
-                return resolvableConverters.computeIfAbsent(fieldClass, (key) -> JavaBeanConverter.instance);
-            } else {
-                return null;
-            }
-        }
-    }
-
 }

@@ -19,6 +19,7 @@ import java.util.function.Function;
  * @see ArrayConverterGenerater
  * @see BeanMapperGenerater
  */
+@Deprecated
 public class Generaters {
 
     public static Generater<ResolvableConverter> arrayConverterGenerater(TypeInfo targetType, Class<?> sourceClass) {

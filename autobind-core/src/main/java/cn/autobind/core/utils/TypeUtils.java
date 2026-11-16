@@ -34,11 +34,7 @@ public class TypeUtils {
 
     private static final Map<Class<?>, Boolean> BEAN_CLASS_CACHE = new HashMap<>();
 
-    private static final Map<Class<?>, Boolean> MAP_CLASS_CACHE = new ConcurrentHashMap<>();
-
-    private static final Map<Class<?>, Boolean> COLLECTION_CLASS_CACHE = new ConcurrentHashMap<>();
-
-    private static final Map<Class<?>, Boolean> ARRAY_CLASS_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Boolean> MAP_CLASS_CACHE = new HashMap<>();
 
     private static final Map<Class<?>, String> CANONICAL_NAME_MAP = new ConcurrentHashMap<>();
 
@@ -148,7 +144,6 @@ public class TypeUtils {
                     return superType;
                 } else {
                     genericSuperType = rawClass.getGenericSuperclass();
-                    continue;
                 }
             } else if (superType instanceof Class) {
                 Class<?> superClass = (Class<?>) superType;
@@ -488,7 +483,7 @@ public class TypeUtils {
      * @param: 基本类型Class
      * @return: 包装类型Class
      */
-    public static Class<?> getPrimitiveWrapperClass(Class<?> cls) {
+    public static Class<?> wrapperOf(Class<?> cls) {
         if (cls == null || !cls.isPrimitive()) {
             return null;
         }
@@ -511,21 +506,6 @@ public class TypeUtils {
         }
     }
 
-    /**
-     * @Title: getArrayOrCollectionSize
-     * @Description: 获得数组或集合元素大小，如果object不是一个数组或集合，则返回0
-     * @param: object source
-     * @return: size
-     */
-    public static int getArrayOrCollectionSize(Object object) {
-        if (ClassUtils.isCollectionClass(object.getClass())) {
-            return ((Collection<?>) object).size();
-        } else if (object.getClass().isArray()) {
-            return Array.getLength(object);
-        } else {
-            return 0;
-        }
-    }
 
     /**
      * @Title: getCanonicalName
@@ -611,7 +591,7 @@ public class TypeUtils {
             return null;
         }
         if (dimension == 0) {
-            return getCanonicalName(getPrimitiveWrapperClass(componentClass));
+            return getCanonicalName(wrapperOf(componentClass));
         } else {
             return getCanonicalName(componentClass) + getArrayBracketDesc(dimension, index);
         }

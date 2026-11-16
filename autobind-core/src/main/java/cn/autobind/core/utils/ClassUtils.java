@@ -28,78 +28,8 @@ import org.springframework.util.ReflectionUtils;
  */
 public class ClassUtils {
 
-
-    /**
-     * @Title: isJavaBeanClass
-     * @Description: 判断目标Class是否属于一个java bean,只有当目标类中包含非静态字段，
-     * 且有对应的getter和setter方法时，目标class是java bean class
-     * @param: 目标class
-     * @return: boolean
-     */
-    public static boolean isJavaBeanClass(Class<?> cls) {
-        if (cls == null) {
-            return false;
-        } else {
-            if (cls.isPrimitive()
-                    || cls.isArray()
-                    || cls.isInterface()
-                    || cls.isAnnotation()
-                    || cls.isEnum()
-                    || cls.isAnonymousClass()
-                    || cls.isSynthetic()) {
-                return false;
-            }
-            AtomicBoolean found = new AtomicBoolean(false);
-            ReflectionUtils.doWithFields(cls, (field) -> {
-                if (!Modifier.isStatic(field.getModifiers())) {
-                    Method getterMethod = ClassUtils.findGetterMethod(field);
-                    Method setterMethod = ClassUtils.findSetterMethod(field);
-                    if (getterMethod != null && setterMethod != null) {
-                        found.set(true);
-                        return;
-                    }
-                }
-            });
-            return found.get();
-        }
-    }
-
-    /**
-     * @Title: isMapClass
-     * @Description: 判断是否是map类型
-     * @param: @param cls
-     * @param: @return
-     * @return: boolean
-     */
-    public static boolean isMapClass(Class<?> cls) {
-        return cls != null && Map.class.isAssignableFrom(cls);
-    }
-
-    /**
-     * @Title: isCollectionClass
-     * @Description: 判断是否是集合类型
-     * @param: @param cls
-     * @param: @return
-     * @return: boolean
-     */
-    public static boolean isCollectionClass(Class<?> cls) {
-        return cls != null && Collection.class.isAssignableFrom(cls);
-    }
-
     public static boolean isArrayClass(Class<?> cls) {
         return cls != null && cls.isArray();
-    }
-
-    public static boolean isAtomicReferenceClass(Class<?> cls) {
-        return cls != null && AtomicReference.class.isAssignableFrom(cls);
-    }
-
-    public static Collection<Object> createCollection(Class<?> collectionType) {
-        return CollectionFactory.createCollection(collectionType, 16);
-    }
-
-    public static Map<Object, Object> createMap(Class<?> mapType) {
-        return CollectionFactory.createMap(mapType, 16);
     }
 
     /**
@@ -162,16 +92,6 @@ public class ClassUtils {
         }
     }
 
-    public static Class<?> getFieldActualClass(Field field, Object value) {
-        if (value != null) {
-            return value.getClass();
-        }
-        if (field != null) {
-            return field.getType();
-        }
-        return null;
-    }
-
     /**
      * @Title: getArrayComponentNonArrayType
      * @Description: 获取多维数组后最终组件类型
@@ -190,126 +110,22 @@ public class ClassUtils {
         }
     }
 
-    public static String getClassPackageName(Class<?> cls) {
-        if (cls == null) {
-            return null;
-        } else if (isArrayClass(cls)) {
-            Class<?> componentType = getArrayComponentNonArrayType(cls);
-            if (componentType == null) {
-                return null;
-            } else {
-                return componentType.getPackage().getName();
-            }
-        } else {
-            return cls.getPackage().getName();
-        }
-    }
-
-    /**
-     * @Title: getPrimitiveClassWrapName
-     * @Description: 获取基本类型包装类型名称
-     * @param: 基本类型
-     * @return: 包装类型名称
-     */
-    public static String getPrimitiveClassWrapName(Class<?> cls) {
-        if (cls == null || !cls.isPrimitive()) {
-            return null;
-        }
-        if (cls == byte.class) {
-            return "Byte";
-        } else if (cls == char.class) {
-            return "Character";
-        } else if (cls == short.class) {
-            return "Short";
-        } else if (cls == int.class) {
-            return "Integer";
-        } else if (cls == long.class) {
-            return "Long";
-        } else if (cls == boolean.class) {
-            return "Boolean";
-        } else if (cls == float.class) {
-            return "Float";
-        } else {
-            return "Double";
-        }
-    }
     /**
      * @Title: getPrimitiveWrapperClass
      * @Description: 获取基本类型class包装类型class,如int.class -> Integer.class
      * @param: 基本类型Class
      * @return: 包装类型Class
      */
-    public static Class<?> getPrimitiveWrapperClass(Class<?> cls) {
-        if (cls == null || !cls.isPrimitive()) {
-            return null;
-        }
-        if (cls == byte.class) {
-            return Byte.class;
-        } else if (cls == char.class) {
-            return Character.class;
-        } else if (cls == short.class) {
-            return Short.class;
-        } else if (cls == int.class) {
-            return Integer.class;
-        } else if (cls == long.class) {
-            return Long.class;
-        } else if (cls == boolean.class) {
-            return Boolean.class;
-        } else if (cls == float.class) {
-            return Float.class;
-        } else {
-            return Double.class;
-        }
+    public static Class<?> wrapperOf(Class<?> cls) {
+        return TypeUtils.wrapperOf(cls);
     }
 
-    /**
-     * @Title: getArrayOrCollectionSize
-     * @Description: 获得数组或集合元素大小，如果object不是一个数组或集合，则返回0
-     * @param: object source
-     * @return: size
-     * @throws
-     */
-    public static int getArrayOrCollectionSize(Object object) {
-        if (ClassUtils.isCollectionClass(object.getClass())) {
-            return ((Collection<?>) object).size();
-        } else if (object.getClass().isArray()) {
-            return Array.getLength(object);
-        } else {
-            return 0;
-        }
-    }
 
     public static String getCanonicalName(Class<?> cls) {
         if (cls == null) {
             return null;
         } else {
             return org.apache.commons.lang3.ClassUtils.getCanonicalName(cls);
-        }
-    }
-
-    /**
-     * @Title: getCanonicalNameWithSuffix
-     * @Description: 获取.class带后缀全限定名称
-     * @param: class
-     * @return: 带后缀全限定名称
-     * @throws
-     */
-    public static String getCanonicalNameWithSuffix(Class<?> cls) {
-        if (cls == null) {
-            return null;
-        } else {
-            return org.apache.commons.lang3.ClassUtils.getCanonicalName(cls) + ".class";
-        }
-    }
-
-    public static String getArrayCanonicalName(String prefix, int dimension, String index) {
-        if (Strings.isNullOrEmpty(prefix) || dimension < 0) {
-            return null;
-        }
-        if (dimension == 0) {
-            return prefix;
-        } else {
-            return prefix + getArrayBracketDesc(dimension, index);
         }
     }
 
@@ -347,7 +163,7 @@ public class ClassUtils {
             return null;
         }
         if (dimension == 0) {
-            return getCanonicalName(getPrimitiveWrapperClass(componentClass));
+            return getCanonicalName(wrapperOf(componentClass));
         } else {
             return getCanonicalName(componentClass) + getArrayBracketDesc(dimension, index);
         }
@@ -376,6 +192,32 @@ public class ClassUtils {
                 str.append("[" + index + "]");
             }
             return getArrayBracketDesc(str.toString(), --dimension);
+        }
+    }
+
+    public static String valueOfMethodName(Class<?> fieldType) {
+        if (fieldType == null || !fieldType.isPrimitive()) {
+            return null;
+        } else {
+            if (fieldType == boolean.class) {
+                return "booleanValue";
+            } else if (fieldType == byte.class) {
+                return "byteValue";
+            } else if (fieldType == char.class) {
+                return "charValue";
+            } else if (fieldType == short.class) {
+                return "shortValue";
+            } else if (fieldType == int.class) {
+                return "intValue";
+            } else if (fieldType == long.class) {
+                return "longValue";
+            } else if (fieldType == float.class) {
+                return "floatValue";
+            } else if (fieldType == double.class) {
+                return "doubleValue";
+            } else {
+                return null;
+            }
         }
     }
 
