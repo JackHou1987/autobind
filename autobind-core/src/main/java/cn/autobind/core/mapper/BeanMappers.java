@@ -3,10 +3,16 @@
  */
 package cn.autobind.core.mapper;
 
+import cn.autobind.core.AutoBindField;
 import cn.autobind.core.TypeInfo;
+import cn.autobind.core.bean.BeanClass;
+import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.mapper.interceptor.BeanToMapInterceptor;
+import cn.autobind.core.mapper.interceptor.DirectConversionInterceptor;
 import cn.autobind.core.mapper.interceptor.MapToBeanInterceptor;
 import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.utils.TypeUtils;
+import com.google.common.base.Strings;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.ClassFileVersion;
 import net.bytebuddy.asm.AsmVisitorWrapper;
@@ -87,6 +93,41 @@ public class BeanMappers {
                 }
             }));
         } else {
+            BeanMapper<?> cached = BEAN_MAPPER.get(cacheKey);
+            if (cached != null) {
+                return CastUtils.castSafe(cached);
+            }
+            Class<?> targetClazz = targetType.resolveOrObject();
+            if (canGenerateDirectMapper(sourceClass, targetClazz, effectiveConfig)) {
+                return CastUtils.castSafe(BEAN_MAPPER.computeIfAbsent(cacheKey, key -> {
+                    try {
+                        Class<?> directMapperClass = new ByteBuddy()
+                                .with(ClassFileVersion.JAVA_V8)
+                                .subclass(AbstractBeanMapper.class)
+                                .visit(COMPUTE_FRAMES)
+                                .name("cn.autobind.core.mapper.DirectMapper$" + UUID.randomUUID().toString().replace("-", ""))
+                                .constructor(ElementMatchers.takesArguments(TypeInfo.class))   // 拦截已继承的 (TypeInfo) 构造器
+                                .intercept(MethodCall.invoke(
+                                                AbstractBeanMapper.class.getDeclaredConstructor(TypeInfo.class))
+                                        .withArgument(0))
+                                .method(ElementMatchers.named("beanToBean"))
+                                .intercept(new DirectConversionInterceptor(sourceClass, targetType))
+                                // 回退路径（validator 非 null）仍需要 bind 支持
+                                .method(ElementMatchers.named("bind"))
+                                .intercept(new MapToBeanInterceptor(targetClazz))
+                                .make()
+                                .load(Thread.currentThread().getContextClassLoader(),
+                                        ClassLoadingStrategy.Default.INJECTION)
+                                .getLoaded();
+                        BeanMapper<?> mapper = CastUtils.castSafe(directMapperClass.getDeclaredConstructor(TypeInfo.class).newInstance(targetType));
+                        mapper.setConfig(effectiveConfig);
+                        return mapper;
+                    } catch (Throwable e) {
+                        e.printStackTrace();
+                        throw new IllegalStateException(e);
+                    }
+                }));
+            }
             return CastUtils.castSafe(BEAN_MAPPER.computeIfAbsent(cacheKey, key -> {
                 try {
                     Class<?> beanMapperClass = new ByteBuddy()
@@ -147,5 +188,47 @@ public class BeanMappers {
                     .append(autoBindConfig.formatter());
         }
         return fp.toString();
+    }
+
+    /**
+     * 与 @AutoBindField dateFormat 的默认值一致，source 侧仅在显式不同时才需要渲染
+     */
+    private static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
+
+    /**
+     * 直接转换代码生成前置条件：
+     * <ol>
+     * <li>源与目标均为 JavaBean（源侧需要 getter 读取字段）</li>
+     * <li>未开启 deepSeek、未开启校验、未配置全局校验器——否则必须走原 Map 中间路径</li>
+     * <li>目标字段名不含 "." 路径——路径查找依赖中间 Map 的嵌套结构</li>
+     * <li>source 字段无格式化注解（dateFormat/scale/decimalFormat）——
+     * 否则需要 bean→map 渲染路径，直接路径无法等价替代</li>
+     * </ol>
+     */
+    private static boolean canGenerateDirectMapper(Class<?> sourceClass, Class<?> targetClass, ResolveConfig config) {
+        if (!TypeUtils.isJavaBeanClass(sourceClass) || !TypeUtils.isJavaBeanClass(targetClass)) {
+            return false;
+        }
+        if (CastUtils.deepSeek(config) || config.validationEnable() || config.validator() != null) {
+            return false;
+        }
+        for (BeanField beanField : BeanClass.forClass(targetClass).getAllFields().values()) {
+            String valueKey = beanField.getFieldName();
+            if (valueKey != null && valueKey.contains(".")) {
+                return false;
+            }
+        }
+        for (BeanField beanField : BeanClass.forClass(sourceClass).getAllFields().values()) {
+            Object annotation = beanField.getFieldAnnotation();
+            if (annotation instanceof AutoBindField) {
+                AutoBindField autoBindField = (AutoBindField) annotation;
+                if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
+                        || autoBindField.scale() > 0
+                        || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

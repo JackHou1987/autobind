@@ -44,21 +44,21 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * 在 mapper 生命周期内只解析一次，跨转换调用复用，避免每次转换重复做
      * 泛型解析、配置合并与转换器查找
      */
-    private static final class FieldPlan {
+    public static final class FieldPlan {
 
-        private final String mapKey;
+        public final String mapKey;
 
-        private final BeanField beanField;
+        public final BeanField beanField;
 
-        private final String valueKey;
+        public final String valueKey;
 
-        private final TypeInfo fieldType;
+        public final TypeInfo fieldType;
 
-        private final ResolveConfig fieldConfig;
+        public final ResolveConfig fieldConfig;
 
-        private final boolean deepSeek;
+        public final boolean deepSeek;
 
-        private final ResolvableConverter converter;
+        public final ResolvableConverter converter;
 
         private FieldPlan(String mapKey, BeanField beanField, String valueKey, TypeInfo fieldType,
                           ResolveConfig fieldConfig, boolean deepSeek, ResolvableConverter converter) {
@@ -170,9 +170,10 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     /**
-     * 获取字段级转换计划，setConfig 更换配置后自动重建
+     * 获取字段级转换计划，setConfig 更换配置后自动重建。
+     * protected 供直接转换的生成子类复用
      */
-    private FieldPlan[] getFieldPlans() {
+    protected FieldPlan[] getFieldPlans() {
         ResolveConfig currentConfig = this.config;
         FieldPlan[] plans = this.fieldPlans;
         if (plans == null || currentConfig != this.planConfig) {
@@ -315,6 +316,18 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     /**
+     * @Title: buildFieldErrorMsg
+     * @Description: 构建字段错误消息，格式与原校验收集一致，
+     * 供原校验路径与直接转换生成代码共用
+     */
+    public static String buildFieldErrorMsg(String resultMsg, String fieldName) {
+        if (Strings.isNullOrEmpty(resultMsg)) {
+            return fieldName + ".bind error";
+        }
+        return fieldName + "." + resultMsg;
+    }
+
+    /**
      * @Title: reportFieldConvertError
      * @Description: 记录字段转换错误
      * @param: 本次调用的校验器、错误信息、对应字段
@@ -323,13 +336,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         if (Strings.isNullOrEmpty(fieldName)) {
             return;
         }
-        beanValidator.addGlobalValidator((t, errors) -> {
-            if (Strings.isNullOrEmpty(resultMsg)) {
-                errors.collectError(fieldName, fieldName + ".bind error");
-            } else {
-                errors.collectError(fieldName, fieldName + "." + resultMsg);
-            }
-        });
+        beanValidator.addGlobalValidator((t, errors) -> errors.collectError(fieldName, buildFieldErrorMsg(resultMsg, fieldName)));
     }
 
     @Override

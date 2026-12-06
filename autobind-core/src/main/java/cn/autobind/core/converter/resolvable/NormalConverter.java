@@ -163,6 +163,9 @@ public class NormalConverter extends AbstractResolvableConverter {
             } else if (targetClass == Boolean.class) {
                 if (source == null) {
                     return DefaultResult.successResult();
+                } else if (source instanceof Boolean) {
+                    // Boolean 同类型直传（装箱的布尔源值）
+                    return DefaultResult.successResult(CastUtils.castSafe(source));
                 } else if (source instanceof String) {
                     return DefaultResult.successResult(CastUtils.castSafe(CastUtils.toBoolean((String) source)));
                 } else if (source instanceof Number) {
@@ -171,7 +174,10 @@ public class NormalConverter extends AbstractResolvableConverter {
                     return DefaultResult.errorResult("can not convert source to boolean, unsupport source type");
                 }
             } else if (targetClass == boolean.class) {
-                if (source instanceof String) {
+                if (source instanceof Boolean) {
+                    // Boolean 同类型直传，目标基本类型字段在写入时拆箱
+                    return DefaultResult.successResult(CastUtils.castSafe(source));
+                } else if (source instanceof String) {
                     return DefaultResult.successResult(CastUtils.castSafe(Optional.ofNullable(CastUtils.toBoolean((String) source)).orElse(Boolean.FALSE)));
                 } else if (source instanceof Number) {
                     return DefaultResult.successResult(CastUtils.castSafe(Optional.ofNullable(CastUtils.toBoolean((Number) source)).orElse(Boolean.FALSE)));
