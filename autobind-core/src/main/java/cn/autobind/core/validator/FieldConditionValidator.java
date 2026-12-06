@@ -5,6 +5,8 @@ import com.google.common.base.Strings;
 import org.springframework.expression.*;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * validator
  *
@@ -13,6 +15,8 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
  * @date 11/1/2026 下午2:44
  */
 public class FieldConditionValidator implements Validator {
+
+    private static final ConcurrentHashMap<String, Expression> EXPRESSION_CACHE = new ConcurrentHashMap<>();
 
     private final ExpressionParser parser;
 
@@ -35,7 +39,8 @@ public class FieldConditionValidator implements Validator {
             return;
         }
         Condition condition = beanField.getCondition();
-        Expression exps = parser.parseExpression(condition.getCondition());
+        // SpEL 解析开销大，按条件文本缓存已解析表达式复用
+        Expression exps = EXPRESSION_CACHE.computeIfAbsent(condition.getCondition(), parser::parseExpression);
         try {
             if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
                 if (!Strings.isNullOrEmpty(condition.getErrorMsg())) {

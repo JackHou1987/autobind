@@ -41,6 +41,45 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     private static final Map<Class<?>, Object> CACHE_OBJECTS = new ConcurrentHashMap<>();
 
+    /**
+     * 字段级转换计划：字段类型、合并后的配置、转换器等均为静态信息，
+     * 在 mapper 生命周期内只解析一次，跨转换调用复用，避免每次转换重复做
+     * 泛型解析、配置合并与转换器查找
+     */
+    private static final class FieldPlan {
+
+        private final String mapKey;
+
+        private final BeanField beanField;
+
+        private final String valueKey;
+
+        private final TypeInfo fieldType;
+
+        private final ResolveConfig fieldConfig;
+
+        private final boolean deepSeek;
+
+        private final ResolvableConverter converter;
+
+        private FieldPlan(String mapKey, BeanField beanField, String valueKey, TypeInfo fieldType,
+                          ResolveConfig fieldConfig, boolean deepSeek, ResolvableConverter converter) {
+            this.mapKey = mapKey;
+            this.beanField = beanField;
+            this.valueKey = valueKey;
+            this.fieldType = fieldType;
+            this.fieldConfig = fieldConfig;
+            this.deepSeek = deepSeek;
+            this.converter = converter;
+        }
+    }
+
+    private static final FieldPlan[] NO_FIELD_PLANS = new FieldPlan[0];
+
+    private volatile FieldPlan[] fieldPlans;
+
+    private volatile ResolveConfig planConfig;
+
     public AbstractBeanMapper(TypeInfo beanType) {
         init(beanType);
     }
@@ -96,32 +135,70 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     protected void toBean4Map(Map<String, Object> beanMap, Validator validator) {
-        Map<String, BeanField> fieldNameMap = beanClass.getAllFields();
-        if (MapUtils.isEmpty(fieldNameMap)) {
+        FieldPlan[] fieldPlans = getFieldPlans();
+        // 重置本转换周期的校验器，防止跨周期累积
+        beanValidator.reset();
+        if (fieldPlans.length == 0) {
             return;
         }
         LinkedHashMap<String, Object> valueMap = new LinkedHashMap<>();
-        for (Map.Entry<String, BeanField> entry : fieldNameMap.entrySet()) {
-            BeanField beanField = entry.getValue();
+        for (FieldPlan fieldPlan : fieldPlans) {
+            BeanField beanField = fieldPlan.beanField;
             beanValidator.addConditionValidator(beanField);
-            TypeInfo fieldType = Types.getFieldType(beanField, beanType);
-            ResolveConfig resolveConfig = ResolveConfigs.create(config, beanField);
-            // 去beanMap中找到字段名称为key的值
-            Object fieldValue = getValue(beanField.getFieldName(), beanMap, CastUtils.deepSeek(resolveConfig));
-            ResolvableConverter resolvableConverter = ResolvableConverters.getConverter(fieldType);
-            if (resolvableConverter == null) {
+            if (fieldPlan.converter == null) {
                 continue;
             }
+            // 去beanMap中找到字段名称为key的值
+            Object fieldValue = getValue(fieldPlan.valueKey, beanMap, fieldPlan.deepSeek);
             // 依据字段类型找到对应的converter并将值进行转换
-            Result<Object> result = resolvableConverter.convert(fieldValue, fieldType, resolveConfig);
+            Result<Object> result = fieldPlan.converter.convert(fieldValue, fieldPlan.fieldType, fieldPlan.fieldConfig);
             if (!result.success()) {
                 this.reportFieldConvertError(result.resultMsg(), beanField.getFieldName());
             }
-            valueMap.put(entry.getKey(), result.instance());
+            valueMap.put(fieldPlan.mapKey, result.instance());
         }
         // 新增全局校验器
         beanValidator.addGlobalValidator(validator);
         bind(getTarget(), valueMap);
+    }
+
+    /**
+     * 获取字段级转换计划，setConfig 更换配置后自动重建
+     */
+    private FieldPlan[] getFieldPlans() {
+        ResolveConfig currentConfig = this.config;
+        FieldPlan[] plans = this.fieldPlans;
+        if (plans == null || currentConfig != this.planConfig) {
+            synchronized (this) {
+                plans = this.fieldPlans;
+                if (plans == null || currentConfig != this.planConfig) {
+                    plans = buildFieldPlans(currentConfig);
+                    this.planConfig = currentConfig;
+                    this.fieldPlans = plans;
+                }
+            }
+        }
+        return plans;
+    }
+
+    /**
+     * 每个字段一次性解析字段类型、合并配置、转换器、deepSeek 等静态信息
+     */
+    private FieldPlan[] buildFieldPlans(ResolveConfig config) {
+        Map<String, BeanField> fieldNameMap = beanClass.getAllFields();
+        if (MapUtils.isEmpty(fieldNameMap)) {
+            return NO_FIELD_PLANS;
+        }
+        List<FieldPlan> fieldPlans = new ArrayList<>(fieldNameMap.size());
+        for (Map.Entry<String, BeanField> entry : fieldNameMap.entrySet()) {
+            BeanField beanField = entry.getValue();
+            TypeInfo fieldType = Types.getFieldType(beanField, beanType);
+            ResolveConfig fieldConfig = ResolveConfigs.create(config, beanField);
+            ResolvableConverter converter = ResolvableConverters.getConverter(fieldType);
+            fieldPlans.add(new FieldPlan(entry.getKey(), beanField, beanField.getFieldName(),
+                    fieldType, fieldConfig, CastUtils.deepSeek(fieldConfig), converter));
+        }
+        return fieldPlans.toArray(new FieldPlan[0]);
     }
 
 

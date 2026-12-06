@@ -22,9 +22,9 @@ import net.bytebuddy.jar.asm.ClassWriter;
 import net.bytebuddy.matcher.ElementMatchers;
 import net.bytebuddy.pool.TypePool;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.ResolveConfig;
 
@@ -36,7 +36,7 @@ import cn.autobind.core.ResolveConfig;
  */
 public class BeanMappers {
 
-    private static final Map<String, BeanMapper<?>> BEAN_MAPPER = new HashMap<>();
+    private static final Map<String, BeanMapper<?>> BEAN_MAPPER = new ConcurrentHashMap<>();
 
     private static final AsmVisitorWrapper COMPUTE_FRAMES = new AsmVisitorWrapper.AbstractBase() {
         @Override

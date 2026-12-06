@@ -22,6 +22,8 @@ public class AutoBindFieldImpl extends AbstractBeanField {
 
     private final String displayName;
 
+    private final Condition condition;
+
     public AutoBindFieldImpl(Field field, BeanClass beanClass, boolean beanType) {
         super(field, beanClass, beanType);
         this.autoBindField = field.getAnnotation(AutoBindField.class);
@@ -36,6 +38,12 @@ public class AutoBindFieldImpl extends AbstractBeanField {
             }
         } else {
             displayName = field.getName();
+        }
+        // Condition 构造后不可变，缓存避免每次 getCondition 重新创建
+        if (autoBindField == null) {
+            this.condition = Conditions.emptyCondition();
+        } else {
+            this.condition = Conditions.newCondition(autoBindField.condition(), autoBindField.errorMsg());
         }
     }
 
@@ -66,11 +74,7 @@ public class AutoBindFieldImpl extends AbstractBeanField {
 
     @Override
     public Condition getCondition() {
-        if (autoBindField == null) {
-            return Conditions.emptyCondition();
-        } else {
-            return Conditions.newCondition(autoBindField.condition(), autoBindField.errorMsg());
-        }
+        return condition;
     }
 
     @Override

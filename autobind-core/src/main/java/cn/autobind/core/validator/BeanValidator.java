@@ -12,7 +12,6 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * @author houqq
@@ -53,6 +52,15 @@ public class BeanValidator<T> {
         }
     }
 
+    /**
+     * 重置本转换周期的校验器列表。
+     * mapper 实例会被缓存复用，校验器列表必须按周期清空，
+     * 否则随调用次数不断累积，导致校验开销无限增长并重复上报历史错误
+     */
+    public void reset() {
+        internalValidators.clear();
+    }
+
     private void addValidator(Validator validator) {
         if (validator != null) {
             internalValidators.add(validator);
@@ -65,8 +73,11 @@ public class BeanValidator<T> {
         }
         List<String> errorMsg = new ArrayList<>();
         final Validator.ValidationErrors validationErrors = (fieldName, msg) -> errorMsg.add(msg);
-        internalValidators.stream().filter(Objects::nonNull)
-                .forEach(validator -> validator.validate(beanMapper.getTarget(), validationErrors));
+        for (Validator validator : internalValidators) {
+            if (validator != null) {
+                validator.validate(beanMapper.getTarget(), validationErrors);
+            }
+        }
         return errorMsg;
     }
 

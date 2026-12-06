@@ -40,8 +40,24 @@ public class CastUtils {
 
     private static final ConcurrentHashMap<String, DateTimeFormatter> FMT = new ConcurrentHashMap<>();
 
-    private static DateTimeFormatter formatter(String pattern) {
+    private static final ConcurrentHashMap<String, ThreadLocal<SimpleDateFormat>> SDF_CACHE = new ConcurrentHashMap<>();
+
+    private static final ConcurrentHashMap<String, ThreadLocal<DecimalFormat>> DECIMAL_FORMAT_CACHE = new ConcurrentHashMap<>();
+
+    public static DateTimeFormatter formatter(String pattern) {
         return FMT.computeIfAbsent(pattern, DateTimeFormatter::ofPattern);
+    }
+
+    /**
+     * SimpleDateFormat/DecimalFormat 线程不安全且创建开销大，
+     * 按 pattern 缓存 ThreadLocal 实例复用，语义与每次新建保持一致
+     */
+    private static SimpleDateFormat simpleDateFormat(String pattern) {
+        return SDF_CACHE.computeIfAbsent(pattern, p -> ThreadLocal.withInitial(() -> new SimpleDateFormat(p))).get();
+    }
+
+    private static DecimalFormat decimalFormatter(String pattern) {
+        return DECIMAL_FORMAT_CACHE.computeIfAbsent(pattern, p -> ThreadLocal.withInitial(() -> new DecimalFormat(p))).get();
     }
 
     public static Object formatDate(Object value, BeanField beanField) {
@@ -54,7 +70,7 @@ public class CastUtils {
         if (!(value instanceof Date)) {
             return value;
         }
-        return new SimpleDateFormat(beanField.getDateFormate()).format((Date) value);
+        return simpleDateFormat(beanField.getDateFormate()).format((Date) value);
     }
 
     public static Object formatDate(Object value, String format) {
@@ -64,7 +80,7 @@ public class CastUtils {
         if (!(value instanceof Date)) {
             return value;
         }
-        return new SimpleDateFormat(format).format((Date) value);
+        return simpleDateFormat(format).format((Date) value);
     }
 
     public static String formatWithNoNewLine(String format, Object... args) {
@@ -111,7 +127,7 @@ public class CastUtils {
         if (date == null) {
             return null;
         } else {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(date);
+            return simpleDateFormat("yyyy-MM-dd HH:mm:ss").format(date);
         }
     }
 
@@ -120,7 +136,7 @@ public class CastUtils {
             return null;
         } else {
             for (String pattern : PATTERNS) {
-                SimpleDateFormat formattter = new SimpleDateFormat(pattern);
+                SimpleDateFormat formattter = simpleDateFormat(pattern);
                 Date date;
                 try {
                     date = formattter.parse(str);
@@ -141,7 +157,7 @@ public class CastUtils {
         if (Strings.isNullOrEmpty(format)) {
             return parseDateTime(str);
         }
-        SimpleDateFormat formattter = new SimpleDateFormat(format);
+        SimpleDateFormat formattter = simpleDateFormat(format);
         try {
             return formattter.parse(str);
         } catch (Exception e) {
@@ -560,7 +576,7 @@ public class CastUtils {
         if (number == null || Strings.isNullOrEmpty(format)) {
             return null;
         } else {
-            return new DecimalFormat(format).format(number);
+            return decimalFormatter(format).format(number);
         }
     }
 

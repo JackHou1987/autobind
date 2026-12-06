@@ -32,9 +32,9 @@ import org.springframework.util.ReflectionUtils;
  */
 public class TypeUtils {
 
-    private static final Map<Class<?>, Boolean> BEAN_CLASS_CACHE = new HashMap<>();
+    private static final Map<Class<?>, Boolean> BEAN_CLASS_CACHE = new ConcurrentHashMap<>();
 
-    private static final Map<Class<?>, Boolean> MAP_CLASS_CACHE = new HashMap<>();
+    private static final Map<Class<?>, Boolean> MAP_CLASS_CACHE = new ConcurrentHashMap<>();
 
     private static final Map<Class<?>, String> CANONICAL_NAME_MAP = new ConcurrentHashMap<>();
 
@@ -220,8 +220,8 @@ public class TypeUtils {
      */
     public static boolean isJavaBeanClass(Class<?> cls) {
         Boolean isJavaBeanClazz = BEAN_CLASS_CACHE.get(cls);
-        if (isJavaBeanClazz != null && isJavaBeanClazz) {
-            return true;
+        if (isJavaBeanClazz != null) {
+            return isJavaBeanClazz;
         }
         Supplier<Boolean> supplier = () -> {
             if (cls.isPrimitive()

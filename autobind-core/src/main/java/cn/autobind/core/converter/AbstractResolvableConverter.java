@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.result.CompatibleResult;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.exception.ConvertException;
 import cn.autobind.core.result.Result;
@@ -44,15 +43,15 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
                 return DefaultResult.errorResult("convert error: target type can not be null");
             }
         }
-        ResolveConfig config = Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig());
+        ResolveConfig config = resolveConfig != null ? resolveConfig : ResolveConfigs.defaultConfig();
         if (source == null) {
+            Result<T> result;
             if (!Strings.isNullOrEmpty(config.defaultValue())) {
-                Result<T> result = doConvert(config.defaultValue(), targetType, config);
-                return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+                result = doConvert(config.defaultValue(), targetType, config);
             } else {
-                Result<T> result = doConvert(source, targetType, config);
-                return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+                result = doConvert(source, targetType, config);
             }
+            return compatible(result, config, targetType);
         } else {
             if (config.customConverter() == null) {
                 Converter<Object, T> converter = CastUtils.castSafe(ConverterProvider.getInstance().getSPIConverter(source.getClass(), targetType.resolve()));
@@ -60,13 +59,27 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
                     return DefaultResult.successResult(converter.convert(source));
                 } else {
                     Result<T> result = doConvert(source, targetType, config);
-                    return new CompatibleResult<>(result, config.failFast(), String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+                    return compatible(result, config, targetType);
                 }
             } else {
                 Converter<Object, T> customConverter = CastUtils.castSafe(config.customConverter());
                 return DefaultResult.successResult(customConverter.convert(source));
             }
         }
+    }
+
+    /**
+     * 转换成功时直接返回原结果，避免每次转换都包装一层 Result 并拼接错误信息；
+     * 失败时保持与原 CompatibleResult 一致的语义：failFast 抛格式化异常，否则原样返回错误结果
+     */
+    private <T> Result<T> compatible(Result<T> result, ResolveConfig config, TypeInfo targetType) {
+        if (result.success()) {
+            return result;
+        }
+        if (config.failFast()) {
+            throw new ConvertException(String.format(Constants.CONVERT_ERROR_MSG, TypeUtils.getCanonicalName(targetType.resolve()), result.resultMsg()));
+        }
+        return result;
     }
 
     protected abstract <T> Result<T> doConvert(Object source, TypeInfo targetType, ResolveConfig config);

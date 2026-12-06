@@ -4,8 +4,6 @@ import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -39,21 +37,21 @@ public class StringConverter extends AbstractResolvableConverter {
     private StringConverter() {
         registerConfigurableConverter(Date.class, String.class, (value, config) -> {
             if (!Strings.isNullOrEmpty(config.dateFormat())) {
-                return new SimpleDateFormat(config.dateFormat()).format(value);
+                return CastUtils.castSafe(CastUtils.formatDate(value, config.dateFormat()));
             } else {
                 return CastUtils.toString(value);
             }
         });
         registerConfigurableConverter(Calendar.class, String.class, (value, config) -> {
             if (!Strings.isNullOrEmpty(config.dateFormat())) {
-                return new SimpleDateFormat(config.dateFormat()).format(value.getTime());
+                return CastUtils.castSafe(CastUtils.formatDate(value.getTime(), config.dateFormat()));
             } else {
                 return String.valueOf(value);
             }
         });
         registerConfigurableConverter(TemporalAccessor.class, String.class, (value, config) -> {
             if (!Strings.isNullOrEmpty(config.dateFormat())) {
-                return DateTimeFormatter.ofPattern(config.dateFormat()).format(value);
+                return CastUtils.formatter(config.dateFormat()).format(value);
             } else {
                 return String.valueOf(value);
             }
