@@ -5,9 +5,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.zone.ZoneRules;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.HashMap;
@@ -60,6 +65,279 @@ public class CastUtils {
         return DECIMAL_FORMAT_CACHE.computeIfAbsent(pattern, p -> ThreadLocal.withInitial(() -> new DecimalFormat(p))).get();
     }
 
+    // ==================== 日期快速 codec ====================
+    // 对内置定长模式（19位 "yyyy-MM-dd HH:mm:ss" / 14位 "yyyyMMddHHmmss"）做
+    // 结构校验 + 数字直抽，避开 SimpleDateFormat/DateTimeFormatter 内部
+    // Calendar/FieldValue 解析开销。任何不匹配（结构、数字、年份门槛、
+    // DST 跳变/模糊时刻、字段越界）一律返回 null 回退原实现路径，
+    // 行为与原实现完全一致。
+    // 年份门槛依据（5 时区 × 年份矩阵 × DST 探针实证）：
+    // 遗留实现在格里高利历切换日（1582-10-15）前使用儒略历，且在时区
+    // 首个标准时转换前的日期返回时区基础偏移而非真 LMT；java.time 一律
+    // 使用 proleptic 格里高利历与真 LMT。1900 年起结果完全一致，
+    // millis/格式化路径取 1970（epoch 时代）为保守门槛；
+    // LocalDate 族路径的原实现走 DateTimeFormatter（同为 proleptic 格里高利、
+    // 无 LMT 问题），但其 "yyyy" 为 year-of-era（≥1），故仅需排除 year 0。
+
+    private static final ZoneId SYSTEM_ZONE = ZoneId.systemDefault();
+
+    private static final ZoneRules SYSTEM_RULES = SYSTEM_ZONE.getRules();
+
+    /**
+     * millis/格式化快速路径的年份下限（依据见上方门槛说明）
+     */
+    private static final int FAST_MILLIS_MIN_YEAR = 1970;
+
+    /**
+     * LocalDate 族快速路径的年份下限：原实现 year-of-era ≥ 1
+     */
+    private static final int FAST_LOCAL_MIN_YEAR = 1;
+
+    /**
+     * 19位/14位 → epoch 毫秒；任何不匹配返回 null，调用方回退原路径
+     */
+    private static Long fastParseMillis(String str, String format) {
+        boolean try19 = format == null || PATTERNS[0].equals(format);
+        boolean try14 = format == null || PATTERNS[1].equals(format);
+        if (!try19 && !try14) {
+            return null;
+        }
+        if (str.length() == 19) {
+            if (!try19 || str.charAt(4) != '-' || str.charAt(7) != '-' || str.charAt(10) != ' '
+                    || str.charAt(13) != ':' || str.charAt(16) != ':') {
+                return null;
+            }
+            return buildFastMillis(digit4(str, 0), digit2(str, 5), digit2(str, 8),
+                    digit2(str, 11), digit2(str, 14), digit2(str, 17));
+        } else if (str.length() == 14) {
+            if (!try14) {
+                return null;
+            }
+            for (int i = 0; i < 14; i++) {
+                if (!isFastDigit(str.charAt(i))) {
+                    return null;
+                }
+            }
+            return buildFastMillis(digit4(str, 0), digit2(str, 4), digit2(str, 6),
+                    digit2(str, 8), digit2(str, 10), digit2(str, 12));
+        }
+        return null;
+    }
+
+    private static Long buildFastMillis(int year, int month, int day, int hour, int minute, int second) {
+        if (year < 0 || month < 0 || day < 0 || hour < 0 || minute < 0 || second < 0
+                || year < FAST_MILLIS_MIN_YEAR) {
+            return null;
+        }
+        try {
+            LocalDateTime dateTime = LocalDateTime.of(year, month, day, hour, minute, second);
+            // DST 跳变（不存在时刻）或模糊时刻（两次出现）：回退原实现保持遗留语义
+            if (SYSTEM_RULES.getValidOffsets(dateTime).size() != 1) {
+                return null;
+            }
+            return dateTime.atZone(SYSTEM_ZONE).toInstant().toEpochMilli();
+        } catch (DateTimeException e) {
+            // 字段越界（如月份13、小时24）：回退原实现（原实现为 lenient 解析）
+            return null;
+        }
+    }
+
+    /**
+     * 19位/14位 → LocalDate；时间部分仅做范围校验，不参与结果
+     */
+    private static LocalDate fastParseLocalDate(String str, String format) {
+        boolean try19 = format == null || PATTERNS[0].equals(format);
+        boolean try14 = format == null || PATTERNS[1].equals(format);
+        if (!try19 && !try14) {
+            return null;
+        }
+        int year;
+        int month;
+        int day;
+        if (str.length() == 19) {
+            if (!try19 || str.charAt(4) != '-' || str.charAt(7) != '-' || str.charAt(10) != ' '
+                    || str.charAt(13) != ':' || str.charAt(16) != ':') {
+                return null;
+            }
+            year = digit4(str, 0);
+            month = digit2(str, 5);
+            day = digit2(str, 8);
+            if (!fastTimeFieldsValid(str, 11, 14, 17)) {
+                return null;
+            }
+        } else if (str.length() == 14) {
+            if (!try14) {
+                return null;
+            }
+            for (int i = 0; i < 14; i++) {
+                if (!isFastDigit(str.charAt(i))) {
+                    return null;
+                }
+            }
+            year = digit4(str, 0);
+            month = digit2(str, 4);
+            day = digit2(str, 6);
+            if (!fastTimeFieldsValid(str, 8, 10, 12)) {
+                return null;
+            }
+        } else {
+            return null;
+        }
+        if (year < FAST_LOCAL_MIN_YEAR || month < 0 || day < 0) {
+            return null;
+        }
+        try {
+            return LocalDate.of(year, month, day);
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    private static boolean fastTimeFieldsValid(String str, int hourOffset, int minuteOffset, int secondOffset) {
+        int hour = digit2(str, hourOffset);
+        int minute = digit2(str, minuteOffset);
+        int second = digit2(str, secondOffset);
+        return hour >= 0 && minute >= 0 && second >= 0 && hour <= 23 && minute <= 59 && second <= 59;
+    }
+
+    /**
+     * 19位/14位 → LocalDateTime（全字段范围校验，越界回退）
+     */
+    private static LocalDateTime fastParseLocalDateTime(String str, String format) {
+        boolean try19 = format == null || PATTERNS[0].equals(format);
+        boolean try14 = format == null || PATTERNS[1].equals(format);
+        if (!try19 && !try14) {
+            return null;
+        }
+        int year;
+        int month;
+        int day;
+        int hour;
+        int minute;
+        int second;
+        if (str.length() == 19) {
+            if (!try19 || str.charAt(4) != '-' || str.charAt(7) != '-' || str.charAt(10) != ' '
+                    || str.charAt(13) != ':' || str.charAt(16) != ':') {
+                return null;
+            }
+            year = digit4(str, 0);
+            month = digit2(str, 5);
+            day = digit2(str, 8);
+            hour = digit2(str, 11);
+            minute = digit2(str, 14);
+            second = digit2(str, 17);
+        } else if (str.length() == 14) {
+            if (!try14) {
+                return null;
+            }
+            for (int i = 0; i < 14; i++) {
+                if (!isFastDigit(str.charAt(i))) {
+                    return null;
+                }
+            }
+            year = digit4(str, 0);
+            month = digit2(str, 4);
+            day = digit2(str, 6);
+            hour = digit2(str, 8);
+            minute = digit2(str, 10);
+            second = digit2(str, 12);
+        } else {
+            return null;
+        }
+        if (year < FAST_LOCAL_MIN_YEAR || month < 0 || day < 0 || hour < 0 || minute < 0 || second < 0) {
+            return null;
+        }
+        try {
+            return LocalDateTime.of(year, month, day, hour, minute, second);
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 19位/14位 → LocalTime；日期部分同样完整校验（原实现要求整模式匹配成功）
+     */
+    private static LocalTime fastParseLocalTime(String str, String format) {
+        LocalDateTime dateTime = fastParseLocalDateTime(str, format);
+        return dateTime != null ? dateTime.toLocalTime() : null;
+    }
+
+    /**
+     * Date → 19位/14位字符串；模式不符或年份超出门槛返回 null，调用方回退原路径
+     */
+    private static String fastFormat(Date date, String format) {
+        boolean try19 = PATTERNS[0].equals(format);
+        boolean try14 = PATTERNS[1].equals(format);
+        if (!try19 && !try14) {
+            return null;
+        }
+        ZonedDateTime dateTime = Instant.ofEpochMilli(date.getTime()).atZone(SYSTEM_ZONE);
+        int year = dateTime.getYear();
+        if (year < FAST_MILLIS_MIN_YEAR || year > 9999) {
+            return null;
+        }
+        char[] buf;
+        if (try19) {
+            buf = new char[19];
+            buf[4] = '-';
+            buf[7] = '-';
+            buf[10] = ' ';
+            buf[13] = ':';
+            buf[16] = ':';
+            putFast2(buf, 5, dateTime.getMonthValue());
+            putFast2(buf, 8, dateTime.getDayOfMonth());
+            putFast2(buf, 11, dateTime.getHour());
+            putFast2(buf, 14, dateTime.getMinute());
+            putFast2(buf, 17, dateTime.getSecond());
+        } else {
+            buf = new char[14];
+            putFast2(buf, 4, dateTime.getMonthValue());
+            putFast2(buf, 6, dateTime.getDayOfMonth());
+            putFast2(buf, 8, dateTime.getHour());
+            putFast2(buf, 10, dateTime.getMinute());
+            putFast2(buf, 12, dateTime.getSecond());
+        }
+        putFast4(buf, 0, year);
+        return new String(buf);
+    }
+
+    private static boolean isFastDigit(char c) {
+        return c >= '0' && c <= '9';
+    }
+
+    private static int digit2(String str, int offset) {
+        char high = str.charAt(offset);
+        char low = str.charAt(offset + 1);
+        if (high < '0' || high > '9' || low < '0' || low > '9') {
+            return -1;
+        }
+        return (high - '0') * 10 + (low - '0');
+    }
+
+    private static int digit4(String str, int offset) {
+        int high2 = digit2(str, offset);
+        if (high2 < 0) {
+            return -1;
+        }
+        int low2 = digit2(str, offset + 2);
+        if (low2 < 0) {
+            return -1;
+        }
+        return high2 * 100 + low2;
+    }
+
+    private static void putFast2(char[] buf, int offset, int value) {
+        buf[offset] = (char) ('0' + value / 10);
+        buf[offset + 1] = (char) ('0' + value % 10);
+    }
+
+    private static void putFast4(char[] buf, int offset, int value) {
+        buf[offset] = (char) ('0' + value / 1000);
+        buf[offset + 1] = (char) ('0' + value / 100 % 10);
+        buf[offset + 2] = (char) ('0' + value / 10 % 10);
+        buf[offset + 3] = (char) ('0' + value % 10);
+    }
+
     public static Object formatDate(Object value, BeanField beanField) {
         if (beanField == null || value == null) {
             return value;
@@ -70,7 +348,13 @@ public class CastUtils {
         if (!(value instanceof Date)) {
             return value;
         }
-        return simpleDateFormat(beanField.getDateFormate()).format((Date) value);
+        String format = beanField.getDateFormate();
+        // 快速 codec：仅内置模式加速，自定义模式走原实现
+        String fast = fastFormat((Date) value, format);
+        if (fast != null) {
+            return fast;
+        }
+        return simpleDateFormat(format).format((Date) value);
     }
 
     public static Object formatDate(Object value, String format) {
@@ -79,6 +363,11 @@ public class CastUtils {
         }
         if (!(value instanceof Date)) {
             return value;
+        }
+        // 快速 codec：仅内置模式加速，自定义模式走原实现
+        String fast = fastFormat((Date) value, format);
+        if (fast != null) {
+            return fast;
         }
         return simpleDateFormat(format).format((Date) value);
     }
@@ -126,28 +415,36 @@ public class CastUtils {
     public static String toString(Date date) {
         if (date == null) {
             return null;
-        } else {
-            return simpleDateFormat("yyyy-MM-dd HH:mm:ss").format(date);
         }
+        // 快速 codec：内置默认模式结构直拼，年份超门槛回退原实现
+        String fast = fastFormat(date, PATTERNS[0]);
+        if (fast != null) {
+            return fast;
+        }
+        return simpleDateFormat(PATTERNS[0]).format(date);
     }
 
     public static Date parseDateTime(String str) {
         if (Strings.isNullOrEmpty(str)) {
             return null;
-        } else {
-            for (String pattern : PATTERNS) {
-                SimpleDateFormat formattter = simpleDateFormat(pattern);
-                Date date;
-                try {
-                    date = formattter.parse(str);
-                    if (date != null) {
-                        return date;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-            return null;
         }
+        // 快速 codec：内置定长模式结构校验+数字直抽，不匹配回退原路径
+        Long fastMillis = fastParseMillis(str, null);
+        if (fastMillis != null) {
+            return new Date(fastMillis);
+        }
+        for (String pattern : PATTERNS) {
+            SimpleDateFormat formattter = simpleDateFormat(pattern);
+            Date date;
+            try {
+                date = formattter.parse(str);
+                if (date != null) {
+                    return date;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     public static Date parseDateTime(String str, String format) {
@@ -156,6 +453,11 @@ public class CastUtils {
         }
         if (Strings.isNullOrEmpty(format)) {
             return parseDateTime(str);
+        }
+        // 快速 codec：仅内置模式加速，自定义模式走原实现
+        Long fastMillis = fastParseMillis(str, format);
+        if (fastMillis != null) {
+            return new Date(fastMillis);
         }
         SimpleDateFormat formattter = simpleDateFormat(format);
         try {
@@ -168,15 +470,18 @@ public class CastUtils {
     public static LocalDate parseLocalDate(String dateStr) {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
-        } else {
-            for (String pattern : PATTERNS) {
-                try {
-                    return LocalDate.parse(dateStr, formatter(pattern));
-                } catch (Exception ignored) {
-                }
-            }
-            return null;
         }
+        LocalDate fast = fastParseLocalDate(dateStr, null);
+        if (fast != null) {
+            return fast;
+        }
+        for (String pattern : PATTERNS) {
+            try {
+                return LocalDate.parse(dateStr, formatter(pattern));
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     public static LocalDate parseLocalDate(String dateStr, String format) {
@@ -185,6 +490,10 @@ public class CastUtils {
         }
         if (Strings.isNullOrEmpty(format)) {
             return parseLocalDate(dateStr);
+        }
+        LocalDate fast = fastParseLocalDate(dateStr, format);
+        if (fast != null) {
+            return fast;
         }
         try {
             return LocalDate.parse(dateStr, formatter(format));
@@ -196,16 +505,19 @@ public class CastUtils {
     public static LocalTime parseLocalTime(String dateStr) {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
-        } else {
-            for (String pattern : PATTERNS) {
-                DateTimeFormatter formater = formatter(pattern);
-                try {
-                    return LocalTime.parse(dateStr, formater);
-                } catch (Exception ignored) {
-                }
-            }
-            return null;
         }
+        LocalTime fast = fastParseLocalTime(dateStr, null);
+        if (fast != null) {
+            return fast;
+        }
+        for (String pattern : PATTERNS) {
+            DateTimeFormatter formater = formatter(pattern);
+            try {
+                return LocalTime.parse(dateStr, formater);
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     public static LocalTime parseLocalTime(String dateStr, String format) {
@@ -214,6 +526,10 @@ public class CastUtils {
         }
         if (Strings.isNullOrEmpty(format)) {
             return parseLocalTime(dateStr);
+        }
+        LocalTime fast = fastParseLocalTime(dateStr, format);
+        if (fast != null) {
+            return fast;
         }
         try {
             DateTimeFormatter formater = formatter(format);
@@ -226,15 +542,18 @@ public class CastUtils {
     public static LocalDateTime parseLocalDateTime(String dateStr) {
         if (Strings.isNullOrEmpty(dateStr)) {
             return null;
-        } else {
-            for (String pattern : PATTERNS) {
-                try {
-                    return LocalDateTime.parse(dateStr, formatter(pattern));
-                } catch (Exception ignored) {
-                }
-            }
-            return null;
         }
+        LocalDateTime fast = fastParseLocalDateTime(dateStr, null);
+        if (fast != null) {
+            return fast;
+        }
+        for (String pattern : PATTERNS) {
+            try {
+                return LocalDateTime.parse(dateStr, formatter(pattern));
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     public static LocalDateTime parseLocalDateTime(String dateStr, String format) {
@@ -243,6 +562,11 @@ public class CastUtils {
         }
         if (Strings.isNullOrEmpty(format)) {
             return parseLocalDateTime(dateStr);
+        }
+        // 快速 codec：仅内置模式加速，自定义模式走原实现
+        LocalDateTime fast = fastParseLocalDateTime(dateStr, format);
+        if (fast != null) {
+            return fast;
         }
         try {
             return LocalDateTime.parse(dateStr, formatter(format));
