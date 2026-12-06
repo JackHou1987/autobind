@@ -486,7 +486,7 @@ public class NumberConverter extends AbstractResolvableConverter {
                 return null;
             } else {
                 if (config != null && config.scale() > 0) {
-                    return new BigDecimal(value).setScale(config.scale(), config.roundingMode());
+                    return new BigDecimal(value).setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
                 } else {
                     return new BigDecimal(value);
                 }
@@ -497,7 +497,7 @@ public class NumberConverter extends AbstractResolvableConverter {
                 return null;
             } else {
                 if (config != null && config.scale() > 0) {
-                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
                 } else {
                     return BigDecimal.valueOf(value.orElse(0));
                 }
@@ -508,7 +508,7 @@ public class NumberConverter extends AbstractResolvableConverter {
                 return null;
             } else {
                 if (config != null && config.scale() > 0) {
-                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
                 } else {
                     return BigDecimal.valueOf(value.orElse(0));
                 }
@@ -520,7 +520,7 @@ public class NumberConverter extends AbstractResolvableConverter {
                 return null;
             } else {
                 if (config != null && config.scale() > 0) {
-                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), config.roundingMode());
+                    return BigDecimal.valueOf(value.orElse(0)).setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
                 } else {
                     return BigDecimal.valueOf(value.orElse(0));
                 }

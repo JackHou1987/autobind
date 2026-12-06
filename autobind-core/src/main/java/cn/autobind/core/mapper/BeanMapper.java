@@ -56,6 +56,4 @@ public interface BeanMapper<T> {
 
     T getTarget();
 
-    void reportFieldConvertError(String resultMsg, String fieldName);
-
 }

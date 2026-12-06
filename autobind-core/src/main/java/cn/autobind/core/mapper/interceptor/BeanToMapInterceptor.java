@@ -126,9 +126,14 @@ public class BeanToMapInterceptor implements Implementation {
                     invokeGetter(mv, beanDescriptor, beanField);
                     // 将bean value放入nextBeanSlot
                     mv.visitVarInsn(Opcodes.ASTORE, childBeanSlot);
+                    // 嵌套bean值可能为null：为null时跳过递归字段生成，child map已按空map放入
+                    Label childNotNullLabel = new Label();
+                    loadBean(mv, childBeanSlot);
+                    mv.visitJumpInsn(Opcodes.IFNULL, childNotNullLabel);
                     // 递归执行map转换
                     beanFieldToMap(mv, BeanClass.forClass(beanField.getType()), CastUtils.classNameToDescription(beanField.getType()),
                             childBeanSlot, childMapSlot);
+                    mv.visitLabel(childNotNullLabel);
                     Label endLabel = new Label();
                     mv.visitJumpInsn(Opcodes.GOTO, endLabel);
                     // parent bean 为null

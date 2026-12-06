@@ -29,8 +29,6 @@ import com.google.common.base.Strings;
  */
 public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
-    protected BeanValidator<T> beanValidator;
-
     protected BeanClass beanClass;
 
     protected T target;
@@ -76,6 +74,11 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     private static final FieldPlan[] NO_FIELD_PLANS = new FieldPlan[0];
 
+    /**
+     * 与 @AutoBindField dateFormat 的默认值一致，source 侧仅在显式不同时才需要渲染
+     */
+    private static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
+
     private volatile FieldPlan[] fieldPlans;
 
     private volatile ResolveConfig planConfig;
@@ -101,7 +104,6 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
                     throw new RuntimeException(e);
                 }
                 this.beanClass = BeanClass.forClass(targetClazz);
-                this.beanValidator = new BeanValidator<>(this);
             } else {
                 this.target = CastUtils.castSafe(TypeUtils.createMap(targetClazz));
             }
@@ -115,7 +117,12 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     @Override
     public Result<T> beanToBean(Object source, Validator validator) {
-        toBean4Map(BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source), validator);
+        T target = newTarget();
+        BeanValidator<T> beanValidator = new BeanValidator<>(this, target);
+        Map<String, Object> sourceMap = BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source);
+        // source 侧 @AutoBindField 的格式化属性在字段级转换前渲染到中间 map
+        renderSourceFieldAnnotations(source, sourceMap);
+        toBean4Map(target, sourceMap, validator, beanValidator);
         return beanValidator.validate();
     }
 
@@ -130,14 +137,14 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
     @Override
     public Result<T> mapToBean(Map<String, Object> map, Validator validator) {
-        toBean4Map(map, validator);
+        T target = newTarget();
+        BeanValidator<T> beanValidator = new BeanValidator<>(this, target);
+        toBean4Map(target, map, validator, beanValidator);
         return beanValidator.validate();
     }
 
-    protected void toBean4Map(Map<String, Object> beanMap, Validator validator) {
+    protected void toBean4Map(T target, Map<String, Object> beanMap, Validator validator, BeanValidator<T> beanValidator) {
         FieldPlan[] fieldPlans = getFieldPlans();
-        // 重置本转换周期的校验器，防止跨周期累积
-        beanValidator.reset();
         if (fieldPlans.length == 0) {
             return;
         }
@@ -153,13 +160,13 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             // 依据字段类型找到对应的converter并将值进行转换
             Result<Object> result = fieldPlan.converter.convert(fieldValue, fieldPlan.fieldType, fieldPlan.fieldConfig);
             if (!result.success()) {
-                this.reportFieldConvertError(result.resultMsg(), beanField.getFieldName());
+                reportFieldConvertError(beanValidator, result.resultMsg(), beanField.getFieldName());
             }
             valueMap.put(fieldPlan.mapKey, result.instance());
         }
         // 新增全局校验器
         beanValidator.addGlobalValidator(validator);
-        bind(getTarget(), valueMap);
+        bind(target, valueMap);
     }
 
     /**
@@ -203,11 +210,51 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
 
     /**
-     * @Title: validate
-     * @Description: 执行实际的字段校验，该逻辑会将每个字段的condition校验器和global校验器一一做校验处理
+     * 每次转换创建新的目标实例：
+     * mapper 会被缓存复用，转换结果不能共享同一实例，
+     * 否则集合/数组等多次转换时后一次会覆盖前一次的结果
      */
-    protected Result<T> validate() {
-        return beanValidator.validate();
+    private T newTarget() {
+        try {
+            return CastUtils.castSafe(beanType.resolveOrObject().newInstance());
+        } catch (Exception e) {
+            throw new AutoBindException(e);
+        }
+    }
+
+    /**
+     * 按 source 字段上的 @AutoBindField 注解渲染中间 map 的值。
+     * 注解声明对 source 与 target 字段均有效：target 侧由 toBean4Map 的配置合并处理，
+     * source 侧的 fieldName 已由 beanToMap 生成代码体现，
+     * 格式化类属性（dateFormat/scale/decimalFormat）在此渲染到中间 map。
+     * 仅处理顶层 source 字段中携带格式化注解的字段，无注解 bean 的开销可忽略。
+     */
+    private void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap) {
+        if (source == null || MapUtils.isEmpty(sourceMap)) {
+            return;
+        }
+        BeanClass sourceBeanClass = BeanClass.forClass(source.getClass());
+        for (BeanField beanField : sourceBeanClass.getAllFields().values()) {
+            Object fieldAnnotation = beanField.getFieldAnnotation();
+            if (!(fieldAnnotation instanceof AutoBindField)) {
+                continue;
+            }
+            AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
+            String key = beanField.getFieldName();
+            Object value = sourceMap.get(key);
+            if (value == null) {
+                continue;
+            }
+            // 注解 dateFormat 默认值即 yyyy-MM-dd HH:mm:ss，与默认值相同时不渲染，
+            // 避免 Date→Date 转换被多余地字符串往返而丢失毫秒精度
+            if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat()) && value instanceof Date) {
+                sourceMap.put(key, CastUtils.formatDate(value, autoBindField.dateFormat()));
+            } else if (autoBindField.scale() > 0 && value instanceof Number) {
+                sourceMap.put(key, CastUtils.setNumberScale(value, autoBindField.scale(), autoBindField.roundingMode()));
+            } else if (!Strings.isNullOrEmpty(autoBindField.decimalFormat()) && value instanceof Number) {
+                sourceMap.put(key, CastUtils.decimalFormat((Number) value, autoBindField.decimalFormat()));
+            }
+        }
     }
 
     protected void bind(Object bean, LinkedHashMap<String, Object> valueMap) {
@@ -270,11 +317,9 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     /**
      * @Title: reportFieldConvertError
      * @Description: 记录字段转换错误
-     * @param: 错误信息
-     * @param: 对应字段
+     * @param: 本次调用的校验器、错误信息、对应字段
      */
-    @Override
-    public void reportFieldConvertError(String resultMsg, String fieldName) {
+    private void reportFieldConvertError(BeanValidator<T> beanValidator, String resultMsg, String fieldName) {
         if (Strings.isNullOrEmpty(fieldName)) {
             return;
         }

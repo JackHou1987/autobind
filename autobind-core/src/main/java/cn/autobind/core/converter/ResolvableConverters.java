@@ -53,6 +53,7 @@ import java.util.TimeZone;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -91,7 +92,7 @@ public class ResolvableConverters {
             OptionalDouble.class, OptionalLong.class};
 
     private static final Class<?>[] genericTypes = new Class<?> [] {Optional.class, ThreadLocal.class,
-            SoftReference.class, WeakReference.class, AtomicReference.class, Stream.class};
+            SoftReference.class, WeakReference.class, AtomicReference.class, Stream.class, CompletableFuture.class};
 
     private static final Class<?>[] stringTypes = new Class<?> [] {String.class, char[].class,
             StringBuffer.class, StringBuilder.class, char.class, Character.class};

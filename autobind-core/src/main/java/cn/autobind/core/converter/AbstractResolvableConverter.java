@@ -6,7 +6,6 @@ package cn.autobind.core.converter;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfigs;
@@ -95,9 +94,29 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
     protected <S, T> ConfigurableConverter<S, T> getConfigurableConverter(Class<S> sourceType, Class<T> targetType) {
         if (sourceType == null || targetType == null) {
             return null;
-        } else {
-            return CastUtils.castSafe(Optional.ofNullable(configurableConverters.get(sourceType)).orElse(new HashMap<>()).get(targetType));
         }
+        ConfigurableConverter<Object, Object> converter = lookupConfigurableConverter(sourceType, targetType);
+        if (converter != null) {
+            return CastUtils.castSafe(converter);
+        }
+        // 精确匹配未命中时沿父类链向上查找：
+        // 注册键常为声明类型（如 Calendar.class），而运行时实例常为其子类（如 GregorianCalendar），
+        // 直接按运行时类查找会漏掉已注册的父类转换器
+        for (Class<?> current = sourceType.getSuperclass(); current != null; current = current.getSuperclass()) {
+            ConfigurableConverter<Object, Object> found = lookupConfigurableConverter(current, targetType);
+            if (found != null) {
+                return CastUtils.castSafe(found);
+            }
+        }
+        return null;
+    }
+
+    private ConfigurableConverter<Object, Object> lookupConfigurableConverter(Class<?> sourceClass, Class<?> targetType) {
+        Map<Class<?>, ConfigurableConverter<Object, Object>> sourceMap = configurableConverters.get(sourceClass);
+        if (sourceMap == null) {
+            return null;
+        }
+        return sourceMap.get(targetType);
     }
 
 }

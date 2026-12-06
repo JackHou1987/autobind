@@ -15,6 +15,7 @@ import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 
@@ -83,6 +84,13 @@ public class ParameterizedTypeConverter extends AbstractResolvableConverter {
                 } else {
                     return DefaultResult.successResult(CastUtils.castSafe(new WeakReference<>(result.instance())));
                 }
+            } else if (targetClass == AtomicReference.class) {
+                Result<Object> result = convertGenericTypeValue(source, genericType, targetClass, config);
+                if (!result.success()) {
+                    return DefaultResult.errorResult(CastUtils.castSafe(new AtomicReference<Object>(null)), result.resultMsg());
+                } else {
+                    return DefaultResult.successResult(CastUtils.castSafe(new AtomicReference<>(result.instance())));
+                }
             } else if (targetClass == Stream.class) {
                 if (source == null) {
                     return DefaultResult.successResult(CastUtils.castSafe(Stream.empty()));
@@ -130,7 +138,10 @@ public class ParameterizedTypeConverter extends AbstractResolvableConverter {
         }
     }
     private Result<Object> convertGenericTypeValue(Object source, TypeInfo genericType, Class<?> targetClass, ResolveConfig config) throws Exception {
-        ResolvableConverter converter = ResolvableConverters.getConverter(targetClass);
+        // 原实现按容器类（Optional 等）查转换器，会递归回自身导致元素类型永远解析失败；
+        // 正确做法是按泛型元素类型查转换器并转换源值
+        Class<?> genericClass = genericType == null ? null : genericType.resolve();
+        ResolvableConverter converter = ResolvableConverters.getConverter(genericClass);
         if (converter == null) {
             return DefaultResult.errorResult("can not convert source to target, can not find converter");
         } else {

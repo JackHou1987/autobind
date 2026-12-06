@@ -25,14 +25,22 @@ public class BeanValidator<T> {
 
     private final BeanMapper<T> beanMapper;
 
+    private final T target;
+
     private final EvaluationContext context;
 
-    public BeanValidator(BeanMapper<T> beanMapper) {
-        if (beanMapper == null) {
-            throw new IllegalArgumentException("beanMapper must not be null");
+    /**
+     * 每次转换调用创建一个校验器实例：mapper 会被缓存复用，
+     * 校验器列表与校验上下文必须按调用隔离，
+     * 否则校验器随调用累积、并发调用相互污染
+     */
+    public BeanValidator(BeanMapper<T> beanMapper, T target) {
+        if (beanMapper == null || target == null) {
+            throw new IllegalArgumentException("beanMapper and target must not be null");
         }
         this.beanMapper = beanMapper;
-        context = new StandardEvaluationContext(beanMapper.getTarget());
+        this.target = target;
+        context = new StandardEvaluationContext(target);
     }
 
     public void addConditionValidator(BeanField beanField) {
@@ -52,15 +60,6 @@ public class BeanValidator<T> {
         }
     }
 
-    /**
-     * 重置本转换周期的校验器列表。
-     * mapper 实例会被缓存复用，校验器列表必须按周期清空，
-     * 否则随调用次数不断累积，导致校验开销无限增长并重复上报历史错误
-     */
-    public void reset() {
-        internalValidators.clear();
-    }
-
     private void addValidator(Validator validator) {
         if (validator != null) {
             internalValidators.add(validator);
@@ -75,7 +74,7 @@ public class BeanValidator<T> {
         final Validator.ValidationErrors validationErrors = (fieldName, msg) -> errorMsg.add(msg);
         for (Validator validator : internalValidators) {
             if (validator != null) {
-                validator.validate(beanMapper.getTarget(), validationErrors);
+                validator.validate(target, validationErrors);
             }
         }
         return errorMsg;
@@ -87,7 +86,7 @@ public class BeanValidator<T> {
      */
     public Result<T> validate() {
         List<String> errorMsgs = doValidate();
-        T instance = beanMapper.getTarget();
+        T instance = target;
         if (CollectionUtils.isEmpty(errorMsgs)) {
             return DefaultResult.successResult(instance);
         } else {

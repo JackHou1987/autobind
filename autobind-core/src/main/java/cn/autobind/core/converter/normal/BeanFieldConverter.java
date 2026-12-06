@@ -53,9 +53,8 @@ public class BeanFieldConverter implements FieldConverter<Object, Object> {
     @Override
     public Object convert(Object source) {
         Result<Object> result = converter.convert(source, typeInfo, resolveConfig);
-        if (!result.success()) {
-            mapper.reportFieldConvertError(result.resultMsg(), field.getFieldName());
-        }
+        // reportFieldConvertError 已随每调用校验器改造移出 BeanMapper 接口，
+        // 字段转换错误由 toBean4Map 流程内部收集上报，此处不再对外转发
         return result.instance();
     }
 

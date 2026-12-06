@@ -61,7 +61,16 @@ public class BeanClass {
         if (objectClass == null) {
             throw new IllegalStateException("service class can not be null");
         }
-        return BEAN_CLASS_CACHE.computeIfAbsent(objectClass, key -> new BeanClass(objectClass));
+        BeanClass beanClass = BEAN_CLASS_CACHE.get(objectClass);
+        if (beanClass != null) {
+            return beanClass;
+        }
+        // BeanClass 构造过程会递归调用 forClass（扫描嵌套 bean 字段），
+        // 而 CHM 的 computeIfAbsent 不允许映射函数对同一 map 递归计算（JDK 抛 Recursive update），
+        // 故将构造移出原子 map 操作；循环引用由 VISITED 线程局部变量防护
+        beanClass = new BeanClass(objectClass);
+        BeanClass existing = BEAN_CLASS_CACHE.putIfAbsent(objectClass, beanClass);
+        return existing != null ? existing : beanClass;
     }
 
     private BeanClass(Class<?> objectClass) {
@@ -70,7 +79,7 @@ public class BeanClass {
             this.objectClass = objectClass;
             initFields();
         } catch (Exception e) {
-            throw new IllegalStateException(e.getMessage());
+            throw new IllegalStateException(e.getMessage(), e);
         } finally {
             VISITED.get().remove(objectClass);
         }

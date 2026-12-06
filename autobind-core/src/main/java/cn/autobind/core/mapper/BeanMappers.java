@@ -27,6 +27,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.config.AutoBindResolveConfig;
+import cn.autobind.core.config.ResolveConfigs;
 
 
 /**
@@ -61,7 +63,8 @@ public class BeanMappers {
         if (targetType == null) {
             throw new IllegalStateException("get mapper error, unkown type");
         }
-        String cacheKey = cacheKey(sourceClass, targetType);
+        ResolveConfig effectiveConfig = config != null ? config : ResolveConfigs.defaultConfig();
+        String cacheKey = cacheKey(sourceClass, targetType, effectiveConfig);
         if (Map.class.isAssignableFrom(targetType.resolveOrObject())) {
             return CastUtils.castSafe(BEAN_MAPPER.computeIfAbsent(cacheKey, key -> {
                 try {
@@ -75,7 +78,9 @@ public class BeanMappers {
                             .make()
                             .load(Thread.currentThread().getContextClassLoader(),
                                     ClassLoadingStrategy.Default.INJECTION).getLoaded();
-                    return CastUtils.castSafe(beanMapperClass.getDeclaredConstructor().newInstance());
+                    BeanMapper<?> mapper = CastUtils.castSafe(beanMapperClass.getDeclaredConstructor().newInstance());
+                    mapper.setConfig(effectiveConfig);
+                    return mapper;
                 } catch (Throwable e) {
                     e.printStackTrace();
                     throw new IllegalStateException(e);
@@ -99,7 +104,9 @@ public class BeanMappers {
                             .make()
                             .load(Thread.currentThread().getContextClassLoader(),
                                     ClassLoadingStrategy.Default.INJECTION).getLoaded();
-                    return CastUtils.castSafe(beanMapperClass.getDeclaredConstructor(TypeInfo.class).newInstance(targetType));
+                    BeanMapper<?> mapper = CastUtils.castSafe(beanMapperClass.getDeclaredConstructor(TypeInfo.class).newInstance(targetType));
+                    mapper.setConfig(effectiveConfig);
+                    return mapper;
                 } catch (Throwable e) {
                     e.printStackTrace();
                     throw new IllegalStateException(e);
@@ -108,7 +115,37 @@ public class BeanMappers {
         }
     }
 
-    private static String cacheKey(Class<?> sourceClass, TypeInfo targetType) {
-        return sourceClass.getName() + "_" + targetType.toString();
+    private static String cacheKey(Class<?> sourceClass, TypeInfo targetType, ResolveConfig config) {
+        return sourceClass.getName() + "_" + targetType + "_" + configFingerprint(config);
+    }
+
+    /**
+     * 按配置的有效取值生成指纹，作为 mapper 缓存键的一部分：
+     * 相同（源类、目标类型、配置取值）只生成并缓存一个 mapper；
+     * 配置取值不同时生成新 mapper 并注入配置，
+     * 确保 deepSeek/dateFormat/scale 等全局配置能传导进字段级转换
+     */
+    private static String configFingerprint(ResolveConfig config) {
+        if (config == null) {
+            return "null";
+        }
+        StringBuilder fp = new StringBuilder(64);
+        fp.append(config.fastMode()).append('|')
+                .append(config.scale()).append('|')
+                .append(config.dateFormat()).append('|')
+                .append(config.decimalFormat()).append('|')
+                .append(config.roundingMode()).append('|')
+                .append(config.defaultValue()).append('|')
+                .append(config.charset()).append('|')
+                .append(config.failFast()).append('|')
+                .append(config.validationEnable()).append('|')
+                .append(config.customConverter() == null ? "null" : config.customConverter().getClass().getName()).append('|')
+                .append(config.validator() == null ? "null" : String.valueOf(System.identityHashCode(config.validator())));
+        if (config instanceof AutoBindResolveConfig) {
+            AutoBindResolveConfig autoBindConfig = (AutoBindResolveConfig) config;
+            fp.append('|').append(autoBindConfig.deepSeek()).append('|')
+                    .append(autoBindConfig.formatter());
+        }
+        return fp.toString();
     }
 }
