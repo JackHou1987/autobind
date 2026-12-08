@@ -40,6 +40,12 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     private static final Map<Class<?>, Object> CACHE_OBJECTS = new ConcurrentHashMap<>();
 
     /**
+     * 类级缓存：source 字段是否携带格式化类注解（dateFormat/scale/decimalFormat），
+     * 无注解 bean 零成本跳过渲染遍历（bean→map 热点路径每调用都会过渲染入口）
+     */
+    private static final Map<Class<?>, Boolean> FORMAT_ANNOTATION_CACHE = new ConcurrentHashMap<>();
+
+    /**
      * 字段级转换计划：字段类型、合并后的配置、转换器等均为静态信息，
      * 在 mapper 生命周期内只解析一次，跨转换调用复用，避免每次转换重复做
      * 泛型解析、配置合并与转换器查找
@@ -228,13 +234,20 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * 注解声明对 source 与 target 字段均有效：target 侧由 toBean4Map 的配置合并处理，
      * source 侧的 fieldName 已由 beanToMap 生成代码体现，
      * 格式化类属性（dateFormat/scale/decimalFormat）在此渲染到中间 map。
-     * 仅处理顶层 source 字段中携带格式化注解的字段，无注解 bean 的开销可忽略。
+     * 仅处理顶层 source 字段中携带格式化注解的字段。
+     * beanToBean 与 MapConverter（bean→map）共用，保证两条路径的中间 map 语义一致。
      */
-    private void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap) {
+    public static void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap) {
         if (source == null || MapUtils.isEmpty(sourceMap)) {
             return;
         }
-        BeanClass sourceBeanClass = BeanClass.forClass(source.getClass());
+        Class<?> sourceClass = source.getClass();
+        // 类级缓存：无格式化注解的 bean 零成本跳过渲染遍历
+        Boolean hasFormat = FORMAT_ANNOTATION_CACHE.computeIfAbsent(sourceClass, AbstractBeanMapper::hasFormatAnnotations);
+        if (!hasFormat) {
+            return;
+        }
+        BeanClass sourceBeanClass = BeanClass.forClass(sourceClass);
         for (BeanField beanField : sourceBeanClass.getAllFields().values()) {
             Object fieldAnnotation = beanField.getFieldAnnotation();
             if (!(fieldAnnotation instanceof AutoBindField)) {
@@ -256,6 +269,24 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
                 sourceMap.put(key, CastUtils.decimalFormat((Number) value, autoBindField.decimalFormat()));
             }
         }
+    }
+
+    /**
+     * 类中是否存在携带格式化类注解的字段，判定条件与渲染遍历一致
+     */
+    private static boolean hasFormatAnnotations(Class<?> sourceClass) {
+        for (BeanField beanField : BeanClass.forClass(sourceClass).getAllFields().values()) {
+            Object fieldAnnotation = beanField.getFieldAnnotation();
+            if (fieldAnnotation instanceof AutoBindField) {
+                AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
+                if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
+                        || autoBindField.scale() > 0
+                        || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     protected void bind(Object bean, LinkedHashMap<String, Object> valueMap) {

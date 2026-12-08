@@ -7,6 +7,7 @@ import cn.autobind.core.*;
 import cn.autobind.core.converter.AbstractResolvableConverter;
 import cn.autobind.core.converter.ResolvableConverter;
 import cn.autobind.core.converter.ResolvableConverters;
+import cn.autobind.core.mapper.AbstractBeanMapper;
 import cn.autobind.core.mapper.BeanMappers;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.result.Result;
@@ -68,7 +69,10 @@ public class MapConverter extends AbstractResolvableConverter {
         if (source instanceof Map) {
             return CastUtils.castSafe(source);
         } else {
-            return BeanMappers.getMapper(source.getClass(), targetType, config).beanToMap(source);
+            Map<String, Object> beanMap = BeanMappers.getMapper(source.getClass(), targetType, config).beanToMap(source);
+            // source 侧 @AutoBindField 格式化属性渲染到 map，与 beanToBean 的中间 map 语义一致
+            AbstractBeanMapper.renderSourceFieldAnnotations(source, beanMap);
+            return beanMap;
         }
     }
 
