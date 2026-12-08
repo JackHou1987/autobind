@@ -1,5 +1,6 @@
 package cn.autobind.core.mapper;
 
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -126,8 +127,9 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         T target = newTarget();
         BeanValidator<T> beanValidator = new BeanValidator<>(this, target);
         Map<String, Object> sourceMap = BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source);
-        // source 侧 @AutoBindField 的格式化属性在字段级转换前渲染到中间 map
-        renderSourceFieldAnnotations(source, sourceMap);
+        // source 侧 @AutoBindField 格式化属性在字段级转换前渲染到中间 map；
+        // config 传 null 仅按注解渲染：全局格式化属性由目标侧类型感知转换处理，避免 Date→Date 丢毫秒
+        renderSourceFieldAnnotations(source, sourceMap, null);
         toBean4Map(target, sourceMap, validator, beanValidator);
         return beanValidator.validate();
     }
@@ -230,45 +232,80 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     /**
-     * 按 source 字段上的 @AutoBindField 注解渲染中间 map 的值。
+     * 按 source 字段的格式化属性渲染中间 map 的值。
      * 注解声明对 source 与 target 字段均有效：target 侧由 toBean4Map 的配置合并处理，
-     * source 侧的 fieldName 已由 beanToMap 生成代码体现，
-     * 格式化类属性（dateFormat/scale/decimalFormat）在此渲染到中间 map。
-     * 仅处理顶层 source 字段中携带格式化注解的字段。
-     * beanToBean 与 MapConverter（bean→map）共用，保证两条路径的中间 map 语义一致。
+     * source 侧的 fieldName 已由 beanToMap 生成代码体现。
+     * 格式化类属性（dateFormat/scale/decimalFormat）在此按合并语义渲染：
+     * 有注解的字段用注解值（合并即无条件覆盖，与 target 侧 create 一致）；
+     * 无注解的字段在 config 非 null 时使用全局配置值（对齐 mapToBean 的合并行为）。
+     * config 为 null 时仅按注解渲染（beanToBean 中间 map 场景：
+     * 全局格式化属性由目标侧类型感知转换处理——String 目标会被正确格式化、
+     * Date 目标直传；source 侧渲染是类型盲的，渲染会导致 Date→Date
+     * 字符串往返丢失毫秒精度）。
      */
-    public static void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap) {
+    public static void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap, ResolveConfig config) {
         if (source == null || MapUtils.isEmpty(sourceMap)) {
             return;
         }
         Class<?> sourceClass = source.getClass();
-        // 类级缓存：无格式化注解的 bean 零成本跳过渲染遍历
-        Boolean hasFormat = FORMAT_ANNOTATION_CACHE.computeIfAbsent(sourceClass, AbstractBeanMapper::hasFormatAnnotations);
-        if (!hasFormat) {
+        // 类级缓存：无格式化注解的 bean 在全局也无格式化属性时零成本跳过渲染遍历
+        Boolean classHasFormat = FORMAT_ANNOTATION_CACHE.computeIfAbsent(sourceClass, AbstractBeanMapper::hasFormatAnnotations);
+        boolean configHasFormat = configHasFormatAttributes(config);
+        if (!classHasFormat && !configHasFormat) {
             return;
         }
         BeanClass sourceBeanClass = BeanClass.forClass(sourceClass);
         for (BeanField beanField : sourceBeanClass.getAllFields().values()) {
-            Object fieldAnnotation = beanField.getFieldAnnotation();
-            if (!(fieldAnnotation instanceof AutoBindField)) {
-                continue;
-            }
-            AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
             String key = beanField.getFieldName();
             Object value = sourceMap.get(key);
             if (value == null) {
                 continue;
             }
-            // 注解 dateFormat 默认值即 yyyy-MM-dd HH:mm:ss，与默认值相同时不渲染，
+            // 生效值：有注解字段用注解值（合并即无条件覆盖）；
+            // 无注解字段用全局配置值（仅合并渲染模式）
+            String dateFormat;
+            int scale;
+            String decimalFormat;
+            RoundingMode roundingMode;
+            Object fieldAnnotation = beanField.getFieldAnnotation();
+            if (fieldAnnotation instanceof AutoBindField) {
+                AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
+                dateFormat = autoBindField.dateFormat();
+                scale = autoBindField.scale();
+                decimalFormat = autoBindField.decimalFormat();
+                roundingMode = autoBindField.roundingMode();
+            } else {
+                if (!configHasFormat) {
+                    continue;
+                }
+                dateFormat = config.dateFormat();
+                scale = config.scale();
+                decimalFormat = config.decimalFormat();
+                roundingMode = config.roundingMode();
+            }
+            // dateFormat 为空或与默认值相同时不渲染，
             // 避免 Date→Date 转换被多余地字符串往返而丢失毫秒精度
-            if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat()) && value instanceof Date) {
-                sourceMap.put(key, CastUtils.formatDate(value, autoBindField.dateFormat()));
-            } else if (autoBindField.scale() > 0 && value instanceof Number) {
-                sourceMap.put(key, CastUtils.setNumberScale(value, autoBindField.scale(), autoBindField.roundingMode()));
-            } else if (!Strings.isNullOrEmpty(autoBindField.decimalFormat()) && value instanceof Number) {
-                sourceMap.put(key, CastUtils.decimalFormat((Number) value, autoBindField.decimalFormat()));
+            if (!Strings.isNullOrEmpty(dateFormat) && !DEFAULT_DATE_FORMAT.equals(dateFormat) && value instanceof Date) {
+                sourceMap.put(key, CastUtils.formatDate(value, dateFormat));
+            } else if (scale > 0 && value instanceof Number) {
+                sourceMap.put(key, CastUtils.setNumberScale(value, scale, roundingMode));
+            } else if (!Strings.isNullOrEmpty(decimalFormat) && value instanceof Number) {
+                sourceMap.put(key, CastUtils.decimalFormat((Number) value, decimalFormat));
             }
         }
+    }
+
+    /**
+     * 全局配置是否携带格式化类属性（dateFormat/scale/decimalFormat）
+     */
+    private static boolean configHasFormatAttributes(ResolveConfig config) {
+        if (config == null) {
+            return false;
+        }
+        String dateFormat = config.dateFormat();
+        return (!Strings.isNullOrEmpty(dateFormat) && !DEFAULT_DATE_FORMAT.equals(dateFormat)
+                || config.scale() > 0
+                || !Strings.isNullOrEmpty(config.decimalFormat()));
     }
 
     /**

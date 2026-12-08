@@ -70,8 +70,9 @@ public class MapConverter extends AbstractResolvableConverter {
             return CastUtils.castSafe(source);
         } else {
             Map<String, Object> beanMap = BeanMappers.getMapper(source.getClass(), targetType, config).beanToMap(source);
-            // source 侧 @AutoBindField 格式化属性渲染到 map，与 beanToBean 的中间 map 语义一致
-            AbstractBeanMapper.renderSourceFieldAnnotations(source, beanMap);
+            // source 侧格式化属性渲染到 map（合并语义：注解值 + 无注解字段的全局值）；
+            // bean→map 输出无目标侧转换，渲染是全局格式生效的唯一位置
+            AbstractBeanMapper.renderSourceFieldAnnotations(source, beanMap, config);
             return beanMap;
         }
     }
