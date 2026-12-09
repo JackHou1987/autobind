@@ -213,17 +213,6 @@ public class BeanMappers {
                 return false;
             }
         }
-        for (BeanField beanField : BeanClass.forClass(sourceClass).getAllFields().values()) {
-            Object annotation = beanField.getFieldAnnotation();
-            if (annotation instanceof AutoBindField) {
-                AutoBindField autoBindField = (AutoBindField) annotation;
-                if (!Constants.DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
-                        || autoBindField.scale() > 0
-                        || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
-                    return false;
-                }
-            }
-        }
         return true;
     }
 }

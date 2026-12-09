@@ -1,5 +1,6 @@
 package cn.autobind.core.mapper.interceptor;
 
+import cn.autobind.core.AutoBindField;
 import cn.autobind.core.TypeInfo;
 import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.bean.BeanField;
@@ -8,6 +9,8 @@ import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.ClassUtils;
+import cn.autobind.core.utils.Constants;
+import com.google.common.base.Strings;
 import net.bytebuddy.dynamic.scaffold.InstrumentedType;
 import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.implementation.bytecode.ByteCodeAppender;
@@ -17,6 +20,7 @@ import net.bytebuddy.jar.asm.Opcodes;
 import org.springframework.asm.Type;
 
 import java.lang.reflect.Method;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,7 +94,7 @@ public class DirectConversionInterceptor implements Implementation {
         this.sourceDescriptor = CastUtils.classNameToDescription(sourceClass);
         this.targetDescriptor = CastUtils.classNameToDescription(targetClass);
         this.getterByValueKey = buildGetterMap(sourceClass);
-        this.fieldEmissions = buildEmissions(targetClass, targetTypeInfo);
+        this.fieldEmissions = buildEmissions(targetClass, targetTypeInfo, sourceClass);
     }
 
     private Map<String, Method> buildGetterMap(Class<?> sourceClass) {
@@ -101,9 +105,14 @@ public class DirectConversionInterceptor implements Implementation {
         return getterMap;
     }
 
-    private List<FieldEmission> buildEmissions(Class<?> targetClass, TypeInfo targetTypeInfo) {
+    private List<FieldEmission> buildEmissions(Class<?> targetClass, TypeInfo targetTypeInfo, Class<?> sourceClass) {
         List<FieldEmission> emissions = new ArrayList<>();
         Map<String, BeanField> fieldsMap = BeanClass.forClass(targetClass).getAllFields();
+        // source 字段按显示名索引，供目标字段按 valueKey 匹配（渲染信息从 source 注解读取）
+        Map<String, BeanField> sourceFieldByName = new LinkedHashMap<>();
+        for (BeanField beanField : BeanClass.forClass(sourceClass).getAllFields().values()) {
+            sourceFieldByName.put(beanField.getFieldName(), beanField);
+        }
         int index = 0;
         for (Map.Entry<String, BeanField> entry : fieldsMap.entrySet()) {
             BeanField targetField = entry.getValue();
@@ -112,7 +121,8 @@ public class DirectConversionInterceptor implements Implementation {
             if (ResolvableConverters.getConverter(Types.getFieldType(targetField, targetTypeInfo)) == null) {
                 continue;
             }
-            emissions.add(new FieldEmission(planIndex, targetField, getterByValueKey));
+            BeanField sourceField = sourceFieldByName.get(targetField.getFieldName());
+            emissions.add(new FieldEmission(planIndex, targetField, sourceField, getterByValueKey));
         }
         return emissions;
     }
@@ -192,6 +202,51 @@ public class DirectConversionInterceptor implements Implementation {
             mv.visitInsn(Opcodes.ACONST_NULL);
         }
         mv.visitVarInsn(Opcodes.ASTORE, VALUE_SLOT);
+
+        // source 侧格式化渲染（与 renderSourceFieldAnnotations 规则一致）：
+        // DATE_FORMAT: 非默认 dateFormat + Date 值 → formatDate；SCALE: scale>0 + Number → setNumberScale；
+        // DECIMAL_FORMAT: decimalFormat + Number → decimalFormat
+        if (emission.renderKind != RenderKind.NONE) {
+            Label renderDoneLabel = new Label();
+            // null 检查：值为 null 时跳过渲染
+            mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+            mv.visitJumpInsn(Opcodes.IFNULL, renderDoneLabel);
+            if (emission.renderKind == RenderKind.DATE_FORMAT) {
+                // Date 类型检查 + formatDate
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitTypeInsn(Opcodes.INSTANCEOF, "java/util/Date");
+                mv.visitJumpInsn(Opcodes.IFEQ, renderDoneLabel);
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitLdcInsn(emission.renderPattern);
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "cn/autobind/core/utils/CastUtils", "formatDate",
+                        "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;", false);
+                mv.visitVarInsn(Opcodes.ASTORE, VALUE_SLOT);
+            } else if (emission.renderKind == RenderKind.SCALE) {
+                // Number 类型检查 + setNumberScale
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitTypeInsn(Opcodes.INSTANCEOF, "java/lang/Number");
+                mv.visitJumpInsn(Opcodes.IFEQ, renderDoneLabel);
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitLdcInsn(Integer.valueOf(emission.renderScale));
+                mv.visitFieldInsn(Opcodes.GETSTATIC, "java/math/RoundingMode",
+                        emission.renderRoundingMode.name(), "Ljava/math/RoundingMode;");
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "cn/autobind/core/utils/CastUtils", "setNumberScale",
+                        "(Ljava/lang/Object;ILjava/math/RoundingMode;)Ljava/lang/Object;", false);
+                mv.visitVarInsn(Opcodes.ASTORE, VALUE_SLOT);
+            } else {
+                // DECIMAL_FORMAT: Number 类型检查 + decimalFormat
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitTypeInsn(Opcodes.INSTANCEOF, "java/lang/Number");
+                mv.visitJumpInsn(Opcodes.IFEQ, renderDoneLabel);
+                mv.visitVarInsn(Opcodes.ALOAD, VALUE_SLOT);
+                mv.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Number");
+                mv.visitLdcInsn(emission.renderPattern);
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "cn/autobind/core/utils/CastUtils", "decimalFormat",
+                        "(Ljava/lang/Number;Ljava/lang/String;)Ljava/lang/String;", false);
+                mv.visitVarInsn(Opcodes.ASTORE, VALUE_SLOT);
+            }
+            mv.visitLabel(renderDoneLabel);
+        }
 
         // 转换：converter/fieldType/fieldConfig 均来自缓存的字段计划
         Label errorLabel = new Label();
@@ -297,13 +352,61 @@ public class DirectConversionInterceptor implements Implementation {
 
         private final Class<?> fieldType;
 
-        private FieldEmission(int planIndex, BeanField targetField, Map<String, Method> getterByValueKey) {
+        /**
+         * source 侧渲染类型：NONE（无格式化）/ DATE_FORMAT / SCALE / DECIMAL_FORMAT
+         * 与 renderSourceFieldAnnotations 的渲染规则一致
+         */
+        private final RenderKind renderKind;
+
+        private final String renderPattern;
+
+        private final int renderScale;
+
+        private final RoundingMode renderRoundingMode;
+
+        private FieldEmission(int planIndex, BeanField targetField, BeanField sourceField,
+                             Map<String, Method> getterByValueKey) {
             this.planIndex = planIndex;
             this.valueKey = targetField.getFieldName();
             this.readMethod = getterByValueKey.get(this.valueKey);
             this.readReturnType = this.readMethod != null ? this.readMethod.getReturnType() : null;
             this.writeMethod = targetField.getWriteMethod();
             this.fieldType = targetField.getType();
+            // source 侧渲染信息：与 renderSourceFieldAnnotations 规则一致
+            if (sourceField != null && sourceField.getFieldAnnotation() instanceof AutoBindField) {
+                AutoBindField af = (AutoBindField) sourceField.getFieldAnnotation();
+                String dateFormat = af.dateFormat();
+                if (!Constants.DEFAULT_DATE_FORMAT.equals(dateFormat)) {
+                    this.renderKind = RenderKind.DATE_FORMAT;
+                    this.renderPattern = dateFormat;
+                    this.renderScale = 0;
+                    this.renderRoundingMode = null;
+                } else if (af.scale() > 0) {
+                    this.renderKind = RenderKind.SCALE;
+                    this.renderPattern = null;
+                    this.renderScale = af.scale();
+                    this.renderRoundingMode = af.roundingMode();
+                } else if (!Strings.isNullOrEmpty(af.decimalFormat())) {
+                    this.renderKind = RenderKind.DECIMAL_FORMAT;
+                    this.renderPattern = af.decimalFormat();
+                    this.renderScale = 0;
+                    this.renderRoundingMode = null;
+                } else {
+                    this.renderKind = RenderKind.NONE;
+                    this.renderPattern = null;
+                    this.renderScale = 0;
+                    this.renderRoundingMode = null;
+                }
+            } else {
+                this.renderKind = RenderKind.NONE;
+                this.renderPattern = null;
+                this.renderScale = 0;
+                this.renderRoundingMode = null;
+            }
         }
+    }
+
+    private enum RenderKind {
+        NONE, DATE_FORMAT, SCALE, DECIMAL_FORMAT
     }
 }
