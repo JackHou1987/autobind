@@ -442,6 +442,7 @@ public class CastUtils {
                     return date;
                 }
             } catch (Exception ignored) {
+                // 当前模式不匹配，尝试下一个模式（预期回退，非异常）
             }
         }
         return null;
@@ -479,6 +480,7 @@ public class CastUtils {
             try {
                 return LocalDate.parse(dateStr, formatter(pattern));
             } catch (Exception ignored) {
+                // 当前模式不匹配，尝试下一个模式（预期回退，非异常）
             }
         }
         return null;
@@ -498,6 +500,7 @@ public class CastUtils {
         try {
             return LocalDate.parse(dateStr, formatter(format));
         } catch (Exception ignored) {
+            // 自定义模式解析失败，返回 null（预期行为）
             return null;
         }
     }
@@ -515,6 +518,7 @@ public class CastUtils {
             try {
                 return LocalTime.parse(dateStr, formater);
             } catch (Exception ignored) {
+                // 当前模式不匹配，尝试下一个模式（预期回退，非异常）
             }
         }
         return null;
@@ -535,6 +539,7 @@ public class CastUtils {
             DateTimeFormatter formater = formatter(format);
             return LocalTime.parse(dateStr, formater);
         } catch (Exception ignored) {
+            // 自定义模式解析失败，返回 null（预期行为）
             return null;
         }
     }
@@ -551,6 +556,7 @@ public class CastUtils {
             try {
                 return LocalDateTime.parse(dateStr, formatter(pattern));
             } catch (Exception ignored) {
+                // 当前模式不匹配，尝试下一个模式（预期回退，非异常）
             }
         }
         return null;
@@ -571,6 +577,7 @@ public class CastUtils {
         try {
             return LocalDateTime.parse(dateStr, formatter(format));
         } catch (Exception ignored) {
+            // 自定义模式解析失败，返回 null（预期行为）
             return null;
         }
     }
