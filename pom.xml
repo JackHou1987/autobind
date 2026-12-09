@@ -9,7 +9,28 @@
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>AutoBind Parent</name>
+    <name>AutoBind</name>
+    <description>Lightweight Java object conversion library with runtime bytecode generation, broad type coverage, and flexible config merging</description>
+    <url>https://atomgit.com/jackhou1987/autobind</url>
+    <licenses>
+        <license>
+            <name>The MIT License</name>
+            <url>https://atomgit.com/jackhou1987/autobind/blob/master/LICENSE</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <scm>
+        <url>https://atomgit.com/jackhou1987/autobind</url>
+        <connection>scm:git:https://atomgit.com/jackhou1987/autobind.git</connection>
+        <developerConnection>scm:git:https://atomgit.com/jackhou1987/autobind.git</developerConnection>
+    </scm>
+    <developers>
+        <developer>
+            <id>jackhou1987</id>
+            <name>Hou Qingqing</name>
+            <url>https://atomgit.com/jackhou1987</url>
+        </developer>
+    </developers>
     <modules>
         <module>autobind-core</module>
         <module>autobind-api</module>
@@ -218,5 +239,75 @@
             <url>https://oss.sonatype.org/content/repositories/snapshots</url>
         </snapshotRepository>
     </distributionManagement> -->
+
+    <profiles>
+        <!-- Maven Central 发布 profile：mvn clean deploy -P release -Dgpg.passphrase=... -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <!-- GPG 签名 -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- Javadoc jar -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- Source jar（pluginManagement 已声明 attach-sources，此处确保 release profile 激活） -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- Central Portal 发布插件（2024+ 推荐替代 ossrh staging） -->
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.4.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <tokenAuth>true</tokenAuth>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>
