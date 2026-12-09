@@ -16,8 +16,6 @@ import java.util.Optional;
  */
 public abstract class AbstractResolveConfig implements ResolveConfig {
 
-    private boolean fastMode;
-
     private int scale;
 
     private String dateFormat;
@@ -50,7 +48,6 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
 
     public AbstractResolveConfig(ResolveConfig resolveConfig) {
         ResolveConfig config = Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig());
-        this.fastMode = config.fastMode();
         this.dateFormat = config.dateFormat();
         this.roundingMode = config.roundingMode();
         this.scale = config.scale();
@@ -61,17 +58,6 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
         this.failFast = config.failFast();
         this.validationEnable = config.validationEnable();
         this.customConverter = config.customConverter();
-    }
-
-    @Override
-    public boolean fastMode() {
-        return fastMode;
-    }
-
-    @Override
-    public ResolveConfig enableFastMode() {
-        this.fastMode = true;
-        return this;
     }
 
     @Override

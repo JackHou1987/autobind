@@ -24,11 +24,11 @@ import java.util.concurrent.TimeUnit;
 public class Test {
 
     public static void main(String[] args) {
-//		testToList();
-      testToObject();
-//		testToArray();
-//		testToDate();
-//		testToString();
+		testToList();
+        testToObject();
+		testToArray();
+		testToDate();
+		testToString();
     }
 
 
@@ -126,7 +126,7 @@ public class Test {
         stopwatch1.stop();
         Stopwatch stopwatch = Stopwatch.createStarted();
         for (int i = 0; i < 1; i++) {
-            ResolveConfig config = ResolveConfigs.defaultConfig().enableFailFast().enableFastMode();
+            ResolveConfig config = ResolveConfigs.defaultConfig().enableFailFast();
             Target<Target.TargetSub3<String, Integer>> result = AutoBind.convert(source, new TypeReference<Target<Target.TargetSub3<String, Integer>>>() {}, config);
             System.out.println(JSONObject.toJSONString(result));
         }

@@ -171,8 +171,7 @@ public class BeanMappers {
             return "null";
         }
         StringBuilder fp = new StringBuilder(64);
-        fp.append(config.fastMode()).append('|')
-                .append(config.scale()).append('|')
+        fp.append(config.scale()).append('|')
                 .append(config.dateFormat()).append('|')
                 .append(config.decimalFormat()).append('|')
                 .append(config.roundingMode()).append('|')

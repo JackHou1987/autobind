@@ -5,6 +5,8 @@ import cn.autobind.api.pojo.annotation.SourceWithAnnotation;
 import cn.autobind.api.pojo.annotation.TargetDeepWithAnnotation;
 import cn.autobind.api.pojo.annotation.TargetWithAnnotation;
 import cn.autobind.core.config.ResolveConfigs;
+import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSONObject;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -32,6 +34,8 @@ public class AutoBindFieldTest {
         source.setLastName("三");
         source.setAge(17);
         TargetWithAnnotation target = AutoBind.convert(source, TargetWithAnnotation.class);
+        System.out.println(JSONObject.toJSONString(target));
+        System.out.println(JSONObject.toJSONString(Convert.convert(TargetWithAnnotation.class, source)));
         Assert.assertNotNull(target);
         Assert.assertEquals("张", target.getFullName());
         Assert.assertEquals(17, target.getUserAge());
@@ -48,6 +52,8 @@ public class AutoBindFieldTest {
         sourceDeepWithAnnotation.setSource(source);
         source.setSourceDeepWithAnnotation(sourceDeepWithAnnotation);
         TargetDeepWithAnnotation targetDeepWithAnnotation = AutoBind.convert(sourceDeepWithAnnotation, TargetDeepWithAnnotation.class);
+        System.out.println(JSONObject.toJSONString(targetDeepWithAnnotation));
+        System.out.println(JSONObject.toJSONString(Convert.convert(TargetDeepWithAnnotation.class, sourceDeepWithAnnotation)));
         Assert.assertNotNull(targetDeepWithAnnotation);
         Assert.assertEquals("张", targetDeepWithAnnotation.getFullName());
     }
@@ -102,7 +108,7 @@ public class AutoBindFieldTest {
     public void testFastConversion() {
         SourceWithAnnotation source = new SourceWithAnnotation();
         source.setMoney3(BigDecimal.valueOf(36978.69));
-        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class, ResolveConfigs.defaultConfig().enableFastMode());
+        TargetWithAnnotation result = AutoBind.convert(source, TargetWithAnnotation.class, ResolveConfigs.defaultConfig());
         Assert.assertNotNull(result);
         Assert.assertEquals("36,978.69", result.getMoney3());
     }

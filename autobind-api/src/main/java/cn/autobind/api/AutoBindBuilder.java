@@ -58,10 +58,4 @@ public final class AutoBindBuilder {
             config.enableFailFast();
         }
     }
-
-    public void fastMode(boolean fastMode) {
-        if (fastMode) {
-            config.enableFastMode();
-        }
-    }
 }

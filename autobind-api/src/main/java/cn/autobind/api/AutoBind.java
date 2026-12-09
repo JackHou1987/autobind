@@ -95,10 +95,6 @@ public final class AutoBind {
         return safeConvert(source, targetClass, ResolveConfigs.defaultConfig().enableDeepSeek());
     }
 
-    public static <T> Result<T> deepFastConvert(Object source, Class<T> targetClass) {
-        return safeConvert(source, targetClass, ResolveConfigs.defaultConfig().enableDeepSeek().enableFastMode());
-    }
-
     public static <S> Map<String, Object> beanToMap(S source) {
         return convert(source, new TypeReference<Map<String, Object>>() {}, ResolveConfigs.defaultConfig());
     }

@@ -14,11 +14,6 @@ import java.math.RoundingMode;
  */
 public interface ResolveConfig {
 
-    @Deprecated
-    boolean fastMode();
-
-    ResolveConfig enableFastMode();
-
     int scale();
 
     ResolveConfig setScale(int scale);
