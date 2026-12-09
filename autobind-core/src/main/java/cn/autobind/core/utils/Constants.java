@@ -25,4 +25,9 @@ public class Constants {
 
     public static final String CONVERT_ERROR_MSG = "convert to %s error: %s";
 
+    /**
+     * 与 @AutoBindField dateFormat 默认值一致，source 侧仅在显式不同时才需要渲染
+     */
+    public static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
+
 }

@@ -154,6 +154,12 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
+    public ResolveConfig enableValidation() {
+        this.validationEnable = true;
+        return this;
+    }
+
+    @Override
     public ResolveConfig disableValidation() {
         this.validationEnable = false;
         return this;

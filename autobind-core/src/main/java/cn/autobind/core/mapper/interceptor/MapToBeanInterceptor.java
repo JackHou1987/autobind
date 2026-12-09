@@ -65,38 +65,6 @@ public class MapToBeanInterceptor implements Implementation {
         classDescriptor = CastUtils.classNameToDescription(clazz);
     }
 
-//    @Override
-//    public ByteCodeAppender appender(Target target) {
-//
-//        return (mv, context, methodDescription) -> {
-//            String thisType = methodDescription.getDeclaringType().asErasure().getInternalName();
-//            Map<String, BeanField> beanFieldMap = beanClass.getAllFields();
-//            if (MapUtils.isEmpty(beanFieldMap)) {
-//                mv.visitInsn(Opcodes.RETURN);
-//            }
-//            this.createLinkedHashMap(mv);
-//            mv.visitVarInsn(Opcodes.ASTORE, RESULT_MAP_SLOT_INDEX);
-//            beanFieldMap.forEach((fieldName, beanField) -> {
-//                TypeInfo fieldType = Types.getFieldType(beanField, typeInfo);
-//                ResolveConfig resolveConfig = ResolveConfigs.create(config, beanField);
-//                ResolvableConverter resolvableConverter = ResolvableConverters.getConverter(fieldType);
-//                if (resolvableConverter == null) {
-//                    return;
-//                }
-//                boolean deepSeek = CastUtils.deepSeek(resolveConfig);
-//                loadCurrentInstance(mv);
-//                loadStr(mv, beanField.getFieldName());
-//                loadBeanMap(mv);
-//                loadDeepSeek(mv, deepSeek);
-//                invokeGetValueMethod(mv, thisType);
-//                this.loadConverter(mv, resolvableConverter);
-//                mv.visitInsn(Opcodes.SWAP);
-//            });
-//            mv.visitInsn(Opcodes.RETURN);
-//            return new ByteCodeAppender.Size(6, 10);
-//        };
-//    }
-
     @Override
     public ByteCodeAppender appender(Target target) {
 

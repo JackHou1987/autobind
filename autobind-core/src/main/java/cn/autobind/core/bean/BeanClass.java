@@ -9,9 +9,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.ResolveConfig;
-import cn.autobind.core.bean.field.BeanFieldNode;
 import cn.autobind.core.bean.field.BeanFields;
-import cn.autobind.core.config.AutoBindFieldResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.utils.TypeUtils;
 import org.springframework.util.ReflectionUtils;
@@ -34,8 +32,6 @@ public class BeanClass {
      * key->field name value->field wrapper
      */
     private final Map<String, BeanField> fields = new HashMap<>();
-
-    private final Map<String, BeanClass> beanFieldMap = new ConcurrentHashMap<>();
 
     private final Map<String, BeanField> beanFields = new HashMap<>();
 
@@ -120,48 +116,6 @@ public class BeanClass {
                 fields.put(field.getName(), beanField);
             }
         });
-    }
-
-    public BeanFieldNode doSearchFieldNodeByFieldName(String fieldName, ResolveConfig config) {
-        return doSearchFieldNodeByFieldName(fieldName, new HashMap<>(), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()));
-    }
-
-    private BeanFieldNode doSearchFieldNodeByFieldName(String fieldName, Map<Class<?>, Class<?>> circularDetectClassMap, ResolveConfig config) {
-        if (Strings.isNullOrEmpty(fieldName)) {
-            return new BeanFieldNode();
-        }
-        BeanField beanField = fields.get(fieldName);
-        if (beanField != null) {
-            BeanFieldNode beanFieldNode = new BeanFieldNode();
-            beanFieldNode.setCurrent(beanField);
-            return beanFieldNode;
-        }
-        if (config instanceof AutoBindFieldResolveConfig &&  !((AutoBindFieldResolveConfig) config).deepSeek()) {
-            return new BeanFieldNode();
-        }
-        BeanFieldNode beanFieldNode = new BeanFieldNode();
-        if (beanFieldMap.isEmpty()) {
-            return beanFieldNode;
-        } else {
-            Set<Map.Entry<String, BeanClass>> entries = beanFieldMap.entrySet();
-            for (Map.Entry<String, BeanClass> entry : entries) {
-                if (entry.getValue() == null || entry.getKey() == null) {
-                    continue;
-                }
-                if (circularDetectClassMap.get(entry.getValue().getActualClass()) == null) {
-                    circularDetectClassMap.put(entry.getValue().getActualClass(), getActualClass());
-                    BeanFieldNode next = entry.getValue().doSearchFieldNodeByFieldName(fieldName, circularDetectClassMap, config);
-                    BeanField current = fields.get(entry.getKey());
-                    if (current == null) {
-                        throw new IllegalStateException("can not find matched field");
-                    }
-                    beanFieldNode.setCurrent(current);
-                    beanFieldNode.setNext(next);
-                    return beanFieldNode;
-                }
-            }
-            return beanFieldNode;
-        }
     }
 
     public static Method findReadMethod(Field field) {

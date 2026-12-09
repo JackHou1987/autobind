@@ -52,6 +52,8 @@ public interface ResolveConfig {
 
     boolean validationEnable();
 
+    ResolveConfig enableValidation();
+
     ResolveConfig disableValidation();
 
     ResolveConfig merge(BeanField beanField);

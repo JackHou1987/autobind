@@ -6,7 +6,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.config.ResolveConfigs;
-import cn.autobind.core.converter.DirectConvertible;
 import cn.autobind.core.converter.ResolvableConverter;
 import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.bean.BeanClass;
@@ -37,8 +36,6 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     protected TypeInfo beanType;
 
     protected ResolveConfig config = ResolveConfigs.defaultConfig();
-
-    private static final Map<Class<?>, Object> CACHE_OBJECTS = new ConcurrentHashMap<>();
 
     /**
      * 类级缓存：source 字段是否携带格式化类注解（dateFormat/scale/decimalFormat），
@@ -80,11 +77,6 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     }
 
     private static final FieldPlan[] NO_FIELD_PLANS = new FieldPlan[0];
-
-    /**
-     * 与 @AutoBindField dateFormat 的默认值一致，source 侧仅在显式不同时才需要渲染
-     */
-    private static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
 
     private volatile FieldPlan[] fieldPlans;
 
@@ -285,7 +277,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             }
             // dateFormat 为空或与默认值相同时不渲染，
             // 避免 Date→Date 转换被多余地字符串往返而丢失毫秒精度
-            if (!Strings.isNullOrEmpty(dateFormat) && !DEFAULT_DATE_FORMAT.equals(dateFormat) && value instanceof Date) {
+            if (!Strings.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat) && value instanceof Date) {
                 sourceMap.put(key, CastUtils.formatDate(value, dateFormat));
             } else if (scale > 0 && value instanceof Number) {
                 sourceMap.put(key, CastUtils.setNumberScale(value, scale, roundingMode));
@@ -303,7 +295,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             return false;
         }
         String dateFormat = config.dateFormat();
-        return (!Strings.isNullOrEmpty(dateFormat) && !DEFAULT_DATE_FORMAT.equals(dateFormat)
+        return (!Strings.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat)
                 || config.scale() > 0
                 || !Strings.isNullOrEmpty(config.decimalFormat()));
     }
@@ -316,7 +308,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             Object fieldAnnotation = beanField.getFieldAnnotation();
             if (fieldAnnotation instanceof AutoBindField) {
                 AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
-                if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
+                if (!Constants.DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
                         || autoBindField.scale() > 0
                         || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
                     return true;

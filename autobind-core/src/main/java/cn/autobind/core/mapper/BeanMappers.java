@@ -11,6 +11,7 @@ import cn.autobind.core.mapper.interceptor.BeanToMapInterceptor;
 import cn.autobind.core.mapper.interceptor.DirectConversionInterceptor;
 import cn.autobind.core.mapper.interceptor.MapToBeanInterceptor;
 import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
 import net.bytebuddy.ByteBuddy;
@@ -190,11 +191,6 @@ public class BeanMappers {
     }
 
     /**
-     * 与 @AutoBindField dateFormat 的默认值一致，source 侧仅在显式不同时才需要渲染
-     */
-    private static final String DEFAULT_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
-
-    /**
      * 直接转换代码生成前置条件：
      * <ol>
      * <li>源与目标均为 JavaBean（源侧需要 getter 读取字段）</li>
@@ -221,7 +217,7 @@ public class BeanMappers {
             Object annotation = beanField.getFieldAnnotation();
             if (annotation instanceof AutoBindField) {
                 AutoBindField autoBindField = (AutoBindField) annotation;
-                if (!DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
+                if (!Constants.DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
                         || autoBindField.scale() > 0
                         || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
                     return false;
