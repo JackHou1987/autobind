@@ -17,7 +17,7 @@ AutoBind 是一个轻量级 Java 对象转换工具库，专注于解决 JavaBea
 6. **字段级配置**：`@AutoBindField` 注解支持字段名映射、日期/小数格式、精度舍入、默认值、EL 表达式校验、Base64/URL/十六进制等格式化器
 7. **Excel 集成**：`@AutoBindExcelField` + `excelConvert`，一行代码将 Excel 文件转换为对象列表
 8. **可扩展转换器**：支持全局注册与字段级自定义 Converter，优先级清晰
-9. **高性能**：`fastMode` 基于字节码生成（ByteBuddy + ASM）替代反射，显著提升转换性能
+9. **高性能**：基于字节码生成技术（ByteBuddy + ASM）默认启用直接转换路径，无需额外配置
 10. **安全转换**：`safeConvert` / `deepConvert` 返回 `Result<T>`，转换失败不抛异常，携带错误信息
 
 ## 工程架构
@@ -31,6 +31,23 @@ AutoBind 是一个轻量级 Java 对象转换工具库，专注于解决 JavaBea
 | **autobind-example** | 示例与测试模块：各类转换场景的用例、JMH 基准测试 |
 
 模块依赖关系：`autobind-example` → `autobind-api` → (`autobind-core` + `autobind-integrations`) → `autobind-core`
+
+## 选型：AutoBind vs 同类框架
+
+| 场景 | 推荐 | 理由 |
+|------|------|------|
+| 编译期已知类型、极致性能、IDE 支持 | **MapStruct** | 编译期生成接近手写代码，~1000+ ops/ms |
+| 运行时动态类型（JSON 反序列化后转换、多数据源适配） | **AutoBind** | 无需映射接口，开箱覆盖日期族/泛型/集合/枚举/原子类型 |
+| 全局配置 + 字段注解混合语义 | **AutoBind** | `ResolveConfig` 合并语义（无条件覆盖）+ `@AutoBindField` 字段级配置 |
+| 简单 bean↔bean、零配置、快速上手 | **Hutool BeanUtil** | 一行代码，但性能最慢（纯反射） |
+| 复杂约定映射、运行时反射 | **ModelMapper** | 约定优于配置，但泛型/日期支持弱 |
+| Excel 导入导出 | **AutoBind** | `@AutoBindExcelField` + `excelConvert` 一行代码 |
+
+**AutoBind 的核心差异化**：
+- 运行时类型覆盖极广（MapStruct 需为每对类型写映射接口；AutoBind 开箱即用）
+- 配置合并语义灵活（全局配置 + 字段注解，运行时可变）
+- 日期 codec 性能（手写解析/格式化，比 SDF/DateTimeFormatter 直接调用快 3-5×）
+- 零编译期依赖（不需要注解处理器/代码生成插件）
 
 ## 快速开始
 
@@ -84,9 +101,6 @@ if (result.success()) {
 
 // 深度转换：开启 deepSeek（目标字段找不到时继续向嵌套对象中查找）+ failFast
 Result<Target> deep = AutoBind.deepConvert(source, Target.class);
-
-// 深度转换 + 字节码快速模式
-Result<Target> fast = AutoBind.deepFastConvert(source, Target.class);
 ```
 
 ### Bean 与 Map 互转
@@ -136,6 +150,139 @@ StatusEnum status = AutoBind.convertToEnum("SUCCESS", StatusEnum.class);
 ```java
 TargetWithGeneric<TargetWithGeneric.TargetWithGenericSub<Integer, List<String>, Map<String, Object>>> target =
         AutoBind.convert(genericSource, new TypeReference<TargetWithGeneric<TargetWithGeneric.TargetWithGenericSub<Integer, List<String>, Map<String, Object>>>() {});
+```
+
+## 实战示例
+
+### 示例 1：基础 bean 转换
+
+```java
+import cn.autobind.api.AutoBind;
+
+public class Demo {
+    public static void main(String[] args) {
+        UserSource source = new UserSource();
+        source.setName("张三");
+        source.setAge(25);
+
+        // 直接转换，失败抛异常
+        UserTarget target = AutoBind.convert(source, UserTarget.class);
+
+        // 安全转换，失败返回 Result 不抛异常
+        Result<UserTarget> result = AutoBind.safeConvert(source, UserTarget.class);
+        if (result.success()) {
+            System.out.println(result.instance().getName());
+        }
+    }
+}
+```
+
+### 示例 2：JSON 反序列化后的动态类型转换
+
+```java
+import cn.autobind.api.AutoBind;
+import cn.autobind.core.TypeReference;
+
+public class DynamicConversion {
+    public static void main(String[] args) {
+        // JSON 字符串 → 动态 Map → 目标对象（类型运行时才确定）
+        String json = "{\"name\":\"李四\",\"createTime\":\"2026-01-15 10:30:00\"}";
+        Map<String, Object> map = JSON.parseObject(json); // 任意 JSON 库
+
+        OrderTarget order = AutoBind.mapToBean(map, OrderTarget.class);
+        // createTime 自动按默认格式解析为 Date
+
+        // 带自定义日期格式
+        OrderTarget order2 = AutoBind.mapToBean(map, OrderTarget.class,
+                ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd HH:mm:ss"));
+    }
+}
+```
+
+### 示例 3：全局配置 + 字段注解合并
+
+```java
+import cn.autobind.api.AutoBind;
+import cn.autobind.core.config.ResolveConfigs;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+public class ConfigMerge {
+    public static class Source {
+        @AutoBindField(dateFormat = "yyyy/MM/dd")  // 字段注解：非默认格式
+        private Date birthday;
+
+        private BigDecimal amount;  // 无注解：走全局配置
+    }
+
+    public static void main(String[] args) {
+        Source source = new Source();
+        source.setBirthday(new Date());
+        source.setAmount(new BigDecimal("27.638"));
+
+        // 全局配置：scale=2 对无注解的 amount 生效；birthday 被字段注解覆盖
+        Result<Target> result = AutoBind.safeConvert(source, Target.class,
+                ResolveConfigs.defaultConfig().setScale(2).setRoundingMode(RoundingMode.HALF_UP));
+
+        // 合并语义：有注解字段全取注解值（全局被屏蔽）；无注解字段走全局值
+    }
+}
+```
+
+### 示例 4：日期 codec 性能（String ↔ Date/LocalDate）
+
+```java
+import cn.autobind.api.AutoBind;
+import java.time.LocalDate;
+import java.util.Date;
+
+public class DateCodec {
+    public static void main(String[] args) {
+        // 内置定长模式手写解析（year≥1970 快速路径，~100ns vs SDF ~1-2µs）
+        Date date = AutoBind.convertToDate("2026-05-15 12:34:56");
+        LocalDate localDate = AutoBind.convertToLocalDate("2026-05-15");
+
+        // 14 位紧凑格式
+        Date date2 = AutoBind.convertToDate("20260515123456");
+
+        // 历史日期（year<1970）自动回退 SDF 路径，行为一致
+        Date historical = AutoBind.convertToDate("1949-10-01 00:00:00");
+    }
+}
+```
+
+### 示例 5：自定义转换器 + SPI 扩展
+
+```java
+import cn.autobind.api.AutoBind;
+import cn.autobind.core.converter.Converter;
+
+public class CustomConverter {
+    public static class MoneySource {
+        private long cents;  // 分
+    }
+
+    public static class MoneyTarget {
+        private BigDecimal yuan;  // 元
+    }
+
+    public static void main(String[] args) {
+        // 全局注册：MoneySource → MoneyTarget
+        AutoBind.registerConverter(MoneySource.class, MoneyTarget.class, source -> {
+            MoneyTarget target = new MoneyTarget();
+            target.setYuan(BigDecimal.valueOf(source.getCents(), 2));
+            return target;
+        });
+
+        MoneySource source = new MoneySource();
+        source.setCents(12345);
+        MoneyTarget target = AutoBind.convert(source, MoneyTarget.class);
+        // target.yuan = 123.45
+
+        // 字段级自定义转换器（优先级高于全局注册）
+        // @AutoBindField(customConverter = MyFieldConverter.class)
+    }
+}
 ```
 
 ## 字段级配置 `@AutoBindField`
@@ -221,14 +368,12 @@ Target target = AutoBind.create()
 
 AutoBindBuilder builder = AutoBind.create();
 builder.failFast(true);
-builder.fastMode(true);   // 启用字节码生成优化
 ```
 
 `ResolveConfig` / `AutoBindResolveConfig` 主要配置项：
 
 | 配置项 | 说明 |
 |--------|------|
-| `fastMode` / `enableFastMode()` | 启用字节码生成（ByteBuddy + ASM）快速模式 |
 | `failFast` / `enableFailFast()` | 快速失败：转换失败直接抛异常 |
 | `deepSeek` / `enableDeepSeek()` | 目标字段缺失时向嵌套对象继续查找 |
 | `scale` / `setScale(int)` | 数值精度 |
@@ -240,7 +385,7 @@ builder.fastMode(true);   // 启用字节码生成优化
 | `customConverter` / `setCustomConverter(...)` | 自定义转换器类（覆盖内置转换器） |
 | `formatter` / `setFormatter(...)` | 全局格式化器 |
 | `validator` / `setValidator(...)` | 校验器 |
-| `validationEnable` / `disableValidation()` | 校验开关 |
+| `validationEnable` / `enableValidation()` / `disableValidation()` | 条件校验开关（EL 表达式） |
 
 字段注解与全局配置的合并优先级：`@AutoBindField` 字段级配置 > `ResolveConfig` 全局配置 > 内置默认值。
 
@@ -352,11 +497,18 @@ public class User {
 
 ### 字节码性能优化
 
-启用 `fastMode` 后，AutoBind 使用 ByteBuddy + ASM 为转换路径生成本地字节码，替代反射调用，适用于高吞吐转换场景。`autobind-example` 模块提供 JMH 基准测试（`AutoBindTestBenchmark`）可用于性能对比：
+AutoBind 默认启用字节码生成（ByteBuddy + ASM）：对满足前置条件的 bean→bean 转换生成直线式字节码（直接构造目标实例 → getter 读取 → 格式化渲染 → 转换器转换 → setter 写入），绕过中间 Map 与反射开销。`autobind-example` 模块提供 JMH 基准测试可用于性能对比：
+
+| 转换方向 | AutoBind (3线程) | fastjson2 参照 |
+|---------|-----------------|---------------|
+| bean→bean | ~372 ops/ms | ~350-420 ops/ms |
+| map→bean | ~276 ops/ms | ~600-620 ops/ms |
+| bean→map | ~266 ops/ms | ~605-620 ops/ms |
 
 ```bash
 cd autobind-example
-mvn archetype:generate  # 或参照模块内 JMH 配置直接运行 benchmark
+mvn clean install -DskipTests
+java -cp "target/classes:$(cat target/cp.txt)" cn.autobind.example.AutoBindTestBenchmark
 ```
 
 ## 项目结构
@@ -406,7 +558,7 @@ mvn clean install -pl autobind-core -am
 | 依赖 | 版本 | 用途 |
 |------|------|------|
 | Java | 8+ | 运行环境 |
-| ByteBuddy | 1.14.19 | 字节码生成（fastMode，内嵌 ASM） |
+| ByteBuddy | 1.14.19 | 字节码生成（内嵌 ASM） |
 | ASM | 9.6 | 字节码操作 |
 | Spring Framework | 5.3.23 | `ResolvableType` 泛型类型解析 |
 | fastjson | 2.0.64 | JSON 序列化辅助 |

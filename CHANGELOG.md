@@ -1,0 +1,76 @@
+# Changelog
+
+本项目所有重要变更都记录在此文件。
+
+格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+### 性能优化
+- **map→bean 转换优化**（`8bea922`）：消除每调用重复开销，2.7× 吞吐提升，分配率 -73%，并发安全修复
+- **bean→bean 直接转换字节码生成**（`bc62123`）：直线式字节码（无反射/无中间 Map），+40% 吞吐，-40% 分配
+- **日期快速 codec**（`4232f9f`）：内置定长模式手写解析/格式化（year≥1970 快速路径 + DST 守卫），bean→bean 2.8× 追平 fastjson
+- **扩大直接路径覆盖面**（`18aafb7`）：source 侧格式化渲染内联到字节码，带注解 bean→bean 不再回退两段式
+
+### 缺陷修复
+- **全局配置传导**（`c247e82`）：`ResolveConfig` 的 dateFormat/scale/roundingMode/decimalFormat/defaultValue/deepSeek/failFast/customConverter 现在真正作用于 bean 字段级转换
+- **转换实例隔离**（`c247e82`）：每次转换新建目标实例 + 独立 BeanValidator，修复集合/数组多次转换时后元素覆盖前元素
+- **source 侧注解生效**（`c247e82`）：bean→bean 中间 map 按 source 字段 `@AutoBindField` 渲染 dateFormat/scale/decimalFormat
+- **BeanClass 递归缓存**（`c247e82`）：嵌套 CHM computeIfAbsent 递归改为 get+putIfAbsent，修复 JDK 17 Recursive update
+- **BeanToMapInterceptor null 防护**（`c247e82`）：嵌套 bean 字段为 null 时字节码级判空，修复 NPE
+- **SqlDateConverter 擦除 CCE**（`c247e82`）：String→sql.Date/Timestamp 因泛型擦除强转恒 null 的修复
+- **AtomicConverter 成败判断**（`c247e82`）：六个分支成败写反导致原子类型转换必然失败
+- **ParameterizedTypeConverter 容器类查转换器**（`c247e82`）：Optional/ThreadLocal/CompletableFuture/引用类型全失败
+- **NumberConverter roundingMode 兜底**（`c247e82`）：四处空值兜底 HALF_UP，防止配置传导后 NPE
+- **AbstractResolvableConverter 父类链查找**（`c247e82`）：GregorianCalendar 等子类实例导致 Calendar 系转换全部失败
+- **NormalConverter Boolean 直传**（`bc62123`）：boolean 字段（Boolean→boolean/Boolean）直接报 "unsupport source type" 失败
+- **bean→map source 侧注解渲染**（`f98b9cc`）：独立 bean→map 路径输出原始 getter 值，与 beanToBean 中间 map 语义不一致
+- **渲染合并语义**（`c41d8c3`）：无注解字段全局配置格式化值生效（对齐 mapToBean 合并行为），beanToBean 保持仅注解渲染（避免 Date→Date 丢毫秒）
+
+### 语义增强
+- **enableValidation() 补入口**（`b0ec951`）：`@AutoBindField.condition` 条件校验特性从此可达（此前 validationEnable 永远 false）
+- **ResolveConfigs.create 合并语义文档**（`740b701`）：明确"无条件覆盖"（注解默认值同样屏蔽全局值）
+
+### 代码清理
+- **死代码删除 ~316 行**（`b0ec951`）：DirectConvertible/FieldEditor/FieldConverter/BeanFieldConverter/BeanFieldNode/CACHE_OBJECTS/doSearchFieldNodeByFieldName/beanFieldMap/注释掉的旧 appender
+- **DEFAULT_DATE_FORMAT 去重**（`b0ec951`）：迁入 Constants 公共常量类
+- **异常吞没注释 ×7**（`740b701`）：日期解析模式回退的 catch(Exception ignored) 加注释说明预期行为
+- **fastMode 移除**（`8439678`，用户提交）：去除 DefaultResolveConfig/DirectConvertInterceptor 等冗余类
+
+### 测试
+- 测试从 26 个（6 失败）增长到 **115 个全绿**
+- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）
+
+### 新增基准测试
+- `MapBeanBenchmark`：bean↔map vs fastjson2 对比
+- `ConversionCostBenchmark`：标量 vs 日期隔离诊断基准
+
+## [1.0-SNAPSHOT] - 初始版本
+
+### 核心功能
+- JavaBean 互转、Bean↔Map 互转、复杂嵌套转换
+- 完整泛型支持（TypeReference + Spring ResolvableType）
+- 丰富的内置转换器（数值/字符串/日期/枚举/数组/集合/原子类型）
+- 字段级配置 `@AutoBindField`（字段名映射/日期格式/精度舍入/默认值/EL 校验/格式化器）
+- Excel 集成 `@AutoBindExcelField` + `excelConvert`
+- 可扩展转换器（全局注册 + 字段级自定义 + SPI）
+- 安全转换 `safeConvert`/`deepConvert` 返回 `Result<T>`
+- 条件转换、批量转换、异步转换
+
+---
+
+**提交历史**（master 分支，按时间倒序）：
+
+| 提交 | 说明 |
+|------|------|
+| `18aafb7` | 扩大直接路径覆盖面：source 侧格式化渲染内联到字节码 |
+| `740b701` | 异常吞没注释 + ResolveConfigs.create 合并语义文档 |
+| `b0ec951` | 死代码删除 + validationEnable 补开启入口 + DEFAULT_DATE_FORMAT 去重 |
+| `8439678` | 去除多余的类 & 去除 fastMode 特性（用户提交） |
+| `c41d8c3` | source 侧格式渲染合并语义 |
+| `f98b9cc` | bean→map 路径 source 侧格式化注解渲染 |
+| `4232f9f` | 日期快速 codec |
+| `bc62123` | bean→bean 直接转换字节码生成 |
+| `c247e82` | 全局配置传导 + 6 项缺陷修复 + 56 测试 |
+| `8bea922` | map→bean 性能优化 + 并发安全 |
