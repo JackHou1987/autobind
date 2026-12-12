@@ -2,6 +2,7 @@ package cn.autobind.api;
 
 
 import cn.autobind.core.config.AutoBindResolveConfig;
+import cn.autobind.core.config.EnumMatchMode;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.config.ResolveConfigs;
 
@@ -40,6 +41,16 @@ public final class AutoBindBuilder {
         if (deepSeek) {
             config.enableDeepSeek();
         }
+        return this;
+    }
+
+    public AutoBindBuilder enumMatchMode(EnumMatchMode enumMatchMode) {
+        config.setEnumMatchMode(enumMatchMode);
+        return this;
+    }
+
+    public AutoBindBuilder enumValue(String enumValue) {
+        config.setEnumValue(enumValue);
         return this;
     }
 

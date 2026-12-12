@@ -181,7 +181,9 @@ public class BeanMappers {
                 .append(config.failFast()).append('|')
                 .append(config.validationEnable()).append('|')
                 .append(config.customConverter() == null ? "null" : config.customConverter().getClass().getName()).append('|')
-                .append(config.validator() == null ? "null" : String.valueOf(System.identityHashCode(config.validator())));
+                .append(config.validator() == null ? "null" : String.valueOf(System.identityHashCode(config.validator()))).append('|')
+                .append(config.enumMatchMode()).append('|')
+                .append(config.enumValue());
         if (config instanceof AutoBindResolveConfig) {
             AutoBindResolveConfig autoBindConfig = (AutoBindResolveConfig) config;
             fp.append('|').append(autoBindConfig.deepSeek()).append('|')

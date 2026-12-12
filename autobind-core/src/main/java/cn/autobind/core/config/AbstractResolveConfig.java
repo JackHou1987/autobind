@@ -42,8 +42,20 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
 
     private Converter<?, ?> customConverter;
 
+    /**
+     * 枚举转换匹配模式，默认 NAME
+     */
+    private EnumMatchMode enumMatchMode;
+
+    /**
+     * 枚举自定义匹配值（目标枚举常量字段名），空字符串表示未配置
+     */
+    private String enumValue;
+
     public AbstractResolveConfig() {
         validationEnable = false;
+        enumMatchMode = EnumMatchMode.NAME;
+        enumValue = "";
     }
 
     public AbstractResolveConfig(ResolveConfig resolveConfig) {
@@ -58,6 +70,8 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
         this.failFast = config.failFast();
         this.validationEnable = config.validationEnable();
         this.customConverter = config.customConverter();
+        this.enumMatchMode = config.enumMatchMode() != null ? config.enumMatchMode() : EnumMatchMode.NAME;
+        this.enumValue = config.enumValue() != null ? config.enumValue() : "";
     }
 
     @Override
@@ -179,6 +193,28 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
                 throw new IllegalStateException("create custom converter error");
             }
         }
+        return this;
+    }
+
+    @Override
+    public EnumMatchMode enumMatchMode() {
+        return enumMatchMode;
+    }
+
+    @Override
+    public ResolveConfig setEnumMatchMode(EnumMatchMode enumMatchMode) {
+        this.enumMatchMode = enumMatchMode != null ? enumMatchMode : EnumMatchMode.NAME;
+        return this;
+    }
+
+    @Override
+    public String enumValue() {
+        return enumValue;
+    }
+
+    @Override
+    public ResolveConfig setEnumValue(String enumValue) {
+        this.enumValue = enumValue != null ? enumValue : "";
         return this;
     }
 }
