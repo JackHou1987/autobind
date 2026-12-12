@@ -7,7 +7,6 @@ import cn.autobind.core.utils.TypeUtils;
 import java.io.File;
 import java.lang.ref.SoftReference;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.math.BigDecimal;
@@ -25,15 +24,20 @@ import java.time.OffsetDateTime;
 import java.time.OffsetTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Hashtable;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
@@ -46,6 +50,9 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.PriorityQueue;
+import java.util.Properties;
+import java.util.Queue;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.SortedSet;
@@ -53,8 +60,14 @@ import java.util.TimeZone;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.ConcurrentNavigableMap;
+import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -106,6 +119,15 @@ public class ResolvableConverters {
             AtomicLongArray.class, AtomicReferenceArray.class,
             AtomicLong.class, AtomicInteger.class, AtomicBoolean.class};
 
+    /**
+     * 可实例化的接口白名单：assignable 回溯仅放行 Spring CollectionFactory
+     * 支持实例化的接口（具体类一律有反射实例化兜底），
+     * 其余接口（如 BlockingQueue）不参与回溯，保持 converter not found 的明确失败语义
+     */
+    private static final Set<Class<?>> INSTANTIABLE_INTERFACES = new HashSet<>(Arrays.asList(
+            Collection.class, List.class, Set.class, SortedSet.class, NavigableSet.class,
+            Queue.class, Deque.class, Map.class, SortedMap.class, NavigableMap.class, ConcurrentMap.class));
+
     static {
         resolvableConverters.put(Collection.class, CollectionConverter.instance);
         resolvableConverters.put(List.class, CollectionConverter.instance);
@@ -119,6 +141,13 @@ public class ResolvableConverters {
         resolvableConverters.put(TreeSet.class, CollectionConverter.instance);
         resolvableConverters.put(HashSet.class, CollectionConverter.instance);
         resolvableConverters.put(CopyOnWriteArraySet.class, CollectionConverter.instance);
+        // Queue/Deque 族此前未注册，字段级转换报 converter not found
+        resolvableConverters.put(Queue.class, CollectionConverter.instance);
+        resolvableConverters.put(Deque.class, CollectionConverter.instance);
+        resolvableConverters.put(ArrayDeque.class, CollectionConverter.instance);
+        resolvableConverters.put(PriorityQueue.class, CollectionConverter.instance);
+        resolvableConverters.put(ConcurrentLinkedQueue.class, CollectionConverter.instance);
+        resolvableConverters.put(ConcurrentSkipListSet.class, CollectionConverter.instance);
         resolvableConverters.put(Map.class, MapConverter.instance);
         resolvableConverters.put(SortedMap.class, MapConverter.instance);
         resolvableConverters.put(NavigableMap.class, MapConverter.instance);
@@ -126,6 +155,14 @@ public class ResolvableConverters {
         resolvableConverters.put(HashMap.class, MapConverter.instance);
         resolvableConverters.put(LinkedHashMap.class, MapConverter.instance);
         resolvableConverters.put(ConcurrentHashMap.class, MapConverter.instance);
+        // 并发/遗留 Map 容器此前未注册，字段级转换报 converter not found
+        resolvableConverters.put(ConcurrentMap.class, MapConverter.instance);
+        resolvableConverters.put(ConcurrentNavigableMap.class, MapConverter.instance);
+        resolvableConverters.put(ConcurrentSkipListMap.class, MapConverter.instance);
+        resolvableConverters.put(Hashtable.class, MapConverter.instance);
+        resolvableConverters.put(Properties.class, MapConverter.instance);
+        resolvableConverters.put(WeakHashMap.class, MapConverter.instance);
+        resolvableConverters.put(IdentityHashMap.class, MapConverter.instance);
         for (Class<?> dateType : DATE_TYPES) {
             resolvableConverters.put(dateType, DateConverter.instance);
         }
@@ -163,15 +200,59 @@ public class ResolvableConverters {
         if (valueResolver != null) {
             return valueResolver;
         }
+        // 未精确命中时一次性解析并缓存：assignable/数组/枚举/JavaBean 的结果
+        // 都落入注册表，后续同 target 精确命中，热路径零遍历
+        return resolvableConverters.computeIfAbsent(targetClass, ResolvableConverters::resolveConverter);
+    }
+
+    /**
+     * 精确匹配未命中时的解析顺序：
+     * <ol>
+     * <li>assignable 回溯（如 Deque/自定义 List 子类 → CollectionConverter）：
+     *     Object.class 仅精确匹配生效、永不参与回溯，否则会拦截一切类型</li>
+     * <li>数组 → ArrayConverter</li>
+     * <li>枚举 → EnumConverter</li>
+     * <li>JavaBean → JavaBeanConverter</li>
+     * <li>其余返回 null（computeIfAbsent 对 null 不缓存，保持原有"找不到转换器"语义）</li>
+     * </ol>
+     */
+    private static ResolvableConverter resolveConverter(Class<?> targetClass) {
+        if (!targetClass.isInterface() || INSTANTIABLE_INTERFACES.contains(targetClass)) {
+            ResolvableConverter assignable = findMostSpecificAssignable(targetClass);
+            if (assignable != null) {
+                return assignable;
+            }
+        }
         if (TypeUtils.isArrayClass(targetClass)) {
-            return resolvableConverters.computeIfAbsent(targetClass, (key) -> ArrayConverter.instance);
+            return ArrayConverter.instance;
         } else if (TypeUtils.isEnumClass(targetClass)) {
-            return resolvableConverters.computeIfAbsent(targetClass, (key) -> EnumConverter.instance);
+            return EnumConverter.instance;
         } else if (TypeUtils.isJavaBeanClass(targetClass)) {
-            return resolvableConverters.computeIfAbsent(targetClass, (key) -> JavaBeanConverter.instance);
+            return JavaBeanConverter.instance;
         } else {
             return null;
         }
+    }
+
+    /**
+     * 在注册表中查找 targetClass 的 assignable 命中，多命中时取最具体 key
+     * （key 是其他命中 key 的子类时覆盖；兄弟关系保持首个命中）。
+     * 遍历为只读弱一致，处于外层 computeIfAbsent 映射函数内也不产生同 map 写操作，无递归风险
+     */
+    private static ResolvableConverter findMostSpecificAssignable(Class<?> targetClass) {
+        ResolvableConverter best = null;
+        Class<?> bestKey = null;
+        for (Map.Entry<Class<?>, ResolvableConverter> entry : resolvableConverters.entrySet()) {
+            Class<?> key = entry.getKey();
+            if (key == Object.class || !key.isAssignableFrom(targetClass)) {
+                continue;
+            }
+            if (bestKey == null || bestKey.isAssignableFrom(key)) {
+                bestKey = key;
+                best = entry.getValue();
+            }
+        }
+        return best;
     }
 
     /**
@@ -187,22 +268,9 @@ public class ResolvableConverters {
         if (typeInfo.getType() instanceof TypeVariable
                 || typeInfo.getType() instanceof WildcardType) {
             return VariableConverter.instance;
-        } else {
-            Class<?> targetTypeClass = typeInfo.resolve();
-            ResolvableConverter valueResolver = resolvableConverters.get(targetTypeClass);
-            if (valueResolver != null) {
-                return valueResolver;
-            }
-            if (TypeUtils.isArrayClass(targetTypeClass)) {
-                return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> ArrayConverter.instance);
-            } else if (TypeUtils.isEnumClass(targetTypeClass)) {
-                return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> EnumConverter.instance);
-            } else if (TypeUtils.isJavaBeanClass(targetTypeClass)) {
-                return resolvableConverters.computeIfAbsent(targetTypeClass, (key) -> JavaBeanConverter.instance);
-            } else {
-                return null;
-            }
         }
+        // resolve() 为 null（类型不可解析）时返回 null，不再触发注册表的 get(null) NPE
+        return getConverter(typeInfo.resolve());
     }
 
 }

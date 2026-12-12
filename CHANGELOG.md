@@ -39,6 +39,16 @@
 - **EnumConverter 大小写兜底**：名称精确匹配失败后忽略大小写匹配（"active" 可命中 ACTIVE），精确匹配优先级不变
 - **EnumConverter defaultValue 兜底**：匹配失败且配置 defaultValue 时按名称/序号兜底定位（null 源已由上层入口覆盖，本次补齐非空源无匹配场景）
 
+### 语义增强（第二批）
+- **ResolvableConverters assignable 路由升级**：精确匹配未命中时按最具体 key 回溯（Deque/自定义 List 子类 → CollectionConverter 等），回溯结果缓存进注册表，热路径零遍历；`Object.class` 仅精确匹配生效、永不参与回溯（否则拦截一切类型）；白名单外的接口（如 BlockingQueue）不回溯，保持 converter not found 的明确失败语义
+- **集合/Map 家族注册补全**：Queue/Deque/ArrayDeque/PriorityQueue/ConcurrentLinkedQueue/ConcurrentSkipListSet 与 ConcurrentMap/ConcurrentNavigableMap/ConcurrentSkipListMap/Hashtable/Properties/WeakHashMap/IdentityHashMap 共 13 个此前缺失的目标类型
+- **TypeUtils 实例化预分派**：Spring CollectionFactory 的接口枚举不含 Deque/Queue/ConcurrentNavigableMap（仅具体类有反射兜底），createCollection/createMap 按接口预分派补齐
+- **SPI Converter source 侧 assignable 回溯**：注册键为声明类型（如 Number.class）时运行时子类源（Integer）可命中；最具体注册键优先；注册/覆盖时失效 assignable 匹配缓存；target 侧保持精确——converter 返回类型无法保证是 target 子类，回溯会引入 ClassCastException 风险
+- **getConverter(TypeInfo) 消除 NPE**：resolve() 为 null 时返回 null，不再触发注册表 get(null)；两个 getConverter 重载收敛为单一解析路径
+
+### 测试（第二批）
+- 新增 `AssignableRoutingTest`（9）：Queue/Deque 族、并发与遗留 Map 族、自定义 List 子类 assignable 回溯、SPI source 回溯/最具体键/缓存失效/target 不回溯、精确路由回归
+
 ### 代码清理
 - **死代码删除 ~316 行**（`b0ec951`）：DirectConvertible/FieldEditor/FieldConverter/BeanFieldConverter/BeanFieldNode/CACHE_OBJECTS/doSearchFieldNodeByFieldName/beanFieldMap/注释掉的旧 appender
 - **DEFAULT_DATE_FORMAT 去重**（`b0ec951`）：迁入 Constants 公共常量类
@@ -46,8 +56,8 @@
 - **fastMode 移除**（`8439678`，用户提交）：去除 DefaultResolveConfig/DirectConvertInterceptor 等冗余类
 
 ### 测试
-- 测试从 26 个（6 失败）增长到 **134 个全绿**
-- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）
+- 测试从 26 个（6 失败）增长到 **143 个全绿**
+- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）、`AssignableRoutingTest`（9）
 
 ### 新增基准测试
 - `MapBeanBenchmark`：bean↔map vs fastjson2 对比

@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentNavigableMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -310,11 +312,30 @@ public class TypeUtils {
         }
     }
 
+    /**
+     * 创建集合实例：Spring CollectionFactory 的接口枚举不含 Deque/Queue（仅具体类有反射兜底），
+     * 此处先按接口预分派，其余交由 Spring（Collection/List/Set/SortedSet/NavigableSet 枚举 + 具体类反射）
+     */
     public static Collection<Object> createCollection(Class<?> collectionType) {
+        if (collectionType.isInterface()) {
+            if (Deque.class == collectionType) {
+                return new ArrayDeque<>(16);
+            }
+            if (Queue.class == collectionType) {
+                return new LinkedList<>();
+            }
+        }
         return CollectionFactory.createCollection(collectionType, 16);
     }
 
+    /**
+     * 创建 Map 实例：Spring CollectionFactory 的接口枚举不含 ConcurrentNavigableMap，
+     * 此处先按接口预分派，其余交由 Spring（Map/SortedMap/NavigableMap/ConcurrentMap 枚举 + 具体类反射）
+     */
     public static Map<Object, Object> createMap(Class<?> mapType) {
+        if (mapType.isInterface() && ConcurrentNavigableMap.class == mapType) {
+            return new ConcurrentSkipListMap<>();
+        }
         return CollectionFactory.createMap(mapType, 16);
     }
 
