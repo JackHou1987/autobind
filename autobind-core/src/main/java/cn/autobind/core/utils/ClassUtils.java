@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.springframework.core.ResolvableType;
-
 
 /**
  * @Description: TODO
@@ -52,22 +50,11 @@ public class ClassUtils {
     }
 
     public static Class<?> getArrayClass(Class<?> componentClass, int dimension) {
-        if (dimension <= 0) {
+        if (componentClass == null || dimension <= 0) {
             throw new IllegalStateException("array dimension less than zero");
-        } else {
-            return getArrayClass(ResolvableType.forClass(componentClass), dimension);
         }
-    }
-
-    private static Class<?> getArrayClass(ResolvableType arrayType, int dimension) {
-        if (arrayType == null) {
-            return null;
-        }
-        if (dimension <= 0) {
-            return arrayType.resolve();
-        } else {
-            return getArrayClass(ResolvableType.forArrayComponent(arrayType), --dimension);
-        }
+        // Array.newInstance(int[] dimensions 重载) 构建 N 维数组类，替代 ResolvableType.forClass/forArrayComponent 递归
+        return Array.newInstance(componentClass, new int[dimension]).getClass();
     }
 
     public static int getArrayTypeDimension(Type type) {
