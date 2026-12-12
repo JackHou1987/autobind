@@ -4,10 +4,8 @@
 package cn.autobind.core.converter;
 
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 import cn.autobind.core.*;
 import cn.autobind.core.config.ResolveConfigs;
@@ -19,8 +17,6 @@ import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;
 import com.google.common.base.Strings;
-
-import java.util.Optional;
 
 
 /**
@@ -47,18 +43,6 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
             }
         }
         ResolveConfig config = resolveConfig != null ? resolveConfig : ResolveConfigs.defaultConfig();
-        // Optional 源解包：仅当目标为标量（数值/字符串/日期/枚举等）时解包值继续转换；
-        // empty 源返回 null（包装类型字段语义）；目标为 Optional/bean/map/集合/数组时
-        // 不解包，保留容器与结构语义（OptionalConverter 与 JavaBeanConverter 自行处理）
-        if (source instanceof Optional && isScalarTarget(targetType)) {
-            Optional<?> sourceOptional = CastUtils.castSafe(source);
-            if (!sourceOptional.isPresent()) {
-                return DefaultResult.successResult();
-            }
-            Object value = sourceOptional.get();
-            Result<Object> result = doConvert(value, targetType, config);
-            return compatible(CastUtils.castSafe(result), config, targetType);
-        }
         if (source == null) {
             Result<T> result;
             if (!Strings.isNullOrEmpty(config.defaultValue())) {
@@ -81,24 +65,6 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
                 return DefaultResult.successResult(customConverter.convert(source));
             }
         }
-    }
-
-    /**
-     * 判断目标类型是否为标量（数值/字符串/日期/枚举/原子等叶子类型），
-     * 标量目标允许 Optional 源解包后直接转换；
-     * 结构化目标（bean/map/集合/数组/Optional）保留容器语义不解包
-     */
-    private boolean isScalarTarget(TypeInfo targetType) {
-        Class<?> targetClass = targetType.resolve();
-        if (targetClass == null) {
-            return false;
-        }
-        if (targetClass.isArray() || Map.class.isAssignableFrom(targetClass)
-                || Collection.class.isAssignableFrom(targetClass)
-                || targetClass == Optional.class) {
-            return false;
-        }
-        return !TypeUtils.isJavaBeanClass(targetClass);
     }
 
     /**

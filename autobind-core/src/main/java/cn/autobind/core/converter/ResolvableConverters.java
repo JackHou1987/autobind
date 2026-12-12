@@ -136,13 +136,7 @@ public class ResolvableConverters {
             resolvableConverters.put(numberType, NumberConverter.instance);
         }
         for (Class<?> genericType : genericTypes) {
-            // Optional 由 OptionalConverter 专门处理：覆盖裸类型、元素类型解析、
-            // Optional 源解包与 empty 语义；其余泛型容器仍走 ParameterizedTypeConverter
-            if (genericType == Optional.class) {
-                resolvableConverters.put(genericType, OptionalConverter.instance);
-            } else {
-                resolvableConverters.put(genericType, ParameterizedTypeConverter.instance);
-            }
+            resolvableConverters.put(genericType, ParameterizedTypeConverter.instance);
         }
         for (Class<?> stringType : stringTypes) {
             resolvableConverters.put(stringType, StringConverter.instance);

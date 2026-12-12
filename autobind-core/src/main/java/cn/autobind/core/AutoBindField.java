@@ -79,18 +79,6 @@ public @interface AutoBindField {
      */
     boolean deepSeek() default false;
 
-    /**
-     * 枚举转换匹配模式：NAME（按名称精确匹配，默认）/ ORDINAL（按序号匹配）/ IGNORE_CASE（名称忽略大小写匹配）；
-     * 仅对枚举目标字段生效
-     */
-    cn.autobind.core.config.EnumMatchMode enumMatchMode() default cn.autobind.core.config.EnumMatchMode.NAME;
-
-    /**
-     * 枚举自定义匹配值：目标枚举常量的字段名（如 "code"），
-     * 非空时枚举转换按该字段值匹配而非名称/序号；默认空字符串表示未配置
-     */
-    String enumValue() default "";
-
     enum Formatter {
         
         NONE,           // 不使用特殊转换器

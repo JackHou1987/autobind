@@ -96,8 +96,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
             config.setDecimalFormat(autoBind.decimalFormat());
             config.setCustomConverter(autoBind.customConverter());
             config.setFormatter(autoBind.formatter());
-            config.setEnumMatchMode(autoBind.enumMatchMode());
-            config.setEnumValue(autoBind.enumValue());
         }
         return config;
     }
@@ -122,8 +120,6 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
             config.setDecimalFormat(autoBind.decimalFormat());
             config.setCustomConverter(autoBind.customConverter());
             config.setFormatter(autoBind.formatter());
-            config.setEnumMatchMode(autoBind.enumMatchMode());
-            config.setEnumValue(autoBind.enumValue());
         }
         return config;
     }
