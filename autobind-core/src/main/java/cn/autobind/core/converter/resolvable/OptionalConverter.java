@@ -44,31 +44,21 @@ public class OptionalConverter extends AbstractResolvableConverter {
 
     @Override
     public <T> Result<T> convert(Object source, TypeInfo targetType, ResolveConfig config) {
-        // Optional 目标必须本转换器亲自处理：源解包、元素类型解析、
-        // 裸类型透传等语义无法由基类的通用路径（SPI/内置 doConvert）表达，
-        // 因此覆盖 convert 而非 doConvert，避免 SPI 命中时绕过 Optional 语义
+        // 本转换器只处理目标类型为 Optional 的场景（注册表按目标类型查表），
+        // 覆盖 convert 而非 doConvert，避免 SPI 命中时绕过 Optional 语义。
+        // 源是否为 Optional 决定是否需要解包：
+        // Optional 源 → 解包后按目标元素类型转换；非 Optional 源 → 直接按元素类型转换包装
         if (source instanceof Optional) {
             Optional<?> sourceOptional = CastUtils.castSafe(source);
-            if (targetType != null && targetType.resolve() == Optional.class) {
-                if (!sourceOptional.isPresent()) {
-                    return DefaultResult.successResult(CastUtils.castSafe(Optional.empty()));
-                }
-                Result<Object> elementResult = convertElement(sourceOptional.get(), targetType, config);
-                if (!elementResult.success()) {
-                    return CastUtils.castSafe(compatibleError(elementResult, config, targetType));
-                }
-                return DefaultResult.successResult(CastUtils.castSafe(elementResult.instance()));
-            }
             if (!sourceOptional.isPresent()) {
-                // empty 源 → 目标为包装类型/bean 时 null，基本类型返回对应 0 值
-                return DefaultResult.successResult();
+                // empty 源 → Optional.empty，保持容器语义
+                return DefaultResult.successResult(CastUtils.castSafe(Optional.empty()));
             }
-            Object value = sourceOptional.get();
-            Result<Object> result = convertToTargetType(value, targetType, config);
-            if (result == null || !result.success()) {
-                return CastUtils.castSafe(compatibleError(result, config, targetType));
+            Result<Object> elementResult = convertElement(sourceOptional.get(), targetType, config);
+            if (!elementResult.success()) {
+                return CastUtils.castSafe(compatibleError(elementResult, config, targetType));
             }
-            return DefaultResult.successResult(CastUtils.castSafe(result.instance()));
+            return DefaultResult.successResult(CastUtils.castSafe(elementResult.instance()));
         }
         if (source == null) {
             return DefaultResult.successResult(CastUtils.castSafe(Optional.empty()));
@@ -122,21 +112,6 @@ public class OptionalConverter extends AbstractResolvableConverter {
             return DefaultResult.errorResult(result == null ? "can not convert source to target" : result.resultMsg());
         }
         return DefaultResult.successResult(Optional.ofNullable(result.instance()));
-    }
-
-    /**
-     * 解包后的值按目标类型转换。
-     * 找不到目标转换器时透传，与 ObjectConverter 语义一致。
-     */
-    private Result<Object> convertToTargetType(Object source, TypeInfo targetType, ResolveConfig config) {
-        if (targetType == null || targetType.emptyType() || targetType.resolve() == null) {
-            return DefaultResult.successResult(source);
-        }
-        ResolvableConverter converter = ResolvableConverters.getConverter(targetType.resolve());
-        if (converter == null) {
-            return DefaultResult.successResult(source);
-        }
-        return converter.convert(source, targetType, config);
     }
 
     /**
