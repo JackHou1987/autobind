@@ -5,7 +5,7 @@ import cn.autobind.core.bean.AbstractBeanField;
 import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.validator.Condition;
 import cn.autobind.core.validator.Conditions;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.lang.reflect.Field;
 import java.math.RoundingMode;
@@ -31,7 +31,7 @@ public class AutoBindFieldImpl extends AbstractBeanField {
             throw new IllegalStateException("AutoBindField is required");
         }
         if (autoBindField != null) {
-            if (!Strings.isNullOrEmpty(autoBindField.fieldName())) {
+            if (!StringUtils.isNullOrEmpty(autoBindField.fieldName())) {
                 displayName = autoBindField.fieldName();
             } else {
                 displayName = field.getName();

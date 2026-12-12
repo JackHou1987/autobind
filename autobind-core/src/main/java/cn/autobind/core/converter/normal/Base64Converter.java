@@ -6,7 +6,7 @@ import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.AutoBindField.Formatter;
 import cn.autobind.core.converter.Converter;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -29,12 +29,12 @@ public class Base64Converter implements Converter<String, String> {
 
     @Override
     public String convert(String source) {
-        if (Strings.isNullOrEmpty(source)) {
+        if (StringUtils.isNullOrEmpty(source)) {
             return null;
         }
         try {
             Charset charset;
-            if (Strings.isNullOrEmpty(resolveConfig.charset())) {
+            if (StringUtils.isNullOrEmpty(resolveConfig.charset())) {
                 charset = StandardCharsets.UTF_8;
             } else {
                 charset = Charset.forName(resolveConfig.charset());

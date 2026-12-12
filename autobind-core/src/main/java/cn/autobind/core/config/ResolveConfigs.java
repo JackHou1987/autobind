@@ -2,7 +2,7 @@ package cn.autobind.core.config;
 
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.ResolveConfig;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.lang.annotation.Annotation;
 
@@ -43,7 +43,7 @@ public class ResolveConfigs {
         try {
             Annotation annotation = (Annotation) fieldAnnotation;
             String annotationSimpleName = annotation.annotationType().getSimpleName();
-            if (Strings.isNullOrEmpty(annotationSimpleName) || !annotationSimpleName.startsWith("AutoBind")) {
+            if (StringUtils.isNullOrEmpty(annotationSimpleName) || !annotationSimpleName.startsWith("AutoBind")) {
                 return new AutoBindFieldResolveConfig(resolveConfig);
             }
             ResolveConfig config = new AutoBindFieldResolveConfig(resolveConfig);

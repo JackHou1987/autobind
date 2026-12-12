@@ -8,7 +8,7 @@ import java.util.Map;
 
 import cn.autobind.core.TypeInfo;
 import cn.autobind.core.utils.TypeUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 
 /**
@@ -125,7 +125,7 @@ public abstract class AbstractTypeInfo implements TypeInfo {
             return genericType;
         }
         String typeName = genericType.getType().getTypeName();
-        if (Strings.isNullOrEmpty(typeName)) {
+        if (StringUtils.isNullOrEmpty(typeName)) {
             return Types.object();
         } else {
             TypeInfo actualType = variableContext.get(typeName);

@@ -5,7 +5,7 @@ import cn.autobind.core.AutoBindField.Formatter;
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.utils.CastUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.util.Optional;
 
@@ -82,7 +82,7 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
         AutoBindResolveConfig config = new AutoBindFieldResolveConfig(this);
         if (autoBind != null) {
             boolean deepSeek = config.deepSeek() && autoBind.deepSeek();
-            if (!Strings.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
+            if (!StringUtils.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
                 deepSeek = false;
             }
             if (deepSeek) {
@@ -106,7 +106,7 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
         AutoBindField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindField.class);
         if (autoBind != null) {
             boolean deepSeek = config.deepSeek() && autoBind.deepSeek();
-            if (!Strings.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
+            if (!StringUtils.isNullOrEmpty(autoBind.fieldName()) && autoBind.fieldName().contains(".")) {
                 deepSeek = false;
             }
             if (deepSeek) {

@@ -6,7 +6,7 @@ import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.AutoBindField.Formatter;
 import cn.autobind.core.converter.Converter;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -30,7 +30,7 @@ public class URLConverter implements Converter<String, String> {
     @Override
     public String convert(String source) {
         try {
-            if (Strings.isNullOrEmpty(source)) {
+            if (StringUtils.isNullOrEmpty(source)) {
                 return null;
             }
             if (!(resolveConfig instanceof AutoBindResolveConfig)) {

@@ -2,7 +2,7 @@ package cn.autobind.excel;
 
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.exception.AutoBindException;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 
 import java.io.File;
@@ -20,7 +20,7 @@ public class ExcelReader implements Converter<String, List<Map<String, Object>>>
 
     @Override
     public List<Map<String, Object>> convert(String path) {
-        if (Strings.isNullOrEmpty(path)) {
+        if (StringUtils.isNullOrEmpty(path)) {
             return Collections.emptyList();
         } else {
             File file = new File(path);

@@ -4,8 +4,7 @@ import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.mapper.BeanMapper;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.result.Result;
-import com.google.common.base.Strings;
-import org.apache.commons.collections4.CollectionUtils;
+import cn.autobind.core.utils.StringUtils;
 import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
@@ -67,7 +66,7 @@ public class BeanValidator<T> {
     }
 
     private List<String> doValidate() {
-        if (CollectionUtils.isEmpty(internalValidators)) {
+        if ((internalValidators == null || internalValidators.isEmpty())) {
             return Collections.emptyList();
         }
         List<String> errorMsg = new ArrayList<>();
@@ -87,11 +86,11 @@ public class BeanValidator<T> {
     public Result<T> validate() {
         List<String> errorMsgs = doValidate();
         T instance = target;
-        if (CollectionUtils.isEmpty(errorMsgs)) {
+        if ((errorMsgs == null || errorMsgs.isEmpty())) {
             return DefaultResult.successResult(instance);
         } else {
             String errorMsg = errorMsgs.get(0);
-            if (Strings.isNullOrEmpty(errorMsg)) {
+            if (StringUtils.isNullOrEmpty(errorMsg)) {
                 return DefaultResult.successResult(instance);
             } else {
                 return DefaultResult.errorResult(instance, errorMsg);

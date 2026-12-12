@@ -4,7 +4,7 @@ import cn.autobind.core.AutoBindField;
 import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.exception.AutoBindException;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -35,7 +35,7 @@ public class BeanFields {
                 Class<? extends Annotation> annotationClass = AutoBindField.class;
                 for (Annotation annotation : fieldAnnotations) {
                     String annotationSimpleName = annotation.annotationType().getSimpleName();
-                    if (!Strings.isNullOrEmpty(annotationSimpleName) && annotationSimpleName.startsWith("AutoBind")) {
+                    if (!StringUtils.isNullOrEmpty(annotationSimpleName) && annotationSimpleName.startsWith("AutoBind")) {
                         annotationClass = annotation.annotationType();
                         break;
                     }

@@ -16,9 +16,8 @@ import cn.autobind.core.*;
 import cn.autobind.core.utils.*;
 import cn.autobind.core.validator.BeanValidator;
 import cn.autobind.core.validator.Validator;
-import org.apache.commons.collections4.MapUtils;
 
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 
 /**
@@ -194,7 +193,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      */
     private FieldPlan[] buildFieldPlans(ResolveConfig config) {
         Map<String, BeanField> fieldNameMap = beanClass.getAllFields();
-        if (MapUtils.isEmpty(fieldNameMap)) {
+        if ((fieldNameMap == null || fieldNameMap.isEmpty())) {
             return NO_FIELD_PLANS;
         }
         List<FieldPlan> fieldPlans = new ArrayList<>(fieldNameMap.size());
@@ -236,7 +235,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * 字符串往返丢失毫秒精度）。
      */
     public static void renderSourceFieldAnnotations(Object source, Map<String, Object> sourceMap, ResolveConfig config) {
-        if (source == null || MapUtils.isEmpty(sourceMap)) {
+        if (source == null || (sourceMap == null || sourceMap.isEmpty())) {
             return;
         }
         Class<?> sourceClass = source.getClass();
@@ -277,11 +276,11 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             }
             // dateFormat 为空或与默认值相同时不渲染，
             // 避免 Date→Date 转换被多余地字符串往返而丢失毫秒精度
-            if (!Strings.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat) && value instanceof Date) {
+            if (!StringUtils.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat) && value instanceof Date) {
                 sourceMap.put(key, CastUtils.formatDate(value, dateFormat));
             } else if (scale > 0 && value instanceof Number) {
                 sourceMap.put(key, CastUtils.setNumberScale(value, scale, roundingMode));
-            } else if (!Strings.isNullOrEmpty(decimalFormat) && value instanceof Number) {
+            } else if (!StringUtils.isNullOrEmpty(decimalFormat) && value instanceof Number) {
                 sourceMap.put(key, CastUtils.decimalFormat((Number) value, decimalFormat));
             }
         }
@@ -295,9 +294,9 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
             return false;
         }
         String dateFormat = config.dateFormat();
-        return (!Strings.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat)
+        return (!StringUtils.isNullOrEmpty(dateFormat) && !Constants.DEFAULT_DATE_FORMAT.equals(dateFormat)
                 || config.scale() > 0
-                || !Strings.isNullOrEmpty(config.decimalFormat()));
+                || !StringUtils.isNullOrEmpty(config.decimalFormat()));
     }
 
     /**
@@ -310,7 +309,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
                 AutoBindField autoBindField = (AutoBindField) fieldAnnotation;
                 if (!Constants.DEFAULT_DATE_FORMAT.equals(autoBindField.dateFormat())
                         || autoBindField.scale() > 0
-                        || !Strings.isNullOrEmpty(autoBindField.decimalFormat())) {
+                        || !StringUtils.isNullOrEmpty(autoBindField.decimalFormat())) {
                     return true;
                 }
             }
@@ -323,7 +322,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
 
     protected Object getValue(String keyName, Map<String, Object> source, boolean deepSeek) {
-        if (Strings.isNullOrEmpty(keyName) || MapUtils.isEmpty(source)) {
+        if (StringUtils.isNullOrEmpty(keyName) || (source == null || source.isEmpty())) {
             return null;
         }
         if (keyName.contains(".")) {
@@ -381,7 +380,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * 供原校验路径与直接转换生成代码共用
      */
     public static String buildFieldErrorMsg(String resultMsg, String fieldName) {
-        if (Strings.isNullOrEmpty(resultMsg)) {
+        if (StringUtils.isNullOrEmpty(resultMsg)) {
             return fieldName + ".bind error";
         }
         return fieldName + "." + resultMsg;
@@ -393,7 +392,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
      * @param: 本次调用的校验器、错误信息、对应字段
      */
     private void reportFieldConvertError(BeanValidator<T> beanValidator, String resultMsg, String fieldName) {
-        if (Strings.isNullOrEmpty(fieldName)) {
+        if (StringUtils.isNullOrEmpty(fieldName)) {
             return;
         }
         beanValidator.addGlobalValidator((t, errors) -> errors.collectError(fieldName, buildFieldErrorMsg(resultMsg, fieldName)));

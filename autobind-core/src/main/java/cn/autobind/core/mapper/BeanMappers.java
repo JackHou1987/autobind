@@ -13,7 +13,7 @@ import cn.autobind.core.mapper.interceptor.MapToBeanInterceptor;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.ClassFileVersion;
 import net.bytebuddy.asm.AsmVisitorWrapper;

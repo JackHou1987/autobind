@@ -10,14 +10,14 @@ import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.ClassUtils;
 import cn.autobind.core.utils.Constants;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 import net.bytebuddy.dynamic.scaffold.InstrumentedType;
 import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.implementation.bytecode.ByteCodeAppender;
 import net.bytebuddy.jar.asm.Label;
 import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.jar.asm.Opcodes;
-import org.springframework.asm.Type;
+import org.objectweb.asm.Type;
 
 import java.lang.reflect.Method;
 import java.math.RoundingMode;
@@ -386,7 +386,7 @@ public class DirectConversionInterceptor implements Implementation {
                     this.renderPattern = null;
                     this.renderScale = af.scale();
                     this.renderRoundingMode = af.roundingMode();
-                } else if (!Strings.isNullOrEmpty(af.decimalFormat())) {
+                } else if (!StringUtils.isNullOrEmpty(af.decimalFormat())) {
                     this.renderKind = RenderKind.DECIMAL_FORMAT;
                     this.renderPattern = af.decimalFormat();
                     this.renderScale = 0;

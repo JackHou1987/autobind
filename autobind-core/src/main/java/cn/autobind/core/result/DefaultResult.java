@@ -4,7 +4,6 @@
 package cn.autobind.core.result;
 
 import cn.autobind.core.utils.Constants;
-import com.alibaba.fastjson.JSONObject;
 
 
 /**
@@ -85,7 +84,7 @@ public class DefaultResult<T> implements Result<T> {
     @Override
     public String toString() {
         return "DefaultResult [success=" + success + ", resultMsg=" + resultMsg
-                + ", instance=" + JSONObject.toJSONString(instance) + "]";
+                + ", instance=" + instance + "]";
     }
 
     public void error(String errorMsg) {

@@ -11,7 +11,6 @@ import cn.autobind.core.type.Types;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.ServiceLoaderUtils;
-import org.apache.commons.collections4.MapUtils;
 
 
 /**
@@ -70,7 +69,7 @@ public class ConverterProvider {
             return null;
         }
         Map<Class<?>, Converter<?, ?>> targetMap = converterMap.get(mostSpecificSource);
-        if (MapUtils.isEmpty(targetMap)) {
+        if ((targetMap == null || targetMap.isEmpty())) {
             return null;
         }
         Converter<?, ?> matched = targetMap.get(targetClass);
@@ -82,7 +81,7 @@ public class ConverterProvider {
 
     private Converter<?, ?> lookupExact(Class<?> sourceClass, Class<?> targetClass) {
         Map<Class<?>, Converter<?, ?>> targetConverterMap = converterMap.get(sourceClass);
-        if (MapUtils.isEmpty(targetConverterMap)) {
+        if ((targetConverterMap == null || targetConverterMap.isEmpty())) {
             return null;
         }
         return targetConverterMap.get(targetClass);

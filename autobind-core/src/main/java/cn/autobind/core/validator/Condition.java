@@ -1,6 +1,6 @@
 package cn.autobind.core.validator;
 
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 /**
  * @author houqq
@@ -31,6 +31,6 @@ public class Condition {
     }
 
     public boolean isEmpty() {
-        return Strings.isNullOrEmpty(condition);
+        return StringUtils.isNullOrEmpty(condition);
     }
 }

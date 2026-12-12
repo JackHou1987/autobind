@@ -12,16 +12,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ConcurrentNavigableMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import com.google.common.base.Strings;
-import org.springframework.core.CollectionFactory;
 import org.springframework.core.ResolvableType;
-import org.springframework.util.ReflectionUtils;
 
 
 
@@ -167,10 +165,10 @@ public class TypeUtils {
      * @return: Object
      */
     public static Object getOrDefaultValue(Object value, String defaultValue) {
-        if (Strings.isNullOrEmpty(defaultValue)) {
+        if (StringUtils.isNullOrEmpty(defaultValue)) {
             return value;
         }
-        if (value == null && !Strings.isNullOrEmpty(defaultValue)) {
+        if (value == null && !StringUtils.isNullOrEmpty(defaultValue)) {
             return defaultValue;
         } else {
             return value;
@@ -236,7 +234,7 @@ public class TypeUtils {
                 return false;
             }
             AtomicBoolean found = new AtomicBoolean(false);
-            ReflectionUtils.doWithFields(cls, (field) -> {
+            ReflectionTools.doWithFields(cls, (field) -> {
                 if (!Modifier.isStatic(field.getModifiers())) {
                     Method getterMethod = findGetterMethod(field);
                     Method setterMethod = findSetterMethod(field);
@@ -299,7 +297,7 @@ public class TypeUtils {
     }
 
     public static boolean isNumber(String str) {
-        if (Strings.isNullOrEmpty(str)) {
+        if (StringUtils.isNullOrEmpty(str)) {
             return false;
         } else {
             char[] chrs = str.toCharArray();
@@ -313,8 +311,8 @@ public class TypeUtils {
     }
 
     /**
-     * 创建集合实例：Spring CollectionFactory 的接口枚举不含 Deque/Queue（仅具体类有反射兜底），
-     * 此处先按接口预分派，其余交由 Spring（Collection/List/Set/SortedSet/NavigableSet 枚举 + 具体类反射）
+     * 创建集合实例：接口按声明类型分派（含 Spring CollectionFactory 不支持的 Deque/Queue），
+     * 具体类反射调用无参构造实例化；行为与 Spring 实现对齐（不支持的类型抛 IllegalArgumentException）
      */
     public static Collection<Object> createCollection(Class<?> collectionType) {
         if (collectionType.isInterface()) {
@@ -324,19 +322,55 @@ public class TypeUtils {
             if (Queue.class == collectionType) {
                 return new LinkedList<>();
             }
+            if (Set.class == collectionType) {
+                return new LinkedHashSet<>(16);
+            }
+            if (SortedSet.class == collectionType || NavigableSet.class == collectionType) {
+                return new TreeSet<>();
+            }
+            if (List.class == collectionType || Collection.class == collectionType) {
+                return new ArrayList<>(16);
+            }
+            throw new IllegalArgumentException("Unsupported Collection interface: " + collectionType.getName());
         }
-        return CollectionFactory.createCollection(collectionType, 16);
+        if (Collection.class.isAssignableFrom(collectionType)) {
+            try {
+                return CastUtils.castSafe(collectionType.getDeclaredConstructor().newInstance());
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Could not instantiate Collection type: " + collectionType.getName(), e);
+            }
+        }
+        throw new IllegalArgumentException("Unsupported Collection type: " + collectionType.getName());
     }
 
     /**
-     * 创建 Map 实例：Spring CollectionFactory 的接口枚举不含 ConcurrentNavigableMap，
-     * 此处先按接口预分派，其余交由 Spring（Map/SortedMap/NavigableMap/ConcurrentMap 枚举 + 具体类反射）
+     * 创建 Map 实例：接口按声明类型分派，具体类反射调用无参构造实例化；
+     * 行为与 Spring 实现对齐（不支持的类型抛 IllegalArgumentException）
      */
     public static Map<Object, Object> createMap(Class<?> mapType) {
-        if (mapType.isInterface() && ConcurrentNavigableMap.class == mapType) {
-            return new ConcurrentSkipListMap<>();
+        if (mapType.isInterface()) {
+            if (ConcurrentNavigableMap.class == mapType) {
+                return new ConcurrentSkipListMap<>();
+            }
+            if (SortedMap.class == mapType || NavigableMap.class == mapType) {
+                return new TreeMap<>();
+            }
+            if (ConcurrentMap.class == mapType) {
+                return new ConcurrentHashMap<>(16);
+            }
+            if (Map.class == mapType) {
+                return new LinkedHashMap<>(16);
+            }
+            throw new IllegalArgumentException("Unsupported Map interface: " + mapType.getName());
         }
-        return CollectionFactory.createMap(mapType, 16);
+        if (Map.class.isAssignableFrom(mapType)) {
+            try {
+                return CastUtils.castSafe(mapType.getDeclaredConstructor().newInstance());
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Could not instantiate Map type: " + mapType.getName(), e);
+            }
+        }
+        throw new IllegalArgumentException("Unsupported Map type: " + mapType.getName());
     }
 
     /**
@@ -539,12 +573,12 @@ public class TypeUtils {
             return null;
         } else {
             String canonicalName = CANONICAL_NAME_MAP.get(cls);
-            if (!Strings.isNullOrEmpty(canonicalName)) {
+            if (!StringUtils.isNullOrEmpty(canonicalName)) {
                 return canonicalName;
             }
-            String newName = org.apache.commons.lang3.ClassUtils.getCanonicalName(cls);
+            String newName = cls.getCanonicalName();
             String oldName = CANONICAL_NAME_MAP.putIfAbsent(cls, newName);
-            return Strings.isNullOrEmpty(oldName) ? newName : oldName;
+            return StringUtils.isNullOrEmpty(oldName) ? newName : oldName;
         }
     }
     /**
@@ -571,7 +605,7 @@ public class TypeUtils {
      * @return: 获取数组全限定名称
      */
     public static String getArrayCanonicalName(String prefix, int dimension, String index) {
-        if (Strings.isNullOrEmpty(prefix) || dimension < 0) {
+        if (StringUtils.isNullOrEmpty(prefix) || dimension < 0) {
             return null;
         }
         if (dimension == 0) {
@@ -634,7 +668,7 @@ public class TypeUtils {
             return "";
         } else {
             StringBuilder str = new StringBuilder();
-            if (Strings.isNullOrEmpty(index)) {
+            if (StringUtils.isNullOrEmpty(index)) {
                 str.append("[]");
             } else {
                 str.append("[").append(index).append("]");
@@ -687,7 +721,7 @@ public class TypeUtils {
     public static Method findGetterMethod(Field field) {
         String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
         try {
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), getterMethodName);
+            return ReflectionTools.findMethod(field.getDeclaringClass(), getterMethodName);
         } catch (Exception e) {
             return null;
         }
@@ -702,7 +736,7 @@ public class TypeUtils {
     public static Method findSetterMethod(Field field) {
         String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
         try {
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
+            return ReflectionTools.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
         } catch (Exception e) {
             return null;
         }

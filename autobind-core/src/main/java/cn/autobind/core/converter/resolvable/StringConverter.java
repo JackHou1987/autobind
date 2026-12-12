@@ -23,7 +23,7 @@ import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.result.Result;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.TypeUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 import cn.autobind.core.AutoBindField.Formatter;
 
 
@@ -38,21 +38,21 @@ public class StringConverter extends AbstractResolvableConverter {
 
     private StringConverter() {
         registerConfigurableConverter(Date.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+            if (!StringUtils.isNullOrEmpty(config.dateFormat())) {
                 return CastUtils.castSafe(CastUtils.formatDate(value, config.dateFormat()));
             } else {
                 return CastUtils.toString(value);
             }
         });
         registerConfigurableConverter(Calendar.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+            if (!StringUtils.isNullOrEmpty(config.dateFormat())) {
                 return CastUtils.castSafe(CastUtils.formatDate(value.getTime(), config.dateFormat()));
             } else {
                 return String.valueOf(value);
             }
         });
         registerConfigurableConverter(TemporalAccessor.class, String.class, (value, config) -> {
-            if (!Strings.isNullOrEmpty(config.dateFormat())) {
+            if (!StringUtils.isNullOrEmpty(config.dateFormat())) {
                 return CastUtils.formatter(config.dateFormat()).format(value);
             } else {
                 return String.valueOf(value);
@@ -70,7 +70,7 @@ public class StringConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(Number.class, String.class, (value, config)-> {
-            if (!Strings.isNullOrEmpty(config.decimalFormat())) {
+            if (!StringUtils.isNullOrEmpty(config.decimalFormat())) {
                 return CastUtils.decimalFormat(value, config.decimalFormat());
             }
             if (!(config instanceof AutoBindResolveConfig)) {
@@ -239,7 +239,7 @@ public class StringConverter extends AbstractResolvableConverter {
 
     private static Charset charsetOf(ResolveConfig config) {
         String charset = config == null ? null : config.charset();
-        if (Strings.isNullOrEmpty(charset)) {
+        if (StringUtils.isNullOrEmpty(charset)) {
             return StandardCharsets.UTF_8;
         }
         return Charset.forName(charset);

@@ -1,7 +1,7 @@
 package cn.autobind.core.validator;
 
 import cn.autobind.core.bean.BeanField;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 import org.springframework.expression.*;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 
@@ -43,7 +43,7 @@ public class FieldConditionValidator implements Validator {
         Expression exps = EXPRESSION_CACHE.computeIfAbsent(condition.getCondition(), parser::parseExpression);
         try {
             if (Boolean.FALSE.equals(exps.getValue(context, Boolean.class))) {
-                if (!Strings.isNullOrEmpty(condition.getErrorMsg())) {
+                if (!StringUtils.isNullOrEmpty(condition.getErrorMsg())) {
                     errors.collectError(beanField.getFieldName(), beanField.getFieldName() + "." + condition.getErrorMsg());
                 } else {
                     errors.collectError(beanField.getFieldName(), beanField.getFieldName() + ".bind error");

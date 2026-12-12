@@ -14,10 +14,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.google.common.base.Strings;
-import org.springframework.core.CollectionFactory;
 import org.springframework.core.ResolvableType;
-import org.springframework.util.ReflectionUtils;
 
 
 /**
@@ -125,7 +122,7 @@ public class ClassUtils {
         if (cls == null) {
             return null;
         } else {
-            return org.apache.commons.lang3.ClassUtils.getCanonicalName(cls);
+            return cls.getCanonicalName();
         }
     }
 
@@ -186,7 +183,7 @@ public class ClassUtils {
             return "";
         } else {
             StringBuilder str = new StringBuilder();
-            if (Strings.isNullOrEmpty(index)) {
+            if (StringUtils.isNullOrEmpty(index)) {
                 str.append("[]");
             } else {
                 str.append("[" + index + "]");

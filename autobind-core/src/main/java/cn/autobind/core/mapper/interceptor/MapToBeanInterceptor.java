@@ -13,7 +13,7 @@ import net.bytebuddy.implementation.bytecode.ByteCodeAppender;
 import net.bytebuddy.jar.asm.Label;
 import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.jar.asm.Opcodes;
-import org.springframework.asm.Type;
+import org.objectweb.asm.Type;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

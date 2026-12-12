@@ -52,5 +52,15 @@
             <artifactId>hutool-all</artifactId>
         </dependency>
 
+        <!-- 基准测试对比参照（原由 core 传递，core 依赖收敛后需显式声明） -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
+
     </dependencies>
 </project>

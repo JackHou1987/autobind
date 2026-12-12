@@ -16,7 +16,7 @@ import cn.autobind.core.converter.ConfigurableConverter;
 import cn.autobind.core.result.Result;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.utils.CastUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 
 /**
@@ -44,7 +44,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Byte.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Byte.parseByte(value);
@@ -52,7 +52,7 @@ public class NumberConverter extends AbstractResolvableConverter {
 
         });
         registerConfigurableConverter(String.class, byte.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Byte.parseByte(value);
@@ -115,14 +115,14 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Short.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Short.parseShort(value);
             }
         });
         registerConfigurableConverter(String.class, short.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Short.parseShort(value);
@@ -157,7 +157,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, int.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return 0;
             } else {
                 return Integer.parseInt(value);
@@ -171,7 +171,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Integer.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Integer.parseInt(value);
@@ -241,7 +241,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Long.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Long.parseLong(value);
@@ -302,7 +302,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, float.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return 0f;
             } else {
                 return Float.parseFloat(value);
@@ -321,7 +321,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Float.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Float.parseFloat(value);
@@ -391,7 +391,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, Double.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return Double.parseDouble(value);
@@ -447,7 +447,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, BigInteger.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 return new BigInteger(value);
@@ -482,7 +482,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, BigDecimal.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return null;
             } else {
                 if (config != null && config.scale() > 0) {
@@ -527,7 +527,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, OptionalInt.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return OptionalInt.empty();
             } else {
                 return OptionalInt.of(Integer.parseInt(value));
@@ -562,7 +562,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, OptionalLong.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return OptionalLong.empty();
             } else {
                 return OptionalLong.of(Long.parseLong(value));
@@ -597,7 +597,7 @@ public class NumberConverter extends AbstractResolvableConverter {
             }
         });
         registerConfigurableConverter(String.class, OptionalDouble.class, (value, config) -> {
-            if (Strings.isNullOrEmpty(value)) {
+            if (StringUtils.isNullOrEmpty(value)) {
                 return OptionalDouble.empty();
             } else {
                 return OptionalDouble.of(Double.parseDouble(value));

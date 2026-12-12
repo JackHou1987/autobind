@@ -16,7 +16,7 @@ import cn.autobind.core.converter.spi.ConverterProvider;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 
 /**
@@ -45,7 +45,7 @@ public abstract class AbstractResolvableConverter implements ResolvableConverter
         ResolveConfig config = resolveConfig != null ? resolveConfig : ResolveConfigs.defaultConfig();
         if (source == null) {
             Result<T> result;
-            if (!Strings.isNullOrEmpty(config.defaultValue())) {
+            if (!StringUtils.isNullOrEmpty(config.defaultValue())) {
                 result = doConvert(config.defaultValue(), targetType, config);
             } else {
                 result = doConvert(source, targetType, config);

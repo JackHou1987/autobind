@@ -29,9 +29,7 @@ import cn.autobind.core.converter.ResolvableConverter;
 import cn.autobind.core.result.Result;
 import cn.autobind.core.type.Types;
 import cn.autobind.core.converter.ResolvableConverters;
-import org.apache.commons.collections4.MapUtils;
 
-import com.google.common.base.Strings;
 
 
 /**
@@ -342,7 +340,7 @@ public class CastUtils {
         if (beanField == null || value == null) {
             return value;
         }
-        if (Strings.isNullOrEmpty(beanField.getDateFormate())) {
+        if (StringUtils.isNullOrEmpty(beanField.getDateFormate())) {
             return value;
         }
         if (!(value instanceof Date)) {
@@ -358,7 +356,7 @@ public class CastUtils {
     }
 
     public static Object formatDate(Object value, String format) {
-        if (Strings.isNullOrEmpty(format) || value == null) {
+        if (StringUtils.isNullOrEmpty(format) || value == null) {
             return value;
         }
         if (!(value instanceof Date)) {
@@ -373,7 +371,7 @@ public class CastUtils {
     }
 
     public static String formatWithNoNewLine(String format, Object... args) {
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return null;
         } else {
             if (args == null || args.length == 0) {
@@ -385,7 +383,7 @@ public class CastUtils {
     }
 
     public static String format(String format, Object... args) {
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return null;
         } else {
             if (args == null || args.length == 0) {
@@ -425,7 +423,7 @@ public class CastUtils {
     }
 
     public static Date parseDateTime(String str) {
-        if (Strings.isNullOrEmpty(str)) {
+        if (StringUtils.isNullOrEmpty(str)) {
             return null;
         }
         // 快速 codec：内置定长模式结构校验+数字直抽，不匹配回退原路径
@@ -449,10 +447,10 @@ public class CastUtils {
     }
 
     public static Date parseDateTime(String str, String format) {
-        if (Strings.isNullOrEmpty(str)) {
+        if (StringUtils.isNullOrEmpty(str)) {
             return null;
         }
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return parseDateTime(str);
         }
         // 快速 codec：仅内置模式加速，自定义模式走原实现
@@ -469,7 +467,7 @@ public class CastUtils {
     }
 
     public static LocalDate parseLocalDate(String dateStr) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
         LocalDate fast = fastParseLocalDate(dateStr, null);
@@ -487,10 +485,10 @@ public class CastUtils {
     }
 
     public static LocalDate parseLocalDate(String dateStr, String format) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return parseLocalDate(dateStr);
         }
         LocalDate fast = fastParseLocalDate(dateStr, format);
@@ -506,7 +504,7 @@ public class CastUtils {
     }
 
     public static LocalTime parseLocalTime(String dateStr) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
         LocalTime fast = fastParseLocalTime(dateStr, null);
@@ -525,10 +523,10 @@ public class CastUtils {
     }
 
     public static LocalTime parseLocalTime(String dateStr, String format) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return parseLocalTime(dateStr);
         }
         LocalTime fast = fastParseLocalTime(dateStr, format);
@@ -545,7 +543,7 @@ public class CastUtils {
     }
 
     public static LocalDateTime parseLocalDateTime(String dateStr) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
         LocalDateTime fast = fastParseLocalDateTime(dateStr, null);
@@ -563,10 +561,10 @@ public class CastUtils {
     }
 
     public static LocalDateTime parseLocalDateTime(String dateStr, String format) {
-        if (Strings.isNullOrEmpty(dateStr)) {
+        if (StringUtils.isNullOrEmpty(dateStr)) {
             return null;
         }
-        if (Strings.isNullOrEmpty(format)) {
+        if (StringUtils.isNullOrEmpty(format)) {
             return parseLocalDateTime(dateStr);
         }
         // 快速 codec：仅内置模式加速，自定义模式走原实现
@@ -835,7 +833,7 @@ public class CastUtils {
     }
 
     public static Map<String, Object> toMap(Map<?, ?> source) {
-        if (MapUtils.isEmpty(source)) {
+        if ((source == null || source.isEmpty())) {
             return new HashMap<>();
         } else {
             Map<String, Object> map = new HashMap<>();
@@ -904,7 +902,7 @@ public class CastUtils {
 
 
     public static String decimalFormat(Number number, String format) {
-        if (number == null || Strings.isNullOrEmpty(format)) {
+        if (number == null || StringUtils.isNullOrEmpty(format)) {
             return null;
         } else {
             return decimalFormatter(format).format(number);
@@ -923,7 +921,7 @@ public class CastUtils {
         } else if (autoBind == null) {
             return field.getName();
         } else {
-            if (!Strings.isNullOrEmpty(autoBind.fieldName())) {
+            if (!StringUtils.isNullOrEmpty(autoBind.fieldName())) {
                 return autoBind.fieldName();
             } else {
                 return field.getName();
@@ -961,7 +959,7 @@ public class CastUtils {
             return field.getName();
         } else {
             AutoBindField autoBind = (AutoBindField) fieldAnnotation;
-            if (!Strings.isNullOrEmpty(autoBind.fieldName())) {
+            if (!StringUtils.isNullOrEmpty(autoBind.fieldName())) {
                 return autoBind.fieldName();
             } else {
                 return field.getName();

@@ -9,8 +9,7 @@ import net.bytebuddy.implementation.bytecode.ByteCodeAppender;
 import net.bytebuddy.jar.asm.Label;
 import net.bytebuddy.jar.asm.MethodVisitor;
 import net.bytebuddy.jar.asm.Opcodes;
-import org.apache.commons.collections4.MapUtils;
-import org.springframework.asm.Type;
+import org.objectweb.asm.Type;
 
 import java.util.*;
 
@@ -90,7 +89,7 @@ public class BeanToMapInterceptor implements Implementation {
         try {
             Map<String, BeanField> beanFieldMap = beanClass.getAllFields();
             // 对象无字段，跳过
-            if (MapUtils.isEmpty(beanFieldMap)) {
+            if ((beanFieldMap == null || beanFieldMap.isEmpty())) {
                 return;
             }
             // 动态槽位分配

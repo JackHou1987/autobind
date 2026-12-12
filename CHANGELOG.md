@@ -49,6 +49,17 @@
 ### 测试（第二批）
 - 新增 `AssignableRoutingTest`（9）：Queue/Deque 族、并发与遗留 Map 族、自定义 List 子类 assignable 回溯、SPI source 回溯/最具体键/缓存失效/target 不回溯、精确路由回归
 
+### 依赖收敛（第三批）
+- **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
+- **新增 `StringUtils`**：替代 Guava Strings 的最小实现（isNullOrEmpty，21 处调用点全部迁移）
+- **新增 `ReflectionTools`**：替代 Spring ReflectionUtils 的最小实现（doWithFields 沿父类链遍历声明字段直至 Object、findMethod 接口走 getMethods/类走 getDeclaredMethods 且参数精确匹配，语义与 Spring 对齐）
+- **TypeUtils 容器工厂全自研**：createCollection/createMap 接口分派 + 具体类无参构造反射实例化，替代 Spring CollectionFactory（行为对齐：不支持的类型抛 IllegalArgumentException）
+- **spring-asm → 独立 asm**：三个字节码拦截器的 `org.springframework.asm.Type` 迁移至 `org.objectweb.asm.Type`（API 完全一致）
+- **fastjson 仅剩使用点消除**：DefaultResult.toString 改为手动拼接（原 JSONObject.toJSONString 需要 fastjson 依赖）
+- **lang3 全限定名调用清除**：TypeUtils/ClassUtils 的 getCanonicalName 改为 `cls.getCanonicalName()`（lang3 该方法即 Class.getCanonicalName 的 null 包装）
+- **integrations Guava 引用迁移**：ExcelReader/AutoBindExcelFieldImpl 改用 core 的 StringUtils
+- **example 显式声明基准对比依赖**：fastjson/guava 原由 core 传递，收敛后补显式声明（基准代码保留第三方对比参照）
+
 ### 代码清理
 - **死代码删除 ~316 行**（`b0ec951`）：DirectConvertible/FieldEditor/FieldConverter/BeanFieldConverter/BeanFieldNode/CACHE_OBJECTS/doSearchFieldNodeByFieldName/beanFieldMap/注释掉的旧 appender
 - **DEFAULT_DATE_FORMAT 去重**（`b0ec951`）：迁入 Constants 公共常量类
@@ -56,7 +67,7 @@
 - **fastMode 移除**（`8439678`，用户提交）：去除 DefaultResolveConfig/DirectConvertInterceptor 等冗余类
 
 ### 测试
-- 测试从 26 个（6 失败）增长到 **143 个全绿**
+- 测试从 26 个（6 失败）增长到 **143 个全绿**（依赖收敛批次全程保持全绿）
 - 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）、`AssignableRoutingTest`（9）
 
 ### 新增基准测试

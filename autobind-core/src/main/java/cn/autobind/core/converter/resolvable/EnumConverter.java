@@ -11,7 +11,7 @@ import cn.autobind.core.TypeInfo;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 import java.util.Objects;
 
@@ -91,7 +91,7 @@ public class EnumConverter extends AbstractResolvableConverter {
         }
         // 3. defaultValue 兜底：与 source 字符串相同时不再重复查找；先按名称、再按序号
         String defaultValue = config == null ? null : config.defaultValue();
-        if (!Strings.isNullOrEmpty(defaultValue) && !Objects.equals(defaultValue, name)) {
+        if (!StringUtils.isNullOrEmpty(defaultValue) && !Objects.equals(defaultValue, name)) {
             for (Enum<?> anEnum : enums) {
                 if (Objects.equals(defaultValue, anEnum.name())) {
                     return castEnum(anEnum);
@@ -106,7 +106,7 @@ public class EnumConverter extends AbstractResolvableConverter {
     }
 
     private Integer parseOrdinal(String value) {
-        if (Strings.isNullOrEmpty(value)) {
+        if (StringUtils.isNullOrEmpty(value)) {
             return null;
         }
         for (int i = 0; i < value.length(); i++) {

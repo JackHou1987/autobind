@@ -11,10 +11,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.bean.field.BeanFields;
 import cn.autobind.core.config.ResolveConfigs;
+import cn.autobind.core.utils.ReflectionTools;
 import cn.autobind.core.utils.TypeUtils;
-import org.springframework.util.ReflectionUtils;
 
-import com.google.common.base.Strings;
+import cn.autobind.core.utils.StringUtils;
 
 
 /**
@@ -94,7 +94,7 @@ public class BeanClass {
     }
 
     private void initFields() {
-        ReflectionUtils.doWithFields(objectClass, field -> {
+        ReflectionTools.doWithFields(objectClass, field -> {
             if (TypeUtils.isJavaBeanClass(field.getType())) {
                 BeanField beanField = BeanFields.create(field, this, true);
                 fields.put(field.getName(), beanField);
@@ -121,14 +121,14 @@ public class BeanClass {
     public static Method findReadMethod(Field field) {
         return CLASS_READ_METHOD_CACHE.computeIfAbsent(field, key -> {
             String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), getterMethodName);
+            return ReflectionTools.findMethod(field.getDeclaringClass(), getterMethodName);
         });
     }
 
     public static Method findWriteMethod(Field field) {
         return CLASS_WRITE_METHOD_CACHE.computeIfAbsent(field, key -> {
             String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
-            return ReflectionUtils.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
+            return ReflectionTools.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
         });
     }
 
