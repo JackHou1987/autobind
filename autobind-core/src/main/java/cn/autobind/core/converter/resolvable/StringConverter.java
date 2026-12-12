@@ -3,6 +3,8 @@ package cn.autobind.core.converter.resolvable;
 import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
@@ -159,10 +161,15 @@ public class StringConverter extends AbstractResolvableConverter {
         if (source instanceof Collection) {
             Collection<?> object = (Collection<?>) source;
             return object.stream().map(String::valueOf).collect(Collectors.joining(","));
+        } else if (source instanceof byte[]) {
+            // byte[] 按 config.charset() 解码为内容字符串，默认 toString 会输出 "[B@hash" 不可读
+            return new String((byte[]) source, charsetOf(config));
+        } else if (source instanceof char[]) {
+            return new String((char[]) source);
         } else if (TypeUtils.isArrayClass(source.getClass())) {
             int dimension = TypeUtils.getArrayTypeDimension(source.getClass());
             if (dimension == 1) {
-                return Arrays.toString((Object[]) source);
+                return arrayToString(source);
             } else {
                 return Arrays.deepToString((Object[]) source);
             }
@@ -198,6 +205,44 @@ public class StringConverter extends AbstractResolvableConverter {
                 return String.valueOf(source);
             }
         }
+    }
+
+    /**
+     * 一维数组转字符串：primitive 数组无法强转 Object[]（原实现 int[] 强转直接
+     * ClassCastException），按组件类型分发到 Arrays.toString 对应重载；
+     * 包装类型数组仍走 Object[] 通用路径
+     */
+    private String arrayToString(Object source) {
+        Class<?> componentType = source.getClass().getComponentType();
+        if (componentType.isPrimitive()) {
+            if (componentType == int.class) {
+                return Arrays.toString((int[]) source);
+            } else if (componentType == long.class) {
+                return Arrays.toString((long[]) source);
+            } else if (componentType == short.class) {
+                return Arrays.toString((short[]) source);
+            } else if (componentType == byte.class) {
+                return Arrays.toString((byte[]) source);
+            } else if (componentType == boolean.class) {
+                return Arrays.toString((boolean[]) source);
+            } else if (componentType == double.class) {
+                return Arrays.toString((double[]) source);
+            } else if (componentType == float.class) {
+                return Arrays.toString((float[]) source);
+            } else {
+                // char[] 已在 convertToString 前置分支拦截，此处仅兜底
+                return new String((char[]) source);
+            }
+        }
+        return Arrays.toString((Object[]) source);
+    }
+
+    private static Charset charsetOf(ResolveConfig config) {
+        String charset = config == null ? null : config.charset();
+        if (Strings.isNullOrEmpty(charset)) {
+            return StandardCharsets.UTF_8;
+        }
+        return Charset.forName(charset);
     }
 
 }

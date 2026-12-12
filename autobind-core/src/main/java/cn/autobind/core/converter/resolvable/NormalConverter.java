@@ -47,7 +47,9 @@ public class NormalConverter extends AbstractResolvableConverter {
         try {
             if (targetClass == UUID.class) {
                 if (source == null) {
-                    return DefaultResult.successResult(CastUtils.castSafe(UUID.randomUUID()));
+                    // null 源返回空结果而非 randomUUID：随机值是非确定性副作用，
+                    // 同源数据两次转换结果不同，破坏转换纯函数语义；defaultValue 兜底由上层入口处理
+                    return DefaultResult.successResult();
                 }
                 if (source instanceof String) {
                     return DefaultResult.successResult(CastUtils.castSafe(UUID.fromString((String) source)));
@@ -107,7 +109,9 @@ public class NormalConverter extends AbstractResolvableConverter {
                 }
             } else if (targetClass == Locale.class) {
                 if (source == null) {
-                    return DefaultResult.successResult(CastUtils.castSafe(StandardCharsets.UTF_8));
+                    // null 源返回系统默认 Locale；此前误返回 StandardCharsets.UTF_8（Charset 对象），
+                    // 写入 Locale 字段时运行时必抛 ClassCastException
+                    return DefaultResult.successResult(CastUtils.castSafe(Locale.getDefault()));
                 } else {
                     Result<Object> childResult = convertToString(source, config);
                     if (!childResult.success()) {

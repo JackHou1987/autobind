@@ -27,10 +27,17 @@
 - **NormalConverter Boolean 直传**（`bc62123`）：boolean 字段（Boolean→boolean/Boolean）直接报 "unsupport source type" 失败
 - **bean→map source 侧注解渲染**（`f98b9cc`）：独立 bean→map 路径输出原始 getter 值，与 beanToBean 中间 map 语义不一致
 - **渲染合并语义**（`c41d8c3`）：无注解字段全局配置格式化值生效（对齐 mapToBean 合并行为），beanToBean 保持仅注解渲染（避免 Date→Date 丢毫秒）
+- **NormalConverter Locale 空源类型错误**：null 源误返回 `StandardCharsets.UTF_8`（Charset 对象），写入 Locale 字段运行时必抛 ClassCastException，改为返回 `Locale.getDefault()`
+- **StringConverter primitive 数组转 String 崩溃**：int[]/long[]/short[]/boolean[]/double[]/float[] 等 primitive 一维数组强转 Object[] 直接 ClassCastException，按组件类型分发到 Arrays.toString 对应重载
+- **NormalConverter UUID 空源随机副作用**：null 源不再生成 randomUUID（非确定性副作用，同源两次转换结果不同），返回空结果
+- **StringConverter byte[]/char[] 解码**：转字符串不再走默认 toString（输出 "[B@hash" 不可读），byte[] 按 config.charset() 解码为内容字符串，char[] 按字符序列还原
 
 ### 语义增强
 - **enableValidation() 补入口**（`b0ec951`）：`@AutoBindField.condition` 条件校验特性从此可达（此前 validationEnable 永远 false）
 - **ResolveConfigs.create 合并语义文档**（`740b701`）：明确"无条件覆盖"（注解默认值同样屏蔽全局值）
+- **EnumConverter 序号转换**：Number 源按 ordinal 定位（补齐 README 宣称的"按序号"能力），越界/负数报错；枚举名不可能是纯数字（Java 标识符限制），序号与名称路径互不冲突
+- **EnumConverter 大小写兜底**：名称精确匹配失败后忽略大小写匹配（"active" 可命中 ACTIVE），精确匹配优先级不变
+- **EnumConverter defaultValue 兜底**：匹配失败且配置 defaultValue 时按名称/序号兜底定位（null 源已由上层入口覆盖，本次补齐非空源无匹配场景）
 
 ### 代码清理
 - **死代码删除 ~316 行**（`b0ec951`）：DirectConvertible/FieldEditor/FieldConverter/BeanFieldConverter/BeanFieldNode/CACHE_OBJECTS/doSearchFieldNodeByFieldName/beanFieldMap/注释掉的旧 appender
@@ -39,8 +46,8 @@
 - **fastMode 移除**（`8439678`，用户提交）：去除 DefaultResolveConfig/DirectConvertInterceptor 等冗余类
 
 ### 测试
-- 测试从 26 个（6 失败）增长到 **115 个全绿**
-- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）
+- 测试从 26 个（6 失败）增长到 **134 个全绿**
+- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）
 
 ### 新增基准测试
 - `MapBeanBenchmark`：bean↔map vs fastjson2 对比
