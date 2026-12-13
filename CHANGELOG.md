@@ -54,6 +54,7 @@
 - **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变
 - **无参构造器缓存**：`newTarget` 从 `Class.newInstance()`（弃用 API、每次内部查找）改为 setAccessible 后缓存 `Constructor` 直调
 - **实测效果**（JMH 3 线程，基线 849 → 优化后 1254/1291 两轮复现）：map→bean 吞吐 **+52%**，单次转换分配 **3056 → 2088 B/op（-32%）**；bean→map 路径本批未调整（分配 3168 B/op 待 profile）
+- **直线路径格式化语义回归**：新增 `DirectPathFormatSemanticsTest`（7）——两条直线路径（mapToBean/beanToBean 直线）中 dateFormat/scale/decimalFormat 经合并 fieldConfig 在转换器内生效后再 setter，与原路径行为一致；mapper 类名断言确认命中直线生成（beanToBean 的 source 侧注解内联渲染同样覆盖）
 
 ### 依赖收敛（第三批）
 - **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
