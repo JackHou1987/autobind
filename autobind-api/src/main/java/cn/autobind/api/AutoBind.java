@@ -4,6 +4,9 @@ import cn.autobind.core.ResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.converter.ResolvableConverter;
+import cn.autobind.core.mapper.AbstractBeanMapper;
+import cn.autobind.core.mapper.BeanMapper;
+import cn.autobind.core.mapper.BeanMappers;
 import cn.autobind.core.result.DefaultResult;
 import cn.autobind.core.result.ExecutableResult;
 import cn.autobind.core.result.Result;
@@ -12,6 +15,7 @@ import cn.autobind.core.type.Types;
 import cn.autobind.core.converter.ResolvableConverters;
 import cn.autobind.core.*;
 import cn.autobind.core.utils.CastUtils;
+import cn.autobind.core.utils.TypeUtils;
 import cn.autobind.excel.ExcelReader;
 
 import java.math.BigDecimal;
@@ -96,7 +100,7 @@ public final class AutoBind {
     }
 
     public static <S> Map<String, Object> beanToMap(S source) {
-        return convert(source, new TypeReference<Map<String, Object>>() {}, ResolveConfigs.defaultConfig());
+        return doBeanToMap(source, null);
     }
 
     public static <T> T mapToBean(Map<String, Object> map, Class<T> targetClass) {
@@ -108,7 +112,39 @@ public final class AutoBind {
     }
 
     public static <S> Map<String, Object> beanToMap(S source, ResolveConfig config) {
-        return convert(source, new TypeReference<Map<String, Object>>() {}, config);
+        return doBeanToMap(source, config);
+    }
+
+    /**
+     * bean→map 直转：
+     * Map&lt;String, Object&gt; 语义下 MapConverter 的逐对转换（String→String、Object→Object）
+     * 均为直传，"直线生成中间 map → 逐对 Result 包装复制进结果 map"的双程等价冗余，
+     * 直接使用 bean→map 直线 mapper 输出并按原语义渲染 source 侧格式化属性。
+     * 默认配置热路径走 mapper 二级缓存（零 cacheKey/指纹计算）；
+     * 非 JavaBean 源（如 Map/集合，无 getter 字段语义）回退原 TypeReference→MapConverter 路径
+     */
+    private static <S> Map<String, Object> doBeanToMap(S source, ResolveConfig config) {
+        if (source == null) {
+            return Collections.emptyMap();
+        }
+        if (!TypeUtils.isJavaBeanClass(source.getClass())) {
+            return convert(source, new TypeReference<Map<String, Object>>() {},
+                    Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()));
+        }
+        Map<String, Object> result;
+        if (config == null) {
+            // 默认配置热路径：mapper 按 sourceClass 二级缓存复用
+            BeanMapper<Object> mapper = CastUtils.castSafe(BeanMappers.getBeanToMapMapper(source.getClass()));
+            result = mapper.beanToMap(source);
+        } else {
+            // 自定义配置：走 getMapper 原路径保证配置取值入缓存键
+            BeanMapper<Object> mapper = CastUtils.castSafe(
+                    BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config));
+            result = mapper.beanToMap(source);
+        }
+        // source 侧格式化渲染与原 MapConverter 路径一致（config 为 null 时仅按注解渲染）
+        AbstractBeanMapper.renderSourceFieldAnnotations(source, result, config);
+        return result;
     }
 
     public static List<Object> convertToList(Object source) {

@@ -56,6 +56,13 @@
 - **实测效果**（JMH 3 线程，基线 849 → 优化后 1254/1291 两轮复现）：map→bean 吞吐 **+52%**，单次转换分配 **3056 → 2088 B/op（-32%）**；bean→map 路径本批未调整（分配 3168 B/op 待 profile）
 - **直线路径格式化语义回归**：新增 `DirectPathFormatSemanticsTest`（7）——两条直线路径（mapToBean/beanToBean 直线）中 dateFormat/scale/decimalFormat 经合并 fieldConfig 在转换器内生效后再 setter，与原路径行为一致；mapper 类名断言确认命中直线生成（beanToBean 的 source 侧注解内联渲染同样覆盖）
 
+### 性能优化：bean→map 转换管线
+- **分段分配诊断**（ThreadMXBean.getThreadAllocatedBytes 字节级测量）：全程 3447 B/op 构成 = getMapper 的 cacheKey/配置指纹计算 **1144**（33%）+ MapConverter 双程（直线生成中间 map 后逐对 Result 包装复制进结果 map）**~1700** + 直线本体 576 + render 类级缓存 0
+- **AutoBind.beanToMap 直转**：`Map<String, Object>` 语义下 MapConverter 的逐对转换（String→String、Object→Object）均为直传，双程等价冗余——直接使用 bean→map 直线 mapper 输出并按原语义渲染 source 侧格式化属性；非 JavaBean 源（Map/集合）回退原 TypeReference→MapConverter 路径保留逐对转换语义；自定义 config 版本走 getMapper 原路径保证配置入缓存键
+- **bean→map mapper 二级缓存**：`BeanMappers.getBeanToMapMapper(sourceClass)` 按 sourceClass 直接缓存 mapper 实例（内部共享只读默认配置），热路径零 cacheKey 拼接与指纹计算
+- **beanToBean 中间 mapper 实例缓存**：AbstractBeanMapper 按 sourceClass 缓存（源类→Map）mapper，非直线 beanToBean（deepSeek/校验场景）的中间 map 不再每次经过 getMapper 键计算
+- **实测效果**（JMH 3 线程）：bean→map 吞吐 **~900 → 7796 ops/ms（8.7 倍）**，单次转换分配 **3168 → 576 B/op（-82%）**——已反超 fastjson2（2103 ops/ms / 1256 B/op）3.7 倍
+
 ### 依赖收敛（第三批）
 - **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
 - **新增 `StringUtils`**：替代 Guava Strings 的最小实现（isNullOrEmpty，21 处调用点全部迁移）

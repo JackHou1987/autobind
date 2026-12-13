@@ -113,11 +113,32 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
     public AbstractBeanMapper() {
     }
 
+    /**
+     * source bean → 中间 map 的 mapper 实例缓存（按 sourceClass 复用）：
+     * 中间 map 的（源类、Map、本 mapper 配置）组合在生命周期内恒定，
+     * 缓存后热路径不再经过 getMapper 的 cacheKey 拼接与指纹计算
+     */
+    private volatile BeanMapper<?> sourceToMapMapper;
+
+    private volatile Class<?> sourceToMapMapperClass;
+
+    private Map<String, Object> getAndConvertSourceMap(Object source) {
+        Class<?> sourceClass = source.getClass();
+        BeanMapper<?> mapper = this.sourceToMapMapper;
+        if (mapper == null || this.sourceToMapMapperClass != sourceClass) {
+            mapper = BeanMappers.getMapper(sourceClass, Types.getType(Map.class), config);
+            this.sourceToMapMapper = mapper;
+            this.sourceToMapMapperClass = sourceClass;
+        }
+        BeanMapper<Object> typedMapper = CastUtils.castSafe(mapper);
+        return typedMapper.beanToMap(source);
+    }
+
     @Override
     public Result<T> beanToBean(Object source, Validator validator) {
         T target = newTarget();
         BeanValidator<T> beanValidator = new BeanValidator<>(this, target);
-        Map<String, Object> sourceMap = BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source);
+        Map<String, Object> sourceMap = getAndConvertSourceMap(source);
         // source 侧 @AutoBindField 格式化属性在字段级转换前渲染到中间 map；
         // config 传 null 仅按注解渲染：全局格式化属性由目标侧类型感知转换处理，避免 Date→Date 丢毫秒
         renderSourceFieldAnnotations(source, sourceMap, null);
@@ -130,7 +151,7 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
         if (source == null) {
             return Collections.emptyMap();
         } else {
-            return BeanMappers.getMapper(source.getClass(), Types.getType(Map.class), config).beanToMap(source);
+            return getAndConvertSourceMap(source);
         }
     }
 

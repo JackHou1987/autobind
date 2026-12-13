@@ -11,6 +11,7 @@ import cn.autobind.core.mapper.interceptor.BeanToMapInterceptor;
 import cn.autobind.core.mapper.interceptor.DirectConversionInterceptor;
 import cn.autobind.core.mapper.interceptor.MapToBeanDirectInterceptor;
 import cn.autobind.core.mapper.interceptor.MapToBeanInterceptor;
+import cn.autobind.core.type.Types;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
 import cn.autobind.core.utils.TypeUtils;
@@ -48,6 +49,34 @@ import cn.autobind.core.config.ResolveConfigs;
 public class BeanMappers {
 
     private static final Map<String, BeanMapper<?>> BEAN_MAPPER = new ConcurrentHashMap<>();
+
+    /**
+     * bean→map 专用 mapper 二级缓存：按 sourceClass 直接缓存 mapper 实例，
+     * 供便捷热路径（bean→map 转换、beanToBean 中间 map）使用——
+     * 绕过 getMapper 的 cacheKey 拼接与配置指纹计算（分段诊断显示每次调用约 1144 B/op）。
+     * 内部固定使用共享默认配置（用户不可触达、无修改风险），
+     * 需要自定义配置的调用方走 getMapper 原路径
+     */
+    private static final Map<Class<?>, BeanMapper<?>> BEAN_TO_MAP_MAPPERS = new ConcurrentHashMap<>();
+
+    /**
+     * bean→map 专用路径的共享默认配置：默认取值恒定且内部只读，
+     * 避免便捷方法每次转换创建新配置实例并重算指纹
+     */
+    private static final ResolveConfig SHARED_BEAN_TO_MAP_CONFIG = ResolveConfigs.defaultConfig();
+
+    /**
+     * 获取 sourceClass → Map 的 bean→map mapper（二级缓存，热路径零键计算）。
+     * 语义与 getMapper(sourceClass, Types.getType(Map.class), 默认配置) 一致，
+     * 仅省去每次调用的 cacheKey 拼接与指纹计算
+     */
+    public static BeanMapper<?> getBeanToMapMapper(Class<?> sourceClass) {
+        if (sourceClass == null) {
+            throw new IllegalStateException("get bean to map mapper error, source class is null");
+        }
+        return BEAN_TO_MAP_MAPPERS.computeIfAbsent(sourceClass,
+                cls -> getMapper(cls, Types.getType(Map.class), SHARED_BEAN_TO_MAP_CONFIG));
+    }
 
     private static final AsmVisitorWrapper COMPUTE_FRAMES = new AsmVisitorWrapper.AbstractBase() {
         @Override
