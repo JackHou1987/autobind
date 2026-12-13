@@ -63,6 +63,15 @@
 - **beanToBean 中间 mapper 实例缓存**：AbstractBeanMapper 按 sourceClass 缓存（源类→Map）mapper，非直线 beanToBean（deepSeek/校验场景）的中间 map 不再每次经过 getMapper 键计算
 - **实测效果**（JMH 3 线程）：bean→map 吞吐 **~900 → 7796 ops/ms（8.7 倍）**，单次转换分配 **3168 → 576 B/op（-82%）**——已反超 fastjson2（2103 ops/ms / 1256 B/op）3.7 倍
 
+### 内置转换器整理（refactor/number-converter 分支）
+- **NumberConverter 矩阵化**：671 行手工展开的 82 个重复 lambda（源×目标笛卡尔积，同一模式最多复制 8 遍）重构为数据驱动的矩阵注册——数字目标提取器表（14 目标原子函数）+ String 解析表（parse 语义绑定目标类型，无法统一归一化）+ Optional 目标构建 helper，**671 → 266 行（-60%）**；`ConfigurableConverter` 注册机制与查找路径不变，150 测试全绿行为等价
+- **空值语义单点收敛**：primitive 目标零值、包装类目标 null、Optional 目标 empty——此前四种约定散落在 82 个 lambda 中
+- **行为统一点**（原实现的三处不一致，矩阵化时收敛）：
+  1. String→`long.class`/`double.class` 空串：此前 `""` 触发 NumberFormatException（仅做 null 检查），统一为与 int/float 一致的零值语义
+  2. Optional 源→`byte.class`/`short.class` 空值：此前返回 null（写入 primitive 字段必抛拆箱 NPE），统一为零值
+  3. lambda 内 value==null 分支为死代码（doConvert 入口已拦截 null 源），统一收敛到矩阵空值层
+- **现状 scale 语义保留**：float 目标经 BigDecimal.setScale（历史行为）、double 目标不做 scale（历史行为）、Number→BigDecimal 无 scale（历史行为）——逐字对齐，未做语义修正
+
 ### 依赖收敛（第三批）
 - **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
 - **新增 `StringUtils`**：替代 Guava Strings 的最小实现（isNullOrEmpty，21 处调用点全部迁移）
