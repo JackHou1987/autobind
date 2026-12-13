@@ -9,6 +9,7 @@ import cn.autobind.core.bean.BeanClass;
 import cn.autobind.core.bean.BeanField;
 import cn.autobind.core.mapper.interceptor.BeanToMapInterceptor;
 import cn.autobind.core.mapper.interceptor.DirectConversionInterceptor;
+import cn.autobind.core.mapper.interceptor.MapToBeanDirectInterceptor;
 import cn.autobind.core.mapper.interceptor.MapToBeanInterceptor;
 import cn.autobind.core.utils.CastUtils;
 import cn.autobind.core.utils.Constants;
@@ -21,6 +22,7 @@ import net.bytebuddy.description.field.FieldDescription;
 import net.bytebuddy.description.field.FieldList;
 import net.bytebuddy.description.method.MethodList;
 import net.bytebuddy.description.type.TypeDescription;
+import net.bytebuddy.dynamic.DynamicType;
 import net.bytebuddy.dynamic.loading.ClassLoadingStrategy;
 import net.bytebuddy.implementation.Implementation;
 import net.bytebuddy.implementation.MethodCall;
@@ -99,10 +101,13 @@ public class BeanMappers {
                 return CastUtils.castSafe(cached);
             }
             Class<?> targetClazz = targetType.resolveOrObject();
-            if (canGenerateDirectMapper(sourceClass, targetClazz, effectiveConfig)) {
+            boolean directBeanToBean = canGenerateDirectMapper(sourceClass, targetClazz, effectiveConfig);
+            boolean directMapToBean = !directBeanToBean
+                    && canGenerateDirectMapToBean(sourceClass, targetClazz, effectiveConfig);
+            if (directBeanToBean || directMapToBean) {
                 return CastUtils.castSafe(BEAN_MAPPER.computeIfAbsent(cacheKey, key -> {
                     try {
-                        Class<?> directMapperClass = new ByteBuddy()
+                        DynamicType.Builder<?> directBuilder = new ByteBuddy()
                                 .with(ClassFileVersion.JAVA_V8)
                                 .subclass(AbstractBeanMapper.class)
                                 .visit(COMPUTE_FRAMES)
@@ -110,10 +115,19 @@ public class BeanMappers {
                                 .constructor(ElementMatchers.takesArguments(TypeInfo.class))   // 拦截已继承的 (TypeInfo) 构造器
                                 .intercept(MethodCall.invoke(
                                                 AbstractBeanMapper.class.getDeclaredConstructor(TypeInfo.class))
-                                        .withArgument(0))
-                                .method(ElementMatchers.named("beanToBean"))
-                                .intercept(new DirectConversionInterceptor(sourceClass, targetType))
-                                // 回退路径（validator 非 null）仍需要 bind 支持
+                                        .withArgument(0));
+                        if (directBeanToBean) {
+                            directBuilder = directBuilder
+                                    .method(ElementMatchers.named("beanToBean"))
+                                    .intercept(new DirectConversionInterceptor(sourceClass, targetType));
+                        }
+                        if (directMapToBean) {
+                            directBuilder = directBuilder
+                                    .method(ElementMatchers.named("mapToBean"))
+                                    .intercept(new MapToBeanDirectInterceptor(targetClazz));
+                        }
+                        // 回退路径（validator 非 null / map 为 null）仍需要 bind 支持
+                        Class<?> directMapperClass = directBuilder
                                 .method(ElementMatchers.named("bind"))
                                 .intercept(new MapToBeanInterceptor(targetClazz))
                                 .make()
@@ -202,6 +216,31 @@ public class BeanMappers {
      */
     private static boolean canGenerateDirectMapper(Class<?> sourceClass, Class<?> targetClass, ResolveConfig config) {
         if (!TypeUtils.isJavaBeanClass(sourceClass) || !TypeUtils.isJavaBeanClass(targetClass)) {
+            return false;
+        }
+        if (CastUtils.deepSeek(config) || config.validationEnable() || config.validator() != null) {
+            return false;
+        }
+        for (BeanField beanField : BeanClass.forClass(targetClass).getAllFields().values()) {
+            String valueKey = beanField.getFieldName();
+            if (valueKey != null && valueKey.contains(".")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Map→Bean 直接转换代码生成前置条件（与 bean→bean 直转门控的差异仅在源类型）：
+     * <ol>
+     * <li>源为 Map 实现（直线 map.get 读取）、目标为 JavaBean（setter 写入）</li>
+     * <li>未开启 deepSeek（直线 map.get 无法递归查找嵌套 map）、未开启校验、
+     * 未配置全局校验器——否则必须走原 newTarget→toBean4Map→bind 路径</li>
+     * <li>目标字段名不含 "." 路径——路径查找依赖 getValue 的分层查找逻辑</li>
+     * </ol>
+     */
+    private static boolean canGenerateDirectMapToBean(Class<?> sourceClass, Class<?> targetClass, ResolveConfig config) {
+        if (!Map.class.isAssignableFrom(sourceClass) || !TypeUtils.isJavaBeanClass(targetClass)) {
             return false;
         }
         if (CastUtils.deepSeek(config) || config.validationEnable() || config.validator() != null) {

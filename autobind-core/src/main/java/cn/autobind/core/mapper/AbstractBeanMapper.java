@@ -210,13 +210,31 @@ public abstract class AbstractBeanMapper<T> implements BeanMapper<T> {
 
 
     /**
+     * 无参构造器缓存：替代 Class.newInstance()（每次调用内部查找构造器且已标记弃用），
+     * setAccessible 后缓存复用，目标实例创建为直线调用
+     */
+    private static final Map<Class<?>, java.lang.reflect.Constructor<?>> CONSTRUCTOR_CACHE = new ConcurrentHashMap<>();
+
+    /**
      * 每次转换创建新的目标实例：
      * mapper 会被缓存复用，转换结果不能共享同一实例，
      * 否则集合/数组等多次转换时后一次会覆盖前一次的结果
      */
     private T newTarget() {
         try {
-            return CastUtils.castSafe(beanType.resolveOrObject().newInstance());
+            Class<?> targetClass = beanType.resolveOrObject();
+            java.lang.reflect.Constructor<?> constructor = CONSTRUCTOR_CACHE.computeIfAbsent(targetClass, cls -> {
+                try {
+                    java.lang.reflect.Constructor<?> declared = cls.getDeclaredConstructor();
+                    declared.setAccessible(true);
+                    return declared;
+                } catch (Exception e) {
+                    throw new AutoBindException(e);
+                }
+            });
+            return CastUtils.castSafe(constructor.newInstance());
+        } catch (AutoBindException e) {
+            throw e;
         } catch (Exception e) {
             throw new AutoBindException(e);
         }

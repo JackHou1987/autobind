@@ -49,6 +49,12 @@
 ### 测试（第二批）
 - 新增 `AssignableRoutingTest`（9）：Queue/Deque 族、并发与遗留 Map 族、自定义 List 子类 assignable 回溯、SPI source 回溯/最具体键/缓存失效/target 不回溯、精确路由回归
 
+### 性能优化：map↔bean 转换管线
+- **map→bean 直线路径**：新增 `MapToBeanDirectInterceptor`（手写 ASM，对齐 bean→bean DirectConversionInterceptor 模式），满足门控（Map 源、目标 JavaBean、无 deepSeek/校验/全局校验器/无 "." 路径字段）时生成直线式 mapToBean：直接构造目标实例 → map.get → 字段计划转换器 → 类型检查 → setter 直调，绕过 BeanValidator 构造、LinkedHashMap valueMap 二次传递与循环内逐字段校验器登记；validator 非 null 或 map 为 null 时运行时回退原实现保证语义
+- **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变
+- **无参构造器缓存**：`newTarget` 从 `Class.newInstance()`（弃用 API、每次内部查找）改为 setAccessible 后缓存 `Constructor` 直调
+- **实测效果**（JMH 3 线程，基线 849 → 优化后 1254/1291 两轮复现）：map→bean 吞吐 **+52%**，单次转换分配 **3056 → 2088 B/op（-32%）**；bean→map 路径本批未调整（分配 3168 B/op 待 profile）
+
 ### 依赖收敛（第三批）
 - **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
 - **新增 `StringUtils`**：替代 Guava Strings 的最小实现（isNullOrEmpty，21 处调用点全部迁移）
