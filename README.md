@@ -13,11 +13,11 @@ AutoBind 是一个轻量级 Java 对象转换工具库，专注于解决 JavaBea
 2. **Bean ↔ Map 互转**：`beanToMap` / `mapToBean`，适配 JSON、配置、动态数据结构等场景
 3. **复杂嵌套转换**：支持多层嵌套对象递归转换，`deepSeek` 模式可跨层查找字段
 4. **完整泛型支持**：基于 `TypeReference` 与 Spring `ResolvableType`，支持 `List<T>`、`Map<K, V>` 及嵌套泛型类型的转换
-5. **丰富的内置转换器**：数值、字符串、日期（`Date` / `LocalDate` / `LocalDateTime` / `LocalTime` / `SqlDate`）、枚举、数组、集合、原子类型等
+5. **丰富的内置转换器 + assignable 路由**：数值、字符串、日期（`Date` / `LocalDate` / `LocalDateTime` / `LocalTime` / `SqlDate`）、枚举（名称/序号/忽略大小写/默认值兜底）、数组、集合（含 `Queue` / `Deque` / 并发与遗留 Map 族 13 类目标类型）、原子类型等；未精确注册的类型按最具体 assignable 键回溯路由
 6. **字段级配置**：`@AutoBindField` 注解支持字段名映射、日期/小数格式、精度舍入、默认值、EL 表达式校验、Base64/URL/十六进制等格式化器
 7. **Excel 集成**：`@AutoBindExcelField` + `excelConvert`，一行代码将 Excel 文件转换为对象列表
-8. **可扩展转换器**：支持全局注册与字段级自定义 Converter，优先级清晰
-9. **高性能**：基于字节码生成技术（ByteBuddy + ASM）默认启用直接转换路径，无需额外配置
+8. **可扩展转换器**：支持全局注册与字段级自定义 Converter，SPI 扩展支持 source 侧 assignable 匹配（注册声明类型、运行时子类自动命中），优先级清晰
+9. **高性能**：基于字节码生成技术（ByteBuddy + ASM）默认启用三条直接转换路径（bean→bean / map→bean / bean→map），全局配置格式化语义（dateFormat/scale/decimalFormat）在直线路径下同样生效，无需额外配置
 10. **安全转换**：`safeConvert` / `deepConvert` 返回 `Result<T>`，转换失败不抛异常，携带错误信息
 
 ## 工程架构
@@ -47,6 +47,7 @@ AutoBind 是一个轻量级 Java 对象转换工具库，专注于解决 JavaBea
 - 运行时类型覆盖极广（MapStruct 需为每对类型写映射接口；AutoBind 开箱即用）
 - 配置合并语义灵活（全局配置 + 字段注解，运行时可变）
 - 日期 codec 性能（手写解析/格式化，比 SDF/DateTimeFormatter 直接调用快 3-5×）
+- 运行时转换性能（bean→map 直线字节码反超 fastjson2；bean→bean/map→bean 接近 fastjson2 同环境水平）
 - 零编译期依赖（不需要注解处理器/代码生成插件）
 
 ## 快速开始
@@ -425,8 +426,10 @@ AutoBind.registerConverter(Source.class, Target.class, source -> {
 | 数值 | `NumberConverter`、`AtomicConverter` |
 | 文本 | `StringConverter`、`Base64Converter`、`URLConverter` |
 | 日期 | `DateConverter`、`SqlDateConverter` |
-| 枚举 | `EnumConverter` |
-| 泛型 | `ParameterizedTypeConverter`、`NormalConverter`、`BeanFieldConverter` |
+| 枚举 | `EnumConverter`（名称精确匹配 → 忽略大小写 → defaultValue 兜底；Number 源按序号定位） |
+| 泛型/容器 | `ParameterizedTypeConverter`、`NormalConverter` |
+
+路由规则：目标类型先按注册表精确匹配，未命中按最具体 assignable 键回溯（如 `Deque` / 自定义 List 子类 → `CollectionConverter`），再按 数组 → 枚举 → JavaBean 兜底。
 
 ## 高级特性
 
@@ -497,18 +500,34 @@ public class User {
 
 ### 字节码性能优化
 
-AutoBind 默认启用字节码生成（ByteBuddy + ASM）：对满足前置条件的 bean→bean 转换生成直线式字节码（直接构造目标实例 → getter 读取 → 格式化渲染 → 转换器转换 → setter 写入），绕过中间 Map 与反射开销。`autobind-example` 模块提供 JMH 基准测试可用于性能对比：
+AutoBind 默认启用字节码生成（ByteBuddy + ASM），对满足前置条件的转换组合生成直线式字节码，绕过中间 Map、校验器构造、反射实例化与重复的缓存键计算开销：
 
-| 转换方向 | AutoBind (3线程) | fastjson2 参照 |
-|---------|-----------------|---------------|
-| bean→bean | ~372 ops/ms | ~350-420 ops/ms |
-| map→bean | ~276 ops/ms | ~600-620 ops/ms |
-| bean→map | ~266 ops/ms | ~605-620 ops/ms |
+| 方向 | 直线路径 | 直线生成内容 |
+|------|---------|-------------|
+| bean→bean | `DirectConversionInterceptor` | 直接构造目标实例 → getter 读取 → source 侧格式化内联渲染 → 转换器转换 → setter 写入 |
+| map→bean | `MapToBeanDirectInterceptor` | 直接构造目标实例 → `map.get` → 字段计划转换器 → 类型检查 → setter 写入 |
+| bean→map | `BeanToMapInterceptor` + 直转入口 | getter 读取 → 嵌套递归生成 → `HashMap.put`，`beanToMap` 便捷方法绕过逐对转换双程 |
+
+直线路径的门控条件：未开启 `deepSeek`、未开启校验、无全局校验器、无 "." 路径字段（不满足时自动回退反射路径，语义完整保留）。全局格式化语义（`dateFormat` / `scale` / `decimalFormat`）经合并后的字段配置在转换器内生效后再写入，与反射路径行为一致。
+
+基准数据（JMH 吞吐模式，3 线程，`MapBeanBenchmark` / `AutoBindTestBenchmark` 实测）：
+
+| 转换方向 | AutoBind (3线程) | fastjson2 参照 | Hutool 参照 |
+|---------|-----------------|---------------|------------|
+| bean→bean | ~1050 ops/ms | ~1300 ops/ms | ~80 ops/ms |
+| map→bean | ~1250 ops/ms | ~1500-2100 ops/ms | — |
+| bean→map | **~7800 ops/ms** | ~2100 ops/ms | — |
+
+单次转换内存分配：bean→map **576 B/op**（fastjson2 1256 B/op）、map→bean 2088 B/op（fastjson2 1280 B/op）。
 
 ```bash
 cd autobind-example
 mvn clean install -DskipTests
+# bean→bean / map→bean / bean→map 三方向基准（含 fastjson2/Hutool 参照）
 java -cp "target/classes:$(cat target/cp.txt)" cn.autobind.example.AutoBindTestBenchmark
+java -cp "target/classes:$(cat target/cp.txt)" cn.autobind.example.MapBeanBenchmark
+# 标量/日期隔离诊断
+java -cp "target/classes:$(cat target/cp.txt)" cn.autobind.example.ConversionCostBenchmark
 ```
 
 ## 项目结构
@@ -553,19 +572,24 @@ mvn test
 mvn clean install -pl autobind-core -am
 ```
 
+测试规模：**150 个用例全绿**，覆盖标量/日期/集合/泛型/配置传导/直接转换/Assignable 路由/格式化语义等场景。
+
 ## 技术栈
 
-| 依赖 | 版本 | 用途 |
-|------|------|------|
-| Java | 8+ | 运行环境 |
-| ByteBuddy | 1.14.19 | 字节码生成（内嵌 ASM） |
-| ASM | 9.6 | 字节码操作 |
-| Spring Framework | 5.3.23 | `ResolvableType` 泛型类型解析 |
-| fastjson | 2.0.64 | JSON 序列化辅助 |
-| Apache POI | 5.2.5 | Excel 读取（integrations 模块） |
-| Guava | 33.3.1-jre | 工具类 |
-| Hutool | 5.8.16 | 工具类 |
-| JMH | 1.37 | 基准测试 |
+| 依赖 | 版本 | 归属模块 | 用途 |
+|------|------|---------|------|
+| Java | 8+ | — | 运行环境 |
+| ByteBuddy | 1.14.19 | core | 字节码生成（内嵌 ASM） |
+| ASM | 9.6 | core | 字节码操作 |
+| spring-core | 5.3.23 | core | `ResolvableType` 泛型类型解析 |
+| spring-expression | 5.3.23 | core | SpEL 条件校验表达式引擎 |
+| Apache POI | 5.2.5 | integrations | Excel 读取 |
+| fastjson2 | 2.0.64 | example | 基准测试对比参照 |
+| Guava | 33.3.1-jre | example | 基准测试计时 |
+| Hutool | 5.8.16 | example | 基准测试对比参照 |
+| JMH | 1.37 | example | 基准测试 |
+
+核心模块依赖精简：`autobind-core` 直接依赖仅 4 个（byte-buddy / spring-core / spring-expression / asm），工具能力（字符串、反射、容器工厂）均由内置最小实现提供。
 
 ## 参与贡献
 
