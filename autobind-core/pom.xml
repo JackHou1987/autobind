@@ -16,11 +16,6 @@
             <groupId>net.bytebuddy</groupId>
             <artifactId>byte-buddy</artifactId>
         </dependency>
-        <!-- 泛型类型解析（ResolvableType），自研替换后可整体移除 -->
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-core</artifactId>
-        </dependency>
         <!-- EL 条件校验（SpEL），condition 校验功能的表达式引擎 -->
         <dependency>
             <groupId>org.springframework</groupId>

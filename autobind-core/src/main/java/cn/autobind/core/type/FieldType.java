@@ -1,23 +1,39 @@
 package cn.autobind.core.type;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 
 import cn.autobind.core.TypeInfo;
 import cn.autobind.core.bean.BeanField;
-import org.springframework.core.ResolvableType;
 
 /**
+ * FieldType：基于纯 JDK Type 解析（替代 Spring ResolvableType.forField）。
+ * <p>声明类为 raw 时类型变量无绑定（与 ResolvableType.forField(field, rawClass) 语义一致），
+ * 字段类型为 TypeVariable/WildcardType 时按 beanType 的 variableContext 兜底为 actualType；
+ * 非变量字段的泛型参数经 {@link GenericTypes#resolveActual} 立即替换已绑定变量，
+ * 未绑定变量保持原样由上层 resolveGeneric 兜底。</p>
+ *
  * @author houqq
  * @date: 2025年6月23日
  */
 public class FieldType extends AbstractTypeInfo {
 
-    private final ResolvableType fieldType;
+    /**
+     * 字段声明类型（field.getGenericType()）；actualType 生效时泛型取自 actualType
+     */
+    private final Type fieldType;
+
+    /**
+     * 字段声明层的变量上下文（raw 声明类无绑定，恒为空表，保留结构以便后续扩展）
+     */
+    private final Map<String, Type> fieldContext;
 
     /**
      * 该fieldtype为泛型时,该actualType可能不为空
@@ -32,30 +48,33 @@ public class FieldType extends AbstractTypeInfo {
             throw new IllegalArgumentException("field can not be null");
         }
         this.beanField = field;
-        this.fieldType = ResolvableType.forField(field.getField(), field.getBeanClass().getActualClass());
-        Type type = fieldType.getType();
+        this.fieldContext = Collections.emptyMap();
+        Field declaredField = field.getField();
+        this.fieldType = declaredField.getGenericType();
+        Type type = fieldType;
         // 该字段类型为泛型
         if (type instanceof TypeVariable || type instanceof WildcardType) {
-            // 无法解析
-            if (fieldType.resolve() == null) {
+            // 声明类 raw 时变量无绑定，按 beanType 的变量上下文兜底
+            if (GenericTypes.resolve(type, fieldContext) == null) {
                 Map<String, TypeInfo> context = getVariableContext();
                 actualType = context.get(type.getTypeName());
             }
         }
     }
 
-    private String buildCacheKey(BeanField field) {
-        // 字段唯一标识：类名 + 字段名
-        return field.getBeanClass().getActualClass().getName() + "#" + field.getFieldName();
-    }
-
-    private FieldType(ResolvableType fieldResolvableType, TypeInfo actualType) {
-        this.fieldType = fieldResolvableType;
+    private FieldType(Type fieldType, TypeInfo actualType) {
+        this.fieldType = fieldType;
+        this.fieldContext = Collections.emptyMap();
         this.actualType = actualType;
     }
 
-    private FieldType(ResolvableType resolvableType) {
-        this.fieldType = resolvableType;
+    /**
+     * 泛型参数包装：参数为变量时已按上层上下文替换（resolveActual），
+     * 替换后的参数化声明构建本层上下文供深层泛型继续解析
+     */
+    private FieldType(Type genericType, Map<String, Type> parentContext) {
+        this.fieldType = genericType;
+        this.fieldContext = parentContext == null ? Collections.emptyMap() : parentContext;
     }
 
     @Override
@@ -63,7 +82,7 @@ public class FieldType extends AbstractTypeInfo {
         if (actualType != null) {
             return actualType.getType();
         } else {
-            return fieldType.getType();
+            return fieldType;
         }
     }
 
@@ -74,30 +93,53 @@ public class FieldType extends AbstractTypeInfo {
         }
         if (actualType != null) {
             return new FieldType(fieldType, actualType.getGeneric(index));
-        } else {
-            if (fieldType == null) {
-                throw new IllegalStateException("resolvableType can not be null");
-            }
-            return new FieldType(fieldType.getGeneric(index));
         }
+        return genericAt(fieldType, index);
+    }
+
+    private TypeInfo genericAt(Type type, int index) {
+        if (type instanceof ParameterizedType) {
+            Type[] arguments = ((ParameterizedType) type).getActualTypeArguments();
+            if (index >= arguments.length) {
+                return Types.none();
+            }
+            Type actual = GenericTypes.resolveActual(arguments[index], fieldContext);
+            return new FieldType(actual, fieldContext);
+        }
+        return Types.none();
     }
 
     @Override
     public TypeInfo[] getGenerics() {
         if (actualType != null) {
-            return Arrays.stream(actualType.getGenerics()).map(value -> new FieldType(fieldType, value)).toArray(FieldType[]::new);
-        } else {
-            return Arrays.stream(fieldType.getGenerics()).map(FieldType::new).toArray(FieldType[]::new);
+            TypeInfo[] generics = actualType.getGenerics();
+            TypeInfo[] result = new TypeInfo[generics.length];
+            for (int i = 0; i < generics.length; i++) {
+                result[i] = new FieldType(fieldType, generics[i]);
+            }
+            return result;
         }
+        if (fieldType instanceof ParameterizedType) {
+            Type[] arguments = ((ParameterizedType) fieldType).getActualTypeArguments();
+            TypeInfo[] generics = new TypeInfo[arguments.length];
+            for (int i = 0; i < arguments.length; i++) {
+                generics[i] = genericAt(fieldType, i);
+            }
+            return generics;
+        }
+        return new TypeInfo[0];
     }
 
     @Override
     public TypeInfo getComponentType() {
         if (actualType != null) {
             return new FieldType(fieldType, actualType.getComponentType());
-        } else {
-            return new FieldType(fieldType.getComponentType());
         }
+        Type component = GenericTypes.componentType(fieldType, fieldContext);
+        if (component == null) {
+            return Types.none();
+        }
+        return new FieldType(component, fieldContext);
     }
 
     @Override
@@ -105,7 +147,8 @@ public class FieldType extends AbstractTypeInfo {
         if (this.actualType != null) {
             return actualType.resolve();
         } else {
-            return fieldType.resolve();
+            // ParameterizedType 解析为 raw（即使变量未绑定）；变量解析不出返回 null
+            return GenericTypes.resolve(fieldType, fieldContext);
         }
     }
 
@@ -114,7 +157,7 @@ public class FieldType extends AbstractTypeInfo {
         if (actualType != null) {
             return actualType.emptyType();
         } else {
-            return this.fieldType == ResolvableType.NONE;
+            return fieldType == null;
         }
     }
 

@@ -72,6 +72,13 @@
   3. lambda 内 value==null 分支为死代码（doConvert 入口已拦截 null 源），统一收敛到矩阵空值层
 - **现状 scale 语义保留**：float 目标经 BigDecimal.setScale（历史行为）、double 目标不做 scale（历史行为）、Number→BigDecimal 无 scale（历史行为）——逐字对齐，未做语义修正
 
+### 依赖收敛（第四批：ResolvableType 自研替换）
+- **core 直接依赖 4 → 3**：spring-core 移除（泛型解析内核自研化），剩 byte-buddy + spring-expression（SpEL condition 校验）+ asm；spring-core 仅作为 spring-expression 的传递实现细节存在，autobind 源码零直接引用
+- **新增 `GenericTypes` 泛型解析内核**（纯 JDK 反射，~250 行）：resolve（Type→Class，变量按上下文替换）、resolveActual（变量替换不收敛，防自引用死循环）、findSuperclassGeneric（继承链泛型声明解析，含多级泛型链逐层变量绑定 Impl&gt;Middle&gt;Base 与接口场景）、buildContext（参数化声明→变量绑定）、componentType（数组组件）、自定义不可变 ParameterizedType 实现（JDK 无公共实现）
+- **ClassType/FieldType 内部模型迁移**：ResolvableType 实例 → Type+context 直解模型，对外 TypeInfo 接口与行为语义完全对齐（forClass(base,impl) 的 getType/resolve 仍为 base、字段变量无绑定时 actualType 兜底机制不变、resolveVariableContext 链路不变）
+- **getArrayClass 一行化**：`Array.newInstance(componentClass, new int[dimension])` 构建 N 维数组类，替代 ResolvableType.forClass/forArrayComponent 递归（ClassUtils/TypeUtils 各删一段递归实现）
+- **测试**：新增 `GenericTypesTest`（10）覆盖直连/多级变量绑定/接口/非泛型继承/变量解析/自引用防循环/数组类边界；全量 143→153 全绿
+
 ### 依赖收敛（第三批）
 - **core 直接依赖 9 → 4**：移除 Guava、commons-collections4、commons-lang3、javassist（零使用）、spring-context、fastjson；保留 byte-buddy、spring-core（仅剩 ResolvableType，自研替换后移除）、spring-expression（SpEL condition 校验）、asm
 - **新增 `StringUtils`**：替代 Guava Strings 的最小实现（isNullOrEmpty，21 处调用点全部迁移）
@@ -90,8 +97,8 @@
 - **fastMode 移除**（`8439678`，用户提交）：去除 DefaultResolveConfig/DirectConvertInterceptor 等冗余类
 
 ### 测试
-- 测试从 26 个（6 失败）增长到 **143 个全绿**（依赖收敛批次全程保持全绿）
-- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）、`AssignableRoutingTest`（9）
+- 测试从 26 个（6 失败）增长到 **153 个全绿**（依赖收敛三批全程保持全绿）
+- 新增测试类：`ScalarTypeCoverageTest`（13）、`DateTypeCoverageTest`（10）、`CollectionMapCoverageTest`（12）、`GenericTypeCoverageTest`（10）、`ConfigPropagationTest`（11）、`DirectConversionTest`（10）、`DateCodecTest`（7）、`BeanToMapRenderTest`（16）、`ConverterBugFixTest`（9）、`EnumConverterEnhancementTest`（10）、`AssignableRoutingTest`（9）、`GenericTypesTest`（10）
 
 ### 新增基准测试
 - `MapBeanBenchmark`：bean↔map vs fastjson2 对比
