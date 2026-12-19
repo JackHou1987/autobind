@@ -195,7 +195,7 @@ public class DynamicConversion {
 
         // 带自定义日期格式
         OrderTarget order2 = AutoBind.mapToBean(map, OrderTarget.class,
-                ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd HH:mm:ss"));
+                ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd HH:mm:ss"));
     }
 }
 ```
@@ -223,7 +223,7 @@ public class ConfigMerge {
 
         // 全局配置：scale=2 对无注解的 amount 生效；birthday 被字段注解覆盖
         Result<Target> result = AutoBind.safeConvert(source, Target.class,
-                ResolveConfigs.defaultConfig().setScale(2).setRoundingMode(RoundingMode.HALF_UP));
+                ResolveConfigs.defaultConfig().withScale(2).withRoundingMode(RoundingMode.HALF_UP));
 
         // 合并语义：有注解字段全取注解值（全局被屏蔽）；无注解字段走全局值
     }
@@ -355,8 +355,8 @@ import cn.autobind.core.config.ResolveConfigs;
 ResolveConfig config = ResolveConfigs.defaultConfig();
 
 // 常用开关
-config.enableFailFast();    // 转换失败抛异常，而不是返回错误 Result
-config.enableDeepSeek();    // 嵌套深度查找
+config.withFailFast();    // 转换失败抛异常，而不是返回错误 Result
+config.withDeepSeek();    // 嵌套深度查找
 
 // 或使用流式构建器
 Target target = AutoBind.create()
@@ -375,18 +375,18 @@ builder.failFast(true);
 
 | 配置项 | 说明 |
 |--------|------|
-| `failFast` / `enableFailFast()` | 快速失败：转换失败直接抛异常 |
-| `deepSeek` / `enableDeepSeek()` | 目标字段缺失时向嵌套对象继续查找 |
-| `scale` / `setScale(int)` | 数值精度 |
-| `roundingMode` / `setRoundingMode(...)` | 舍入模式 |
-| `dateFormat` / `setDateFormat(...)` | 日期格式 |
-| `decimalFormat` / `setDecimalFormat(...)` | 十进制格式 |
-| `defaultValue` / `setDefaultValue(...)` | 默认值 |
-| `charset` / `setCharset(...)` | 字符编码 |
-| `customConverter` / `setCustomConverter(...)` | 自定义转换器类（覆盖内置转换器） |
-| `formatter` / `setFormatter(...)` | 全局格式化器 |
-| `validator` / `setValidator(...)` | 校验器 |
-| `validationEnable` / `enableValidation()` / `disableValidation()` | 条件校验开关（EL 表达式） |
+| `failFast` / `withFailFast()` | 快速失败：转换失败直接抛异常 |
+| `deepSeek` / `withDeepSeek()` | 目标字段缺失时向嵌套对象继续查找 |
+| `scale` / `withScale(int)` | 数值精度 |
+| `roundingMode` / `withRoundingMode(...)` | 舍入模式 |
+| `dateFormat` / `withDateFormat(...)` | 日期格式 |
+| `decimalFormat` / `withDecimalFormat(...)` | 十进制格式 |
+| `defaultValue` / `withDefaultValue(...)` | 默认值 |
+| `charset` / `withCharset(...)` | 字符编码 |
+| `customConverter` / `withCustomConverter(...)` | 自定义转换器类（覆盖内置转换器） |
+| `formatter` / `withFormatter(...)` | 全局格式化器 |
+| `validator` / `withValidator(...)` | 校验器 |
+| `validationEnable` / `withValidation()` / `withoutValidation()` | 条件校验开关（EL 表达式） |
 
 字段注解与全局配置的合并优先级：`@AutoBindField` 字段级配置 > `ResolveConfig` 全局配置 > 内置默认值。
 

@@ -69,7 +69,7 @@ public class ScalarTypeCoverageTest {
         Assert.assertEquals(BigDecimal.valueOf(27.638), AutoBind.convert(27.638, BigDecimal.class));
         // 全局 scale 作用于 String→BigDecimal，roundingMode 未设置时回落 HALF_UP
         Assert.assertEquals(new BigDecimal("27.64"),
-                AutoBind.convert("27.638", BigDecimal.class, ResolveConfigs.defaultConfig().setScale(2)));
+                AutoBind.convert("27.638", BigDecimal.class, ResolveConfigs.defaultConfig().withScale(2)));
         // Number→BigDecimal 走 BigDecimal.valueOf(doubleValue()) 语义
         Assert.assertEquals(BigDecimal.valueOf(0.1), AutoBind.convert(0.1d, BigDecimal.class));
     }

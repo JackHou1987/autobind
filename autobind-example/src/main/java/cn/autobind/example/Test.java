@@ -126,7 +126,7 @@ public class Test {
         stopwatch1.stop();
         Stopwatch stopwatch = Stopwatch.createStarted();
         for (int i = 0; i < 1; i++) {
-            ResolveConfig config = ResolveConfigs.defaultConfig().enableFailFast();
+            ResolveConfig config = ResolveConfigs.defaultConfig().withFailFast();
             Target<Target.TargetSub3<String, Integer>> result = AutoBind.convert(source, new TypeReference<Target<Target.TargetSub3<String, Integer>>>() {}, config);
             System.out.println(JSONObject.toJSONString(result));
         }

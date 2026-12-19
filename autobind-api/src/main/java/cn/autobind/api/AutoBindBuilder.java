@@ -22,29 +22,29 @@ public final class AutoBindBuilder {
     }
 
     public AutoBindBuilder dateFormat(String dateFormat) {
-        config.setDateFormat(dateFormat);
+        config.withDateFormat(dateFormat);
         return this;
     }
 
     public AutoBindBuilder scale(int scale) {
-        config.setScale(scale);
+        config.withScale(scale);
         return this;
     }
 
     public AutoBindBuilder roundingMode(RoundingMode roundingMode) {
-        config.setRoundingMode(roundingMode);
+        config.withRoundingMode(roundingMode);
         return this;
     }
 
     public AutoBindBuilder deepSeek(boolean deepSeek) {
         if (deepSeek) {
-            config.enableDeepSeek();
+            config.withDeepSeek();
         }
         return this;
     }
 
     public AutoBindBuilder customConverter(Class<? extends Converter<?, ?>> converterClass) {
-        config.setCustomConverter(converterClass);
+        config.withCustomConverter(converterClass);
         return this;
     }
 
@@ -55,7 +55,7 @@ public final class AutoBindBuilder {
 
     public void failFast(boolean failFast) {
         if (failFast) {
-            config.enableFailFast();
+            config.withFailFast();
         }
     }
 }

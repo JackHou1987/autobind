@@ -69,7 +69,7 @@ public final class AutoBind {
     }
 
     public static <T> Result<T> safeConvert(Object source, Class<T> targetClass, ResolveConfig resolveConfig) {
-        return doConvert(ResolvableConverters.getConverter(targetClass), source, Types.getType(targetClass), Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig().enableFailFast()));
+        return doConvert(ResolvableConverters.getConverter(targetClass), source, Types.getType(targetClass), Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig().withFailFast()));
     }
 
     public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference, ResolveConfig config) {
@@ -84,7 +84,7 @@ public final class AutoBind {
         if (targetCls == null) {
             throw new IllegalStateException("target type can not be null");
         }
-        return doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).enableFailFast());
+        return doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).withFailFast());
     }
 
     public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference) {
@@ -92,11 +92,11 @@ public final class AutoBind {
     }
 
     public static <T> Result<T> deepConvert(Object source, TypeReference<T> reference) {
-        return safeConvert(source, reference, ResolveConfigs.defaultConfig().enableDeepSeek());
+        return safeConvert(source, reference, ResolveConfigs.defaultConfig().withDeepSeek());
     }
 
     public static <T> Result<T> deepConvert(Object source, Class<T> targetClass) {
-        return safeConvert(source, targetClass, ResolveConfigs.defaultConfig().enableDeepSeek());
+        return safeConvert(source, targetClass, ResolveConfigs.defaultConfig().withDeepSeek());
     }
 
     public static <S> Map<String, Object> beanToMap(S source) {
@@ -153,66 +153,66 @@ public final class AutoBind {
 
     public static <T> List<T> convertToList(Object source, TypeReference<List<T>> typeReference) {
         if (typeReference != null) {
-            return convert(source, typeReference, ResolveConfigs.defaultConfig().enableFailFast());
+            return convert(source, typeReference, ResolveConfigs.defaultConfig().withFailFast());
         } else {
-            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, Types.getType(List.class), ResolveConfigs.defaultConfig().enableFailFast()).instance());
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, Types.getType(List.class), ResolveConfigs.defaultConfig().withFailFast()).instance());
         }
     }
 
     public static <T> List<T> convertToList(Object source, TypeReference<List<T>> typeReference, ResolveConfig config) {
         if (typeReference != null) {
-            return convert(source, typeReference, Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).enableFailFast());
+            return convert(source, typeReference, Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).withFailFast());
         } else {
-            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, Types.getType(List.class), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).enableFailFast()).instance());
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(List.class), source, Types.getType(List.class), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).withFailFast()).instance());
         }
     }
 
     public static Long convertToLong(Object source) {
-        return convert(source, Long.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Long.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Integer convertToInteger(Object source) {
-        return convert(source, Integer.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Integer.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Float convertToFloat(Object source) {
-        return convert(source, Float.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Float.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static BigDecimal convertToBigDecimal(Object source) {
-        return convert(source, BigDecimal.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, BigDecimal.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Double convertToDouble(Object source) {
-        return convert(source, Double.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Double.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Short convertToShort(Object source) {
-        return convert(source, Short.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Short.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Byte convertToByte(Object source) {
-        return convert(source, Byte.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Byte.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Character convertToCharacter(Object source) {
-        return convert(source, Character.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Character.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Date convertToDate(Object source) {
-        return convert(source, Date.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, Date.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static LocalDate convertToLocalDate(Object source) {
-        return convert(source, LocalDate.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, LocalDate.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static LocalDateTime convertToLocalDateTime(Object source) {
-        return convert(source, LocalDateTime.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, LocalDateTime.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static LocalTime convertToLocalTime(Object source) {
-        return convert(source, LocalTime.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, LocalTime.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static Object[] convertToArray(Object source) {
@@ -221,26 +221,26 @@ public final class AutoBind {
 
     public static <T> T[] convertToArray(Object source, TypeReference<T[]> typeReference) {
         if (typeReference != null) {
-            return convert(source, typeReference, ResolveConfigs.defaultConfig().enableFailFast());
+            return convert(source, typeReference, ResolveConfigs.defaultConfig().withFailFast());
         } else {
-            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(Object[].class), source, Types.getType(Object[].class), ResolveConfigs.defaultConfig().enableFailFast()).instance());
+            return CastUtils.castSafe(doConvert(ResolvableConverters.getConverter(Object[].class), source, Types.getType(Object[].class), ResolveConfigs.defaultConfig().withFailFast()).instance());
         }
     }
 
     public static String convertToString(Object object) {
-        return convert(object, String.class, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(object, String.class, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static <T> T convertToEnum(Object source, Class<T> enumClass) {
         if (enumClass == null || !enumClass.isEnum()) {
             return null;
         }
-        return convert(source, enumClass, ResolveConfigs.defaultConfig().enableFailFast());
+        return convert(source, enumClass, ResolveConfigs.defaultConfig().withFailFast());
     }
 
     public static <T> List<T> excelConvert(String excelPath, TypeReference<List<T>> typeReference) {
         ResolveConfig config = ResolveConfigs.defaultConfig();
-        config.setCustomConverter(ExcelReader.class);
+        config.withCustomConverter(ExcelReader.class);
         List<Map<String, Object>> excelContents = AutoBind.convertToList(excelPath, new TypeReference<List<Map<String, Object>>>() {}, config);
         return AutoBind.convertToList(excelContents, typeReference);
     }

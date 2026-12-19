@@ -66,7 +66,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setScale(int scale) {
+    public ResolveConfig withScale(int scale) {
         this.scale = scale;
         return this;
     }
@@ -77,7 +77,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setDateFormat(String dateFormat) {
+    public ResolveConfig withDateFormat(String dateFormat) {
         this.dateFormat = dateFormat;
         return this;
     }
@@ -88,7 +88,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setDecimalFormat(String decimalFormat) {
+    public ResolveConfig withDecimalFormat(String decimalFormat) {
         this.decimalFormat = decimalFormat;
         return this;
     }
@@ -99,7 +99,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setRoundingMode(RoundingMode roundingMode) {
+    public ResolveConfig withRoundingMode(RoundingMode roundingMode) {
         this.roundingMode = roundingMode;
         return this;
     }
@@ -110,7 +110,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setDefaultValue(String defaultValue) {
+    public ResolveConfig withDefaultValue(String defaultValue) {
         this.defaultValue = defaultValue;
         return this;
     }
@@ -121,7 +121,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setCharset(String charset) {
+    public ResolveConfig withCharset(String charset) {
         this.charset = charset;
         return this;
     }
@@ -132,7 +132,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setValidator(Validator validator) {
+    public ResolveConfig withValidator(Validator validator) {
         this.validator = validator;
         return this;
     }
@@ -143,7 +143,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig enableFailFast() {
+    public ResolveConfig withFailFast() {
         this.failFast = true;
         return this;
     }
@@ -154,13 +154,13 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig enableValidation() {
+    public ResolveConfig withValidation() {
         this.validationEnable = true;
         return this;
     }
 
     @Override
-    public ResolveConfig disableValidation() {
+    public ResolveConfig withoutValidation() {
         this.validationEnable = false;
         return this;
     }
@@ -171,7 +171,7 @@ public abstract class AbstractResolveConfig implements ResolveConfig {
     }
 
     @Override
-    public ResolveConfig setCustomConverter(Class<?> converterClass) {
+    public ResolveConfig withCustomConverter(Class<?> converterClass) {
         if (converterClass != null && converterClass != Void.class) {
             try {
                 this.customConverter = (Converter<?, ?>) converterClass.newInstance();

@@ -56,10 +56,10 @@ public class DateTypeCoverageTest {
 
     @Test
     public void testCustomDateFormat() {
-        Date date = AutoBind.convert(DATETIME, Date.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+        Date date = AutoBind.convert(DATETIME, Date.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertEquals(parse("yyyy-MM-dd", DATETIME), date);
         Assert.assertEquals("2026-05-15",
-                AutoBind.convert(date, String.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd")));
+                AutoBind.convert(date, String.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd")));
     }
 
     // ==================== Date ↔ java.time / Calendar / Instant ====================

@@ -62,7 +62,7 @@ public class EnumConverterEnhancementTest {
     public void testDefaultValueFallbackByName() {
         // 无匹配名称时用 defaultValue 兜底（按名称定位）
         Status status = AutoBind.convert("UNKNOWN", Status.class,
-                ResolveConfigs.defaultConfig().setDefaultValue("INACTIVE"));
+                ResolveConfigs.defaultConfig().withDefaultValue("INACTIVE"));
         Assert.assertEquals(Status.INACTIVE, status);
     }
 
@@ -70,7 +70,7 @@ public class EnumConverterEnhancementTest {
     public void testDefaultValueFallbackByOrdinal() {
         // defaultValue 为数字时按序号定位
         Status status = AutoBind.convert("UNKNOWN", Status.class,
-                ResolveConfigs.defaultConfig().setDefaultValue("0"));
+                ResolveConfigs.defaultConfig().withDefaultValue("0"));
         Assert.assertEquals(Status.ACTIVE, status);
     }
 
@@ -78,7 +78,7 @@ public class EnumConverterEnhancementTest {
     public void testNullSourceWithDefaultValue() {
         // null 源走 defaultValue（上层入口原有语义回归验证）
         Status status = AutoBind.convert(null, Status.class,
-                ResolveConfigs.defaultConfig().setDefaultValue("ACTIVE"));
+                ResolveConfigs.defaultConfig().withDefaultValue("ACTIVE"));
         Assert.assertEquals(Status.ACTIVE, status);
     }
 

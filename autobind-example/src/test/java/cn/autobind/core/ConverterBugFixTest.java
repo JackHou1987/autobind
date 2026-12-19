@@ -74,7 +74,7 @@ public class ConverterBugFixTest {
             byte[] gbkBytes = gbkText.getBytes("GBK");
             Assert.assertNotEquals(gbkText, AutoBind.convertToString(gbkBytes));
             String restored = AutoBind.convert(gbkBytes, String.class,
-                    ResolveConfigs.defaultConfig().setCharset("GBK"));
+                    ResolveConfigs.defaultConfig().withCharset("GBK"));
             Assert.assertEquals(gbkText, restored);
         } catch (java.io.UnsupportedEncodingException e) {
             Assert.fail("GBK charset should be supported");

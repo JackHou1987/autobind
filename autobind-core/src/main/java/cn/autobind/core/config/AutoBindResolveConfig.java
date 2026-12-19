@@ -14,11 +14,11 @@ public interface AutoBindResolveConfig extends ResolveConfig {
 
     Formatter formatter();
 
-    AutoBindResolveConfig setFormatter(Formatter formatter);
+    AutoBindResolveConfig withFormatter(Formatter formatter);
 
     boolean deepSeek();
 
-    AutoBindResolveConfig enableDeepSeek();
+    AutoBindResolveConfig withDeepSeek();
 
     AutoBindResolveConfig merge(AutoBindField autoBindField);
 }

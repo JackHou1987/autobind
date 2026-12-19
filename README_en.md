@@ -180,8 +180,8 @@ public class TargetWithAnnotation {
 import cn.autobind.core.config.ResolveConfigs;
 
 ResolveConfig config = ResolveConfigs.defaultConfig();
-config.enableFailFast();
-config.enableDeepSeek();
+config.withFailFast();
+config.withDeepSeek();
 
 // Or use the fluent builder
 Target target = AutoBind.create()
@@ -195,18 +195,18 @@ Target target = AutoBind.create()
 
 | Setting | Description |
 |---------|-------------|
-| `failFast` / `enableFailFast()` | Throw on conversion failure instead of returning error Result |
-| `deepSeek` / `enableDeepSeek()` | Nested lookup when target field is missing |
-| `scale` / `setScale(int)` | Numeric precision |
-| `roundingMode` / `setRoundingMode(...)` | Rounding mode |
-| `dateFormat` / `setDateFormat(...)` | Date format |
-| `decimalFormat` / `setDecimalFormat(...)` | Decimal format |
-| `defaultValue` / `setDefaultValue(...)` | Default value |
-| `charset` / `setCharset(...)` | Charset |
-| `customConverter` / `setCustomConverter(...)` | Custom converter class (overrides built-in) |
-| `formatter` / `setFormatter(...)` | Global formatter |
-| `validator` / `setValidator(...)` | Validator |
-| `validationEnable` / `enableValidation()` / `disableValidation()` | EL validation toggle |
+| `failFast` / `withFailFast()` | Throw on conversion failure instead of returning error Result |
+| `deepSeek` / `withDeepSeek()` | Nested lookup when target field is missing |
+| `scale` / `withScale(int)` | Numeric precision |
+| `roundingMode` / `withRoundingMode(...)` | Rounding mode |
+| `dateFormat` / `withDateFormat(...)` | Date format |
+| `decimalFormat` / `withDecimalFormat(...)` | Decimal format |
+| `defaultValue` / `withDefaultValue(...)` | Default value |
+| `charset` / `withCharset(...)` | Charset |
+| `customConverter` / `withCustomConverter(...)` | Custom converter class (overrides built-in) |
+| `formatter` / `withFormatter(...)` | Global formatter |
+| `validator` / `withValidator(...)` | Validator |
+| `validationEnable` / `withValidation()` / `withoutValidation()` | EL validation toggle |
 
 **Merge semantics**: `@AutoBindField` field config uses **unconditional override** — if a field has an AutoBind annotation, ALL format attributes take the annotation value (even defaults override global config). Fields without annotations use global config values. See `ResolveConfigs.create` javadoc for details.
 

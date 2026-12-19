@@ -107,7 +107,7 @@ public class DirectConversionTest {
         ErrorSource source = new ErrorSource();
         source.setCode("abc");
         try {
-            AutoBind.safeConvert(source, ErrorTarget.class, ResolveConfigs.defaultConfig().enableFailFast());
+            AutoBind.safeConvert(source, ErrorTarget.class, ResolveConfigs.defaultConfig().withFailFast());
             Assert.fail("should throw ConvertException");
         } catch (ConvertException expected) {
             // 字段级 failFast 异常消息为"目标类型+原始错误"格式（与原路径一致，不含字段名）
@@ -137,7 +137,7 @@ public class DirectConversionTest {
         source.setName("cfgv");
         Validator validator = (object, errors) -> errors.collectError("cfgvErr", "cfgvErr message");
         Result<DirectTarget> result = AutoBind.safeConvert(source, DirectTarget.class,
-                ResolveConfigs.defaultConfig().setValidator(validator));
+                ResolveConfigs.defaultConfig().withValidator(validator));
         // 全局校验器使前置条件不满足，走原路径且校验器执行
         Assert.assertFalse(result.success());
         Assert.assertTrue(result.resultMsg().contains("cfgvErr"));

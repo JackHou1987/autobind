@@ -170,12 +170,12 @@ public class DirectPathFormatSemanticsTest {
     public void testMapToBeanDirectAppliesGlobalDateFormat() {
         // 确认命中 map→bean 直线生成
         BeanMapper<?> mapper = BeanMappers.getMapper(HashMap.class,
-                Types.getType(FmtTarget.class), ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+                Types.getType(FmtTarget.class), ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertTrue("should hit direct mapToBean generation: " + mapper.getClass().getName(),
                 mapper.getClass().getName().contains("DirectMapper"));
         // map 中 Date 值 → target String 字段：全局 dateFormat 在 DateConverter 内生效后写入
         FmtTarget target = AutoBind.mapToBean(fmtMap(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+                ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertEquals("2026-05-15", target.getBirthday());
     }
 
@@ -183,7 +183,7 @@ public class DirectPathFormatSemanticsTest {
     public void testMapToBeanDirectAppliesGlobalScale() {
         // map 中 String 值 → target BigDecimal 字段：全局 scale/roundingMode 在 NumberConverter 内生效后写入
         FmtTarget target = AutoBind.mapToBean(fmtMap(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setScale(2).setRoundingMode(RoundingMode.DOWN));
+                ResolveConfigs.defaultConfig().withScale(2).withRoundingMode(RoundingMode.DOWN));
         Assert.assertEquals(new BigDecimal("27.63"), target.getAmount());
     }
 
@@ -191,7 +191,7 @@ public class DirectPathFormatSemanticsTest {
     public void testMapToBeanDirectAppliesGlobalDecimalFormat() {
         // map 中 BigDecimal 值 → target String 字段：全局 decimalFormat 在 StringConverter 内生效后写入
         FmtTarget target = AutoBind.mapToBean(fmtMap(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setDecimalFormat("#,###.00"));
+                ResolveConfigs.defaultConfig().withDecimalFormat("#,###.00"));
         Assert.assertEquals("36,978.69", target.getPlainDecimal());
     }
 
@@ -199,7 +199,7 @@ public class DirectPathFormatSemanticsTest {
     public void testMapToBeanDirectTargetAnnotationWins() {
         // target 侧注解（yyyy/MM/dd）优先于全局（yyyy-MM-dd）
         FmtTarget target = AutoBind.mapToBean(fmtMap(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+                ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertEquals("2026/05/15", target.getFmtDate());
         // 无注解字段仍走全局
         Assert.assertEquals("2026-05-15", target.getBirthday());
@@ -211,12 +211,12 @@ public class DirectPathFormatSemanticsTest {
     public void testBeanToBeanDirectAppliesGlobalDateFormat() throws ParseException {
         // 确认命中 bean→bean 直线生成
         BeanMapper<?> mapper = BeanMappers.getMapper(FmtSource.class,
-                Types.getType(FmtTarget.class), ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+                Types.getType(FmtTarget.class), ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertTrue("should hit direct beanToBean generation: " + mapper.getClass().getName(),
                 mapper.getClass().getName().contains("DirectMapper"));
         // target 侧语义：Date → String，全局 dateFormat 在转换器内生效后写入
         FmtTarget target = AutoBind.convert(fmtSource(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+                ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         Assert.assertEquals("2026-05-15", target.getBirthday());
         // target 侧注解优先于全局
         Assert.assertEquals("2026/05/15", target.getFmtDate());
@@ -225,8 +225,8 @@ public class DirectPathFormatSemanticsTest {
     @Test
     public void testBeanToBeanDirectAppliesGlobalScaleAndDecimal() throws ParseException {
         FmtTarget target = AutoBind.convert(fmtSource(), FmtTarget.class,
-                ResolveConfigs.defaultConfig().setScale(2).setRoundingMode(RoundingMode.DOWN)
-                        .setDecimalFormat("#,###.00"));
+                ResolveConfigs.defaultConfig().withScale(2).withRoundingMode(RoundingMode.DOWN)
+                        .withDecimalFormat("#,###.00"));
         Assert.assertEquals(new BigDecimal("27.63"), target.getAmount());
         Assert.assertEquals("36,978.69", target.getPlainDecimal());
     }

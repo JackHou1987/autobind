@@ -44,7 +44,7 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
     }
 
     @Override
-    public ResolveConfig setCustomConverter(Class<?> converterClass) {
+    public ResolveConfig withCustomConverter(Class<?> converterClass) {
         if (converterClass != null && converterClass != Void.class) {
             try {
                 this.customConverter = (Converter<?, ?>) converterClass.newInstance();
@@ -61,7 +61,7 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
     }
 
     @Override
-    public AutoBindResolveConfig setFormatter(Formatter formatter) {
+    public AutoBindResolveConfig withFormatter(Formatter formatter) {
         this.formatter = formatter;
         return this;
     }
@@ -72,7 +72,7 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
     }
 
     @Override
-    public AutoBindResolveConfig enableDeepSeek() {
+    public AutoBindResolveConfig withDeepSeek() {
         this.deepSeek = true;
         return this;
     }
@@ -86,16 +86,16 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
                 deepSeek = false;
             }
             if (deepSeek) {
-                config.enableDeepSeek();
+                config.withDeepSeek();
             }
-            config.setDateFormat(autoBind.dateFormat());
-            config.setScale(autoBind.scale());
-            config.setCharset(autoBind.charset());
-            config.setRoundingMode(autoBind.roundingMode());
-            config.setDefaultValue(autoBind.defaultValue());
-            config.setDecimalFormat(autoBind.decimalFormat());
-            config.setCustomConverter(autoBind.customConverter());
-            config.setFormatter(autoBind.formatter());
+            config.withDateFormat(autoBind.dateFormat());
+            config.withScale(autoBind.scale());
+            config.withCharset(autoBind.charset());
+            config.withRoundingMode(autoBind.roundingMode());
+            config.withDefaultValue(autoBind.defaultValue());
+            config.withDecimalFormat(autoBind.decimalFormat());
+            config.withCustomConverter(autoBind.customConverter());
+            config.withFormatter(autoBind.formatter());
         }
         return config;
     }
@@ -110,16 +110,16 @@ public class AutoBindFieldResolveConfig extends AbstractResolveConfig implements
                 deepSeek = false;
             }
             if (deepSeek) {
-                config.enableDeepSeek();
+                config.withDeepSeek();
             }
-            config.setDateFormat(autoBind.dateFormat());
-            config.setScale(autoBind.scale());
-            config.setCharset(autoBind.charset());
-            config.setRoundingMode(autoBind.roundingMode());
-            config.setDefaultValue(autoBind.defaultValue());
-            config.setDecimalFormat(autoBind.decimalFormat());
-            config.setCustomConverter(autoBind.customConverter());
-            config.setFormatter(autoBind.formatter());
+            config.withDateFormat(autoBind.dateFormat());
+            config.withScale(autoBind.scale());
+            config.withCharset(autoBind.charset());
+            config.withRoundingMode(autoBind.roundingMode());
+            config.withDefaultValue(autoBind.defaultValue());
+            config.withDecimalFormat(autoBind.decimalFormat());
+            config.withCustomConverter(autoBind.customConverter());
+            config.withFormatter(autoBind.formatter());
         }
         return config;
     }

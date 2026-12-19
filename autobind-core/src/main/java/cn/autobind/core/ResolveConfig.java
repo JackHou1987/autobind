@@ -16,45 +16,45 @@ public interface ResolveConfig {
 
     int scale();
 
-    ResolveConfig setScale(int scale);
+    ResolveConfig withScale(int scale);
 
     String dateFormat();
 
-    ResolveConfig setDateFormat(String dateFormat);
+    ResolveConfig withDateFormat(String dateFormat);
 
     String decimalFormat();
 
-    ResolveConfig setDecimalFormat(String decimalFormat);
+    ResolveConfig withDecimalFormat(String decimalFormat);
 
     RoundingMode roundingMode();
 
-    ResolveConfig setRoundingMode(RoundingMode roundingMode);
+    ResolveConfig withRoundingMode(RoundingMode roundingMode);
 
     String defaultValue();
 
-    ResolveConfig setDefaultValue(String defaultValue);
+    ResolveConfig withDefaultValue(String defaultValue);
 
     String charset();
 
-    ResolveConfig setCharset(String charset);
+    ResolveConfig withCharset(String charset);
 
     Converter<?, ?> customConverter();
 
-    ResolveConfig setCustomConverter(Class<?> converterClass);
+    ResolveConfig withCustomConverter(Class<?> converterClass);
 
     Validator validator();
 
-    ResolveConfig setValidator(Validator validator);
+    ResolveConfig withValidator(Validator validator);
 
     boolean failFast();
 
-    ResolveConfig enableFailFast();
+    ResolveConfig withFailFast();
 
     boolean validationEnable();
 
-    ResolveConfig enableValidation();
+    ResolveConfig withValidation();
 
-    ResolveConfig disableValidation();
+    ResolveConfig withoutValidation();
 
     ResolveConfig merge(BeanField beanField);
 

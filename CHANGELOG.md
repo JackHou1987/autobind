@@ -55,6 +55,12 @@
 - **`ClassUtils.classResourcePath`**：新增类资源路径派生方法（顶层类/内部类/局部类统一处理）
 - **测试**：新增 `ClassBytesConverterTest`（7）：顶层类/内部类字节读取与 CAFEBABE magic 校验、局部类不崩溃、Byte[] 装箱与 byte[] 逐字节一致、非 Class 源回退语义、null 源、bean 字段级 Class→byte[]
 
+### API 重构：ResolveConfig 方法 with* 风格统一
+- **`ResolveConfig`/`AutoBindResolveConfig` 接口及实现方法改名**：`set*` → `with*`（setScale→withScale、setDateFormat→withDateFormat、setDecimalFormat→withDecimalFormat、setRoundingMode→withRoundingMode、setDefaultValue→withDefaultValue、setCharset→withCharset、setCustomConverter→withCustomConverter、setValidator→withValidator、setFormatter→withFormatter），`enableFailFast`→`withFailFast`、`enableValidation`→`withValidation`、`disableValidation`→`withoutValidation`、`enableDeepSeek`→`withDeepSeek`——流式构建语义统一为 with* 前缀（不可变视角的"带某配置返回自身"）
+- **实现类同步**：`AbstractResolveConfig`、`AutoBindFieldResolveConfig`（含 merge 内部调用点）、`AutoBindExcelFieldResolveConfig` 全部对齐
+- **全库调用点迁移**：88 处源码调用 + README/README_en 文档示例全部迁移；JDK `BigDecimal.setScale` 调用点（CastUtils/NumberConverter 共 11 处）精确保护不受影响
+- **验证**：全量 167 测试全绿（0 失败 0 错误），行为等价
+
 ### 性能优化：map↔bean 转换管线
 - **map→bean 直线路径**：新增 `MapToBeanDirectInterceptor`（手写 ASM，对齐 bean→bean DirectConversionInterceptor 模式），满足门控（Map 源、目标 JavaBean、无 deepSeek/校验/全局校验器/无 "." 路径字段）时生成直线式 mapToBean：直接构造目标实例 → map.get → 字段计划转换器 → 类型检查 → setter 直调，绕过 BeanValidator 构造、LinkedHashMap valueMap 二次传递与循环内逐字段校验器登记；validator 非 null 或 map 为 null 时运行时回退原实现保证语义
 - **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变

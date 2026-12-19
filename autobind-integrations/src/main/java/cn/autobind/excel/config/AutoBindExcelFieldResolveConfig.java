@@ -26,13 +26,13 @@ public class AutoBindExcelFieldResolveConfig extends AbstractResolveConfig {
         AutoBindExcelFieldResolveConfig config = new AutoBindExcelFieldResolveConfig(this);
         AutoBindExcelField autoBind = CastUtils.getBeanFieldAnnotation(beanField, AutoBindExcelField.class);
         if (autoBind != null) {
-            config.setDateFormat(autoBind.dateFormat());
-            config.setScale(autoBind.scale());
-            config.setCharset(autoBind.charset());
-            config.setRoundingMode(autoBind.roundingMode());
-            config.setDefaultValue(autoBind.defaultValue());
-            config.setDecimalFormat(autoBind.decimalFormat());
-            config.setCustomConverter(autoBind.customConverter());
+            config.withDateFormat(autoBind.dateFormat());
+            config.withScale(autoBind.scale());
+            config.withCharset(autoBind.charset());
+            config.withRoundingMode(autoBind.roundingMode());
+            config.withDefaultValue(autoBind.defaultValue());
+            config.withDecimalFormat(autoBind.decimalFormat());
+            config.withCustomConverter(autoBind.customConverter());
         }
         return config;
     }

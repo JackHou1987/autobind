@@ -61,7 +61,7 @@ public class ConfigPropagationTest {
     @Test
     public void testGlobalDateFormatAndAnnotationPrecedence() {
         CfgSource source = fullSource();
-        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy-MM-dd"));
+        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy-MM-dd"));
         // 无注解字段：全局 dateFormat 生效
         Assert.assertEquals("2026-05-15", target.getBirthday());
         // target 侧注解（yyyy/MM/dd）优先于全局配置
@@ -75,7 +75,7 @@ public class ConfigPropagationTest {
         CfgSource source = fullSource();
         source.setAmount("27.639");
         CfgTarget target = AutoBind.convert(source, CfgTarget.class,
-                ResolveConfigs.defaultConfig().setScale(2).setRoundingMode(java.math.RoundingMode.DOWN));
+                ResolveConfigs.defaultConfig().withScale(2).withRoundingMode(java.math.RoundingMode.DOWN));
         Assert.assertEquals(new BigDecimal("27.63"), target.getAmount());
     }
 
@@ -83,7 +83,7 @@ public class ConfigPropagationTest {
     public void testGlobalScaleRoundingModeFallback() {
         CfgSource source = fullSource();
         // 仅设置 scale 不设置 roundingMode：回落 HALF_UP（空值防护回归）
-        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setScale(2));
+        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withScale(2));
         Assert.assertEquals(new BigDecimal("27.64"), target.getAmount());
     }
 
@@ -92,7 +92,7 @@ public class ConfigPropagationTest {
     @Test
     public void testGlobalDecimalFormat() {
         CfgSource source = fullSource();
-        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDecimalFormat("#,###.00"));
+        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDecimalFormat("#,###.00"));
         Assert.assertEquals("36,978.69", target.getPlainDecimal());
     }
 
@@ -101,7 +101,7 @@ public class ConfigPropagationTest {
         CfgSource source = fullSource();
         source.setBadCode("7");
         // 源中无 desc 值：全局 defaultValue 兜底
-        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDefaultValue("N/A"));
+        CfgTarget target = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDefaultValue("N/A"));
         Assert.assertEquals("N/A", target.getDesc());
     }
 
@@ -144,7 +144,7 @@ public class ConfigPropagationTest {
         Assert.assertTrue(result.resultMsg().contains("badCode"));
         // failFast：抛出 ConvertException
         try {
-            AutoBind.safeConvert(source, CfgTarget.class, ResolveConfigs.defaultConfig().enableFailFast());
+            AutoBind.safeConvert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withFailFast());
             Assert.fail("should throw ConvertException");
         } catch (ConvertException expected) {
             // 预期内
@@ -161,13 +161,13 @@ public class ConfigPropagationTest {
     @Test
     public void testConfigCacheIsolation() {
         CfgSource source = fullSource();
-        CfgTarget first = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy/MM/dd"));
+        CfgTarget first = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy/MM/dd"));
         Assert.assertEquals("2026/05/15", first.getBirthday());
         // 不同配置值：不得复用前一配置的 mapper
-        CfgTarget second = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy_MM_dd"));
+        CfgTarget second = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy_MM_dd"));
         Assert.assertEquals("2026_05_15", second.getBirthday());
         // 交替使用：各自配置始终生效
-        CfgTarget third = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().setDateFormat("yyyy/MM/dd"));
+        CfgTarget third = AutoBind.convert(source, CfgTarget.class, ResolveConfigs.defaultConfig().withDateFormat("yyyy/MM/dd"));
         Assert.assertEquals("2026/05/15", third.getBirthday());
     }
 
@@ -188,7 +188,7 @@ public class ConfigPropagationTest {
         deep.setMap(nestedMap);
         deep.setObject(objectMap);
         // 开启 deepSeek：顶层缺失的字段向嵌套结构查找
-        TargetDeep withDeepSeek = AutoBind.convert(deep, TargetDeep.class, ResolveConfigs.defaultConfig().enableDeepSeek());
+        TargetDeep withDeepSeek = AutoBind.convert(deep, TargetDeep.class, ResolveConfigs.defaultConfig().withDeepSeek());
         Assert.assertNotNull(withDeepSeek);
         Assert.assertEquals(Integer.valueOf(25), withDeepSeek.getAge());
         Assert.assertEquals("张三", withDeepSeek.getName());
@@ -202,7 +202,7 @@ public class ConfigPropagationTest {
 
     @Test
     public void testCustomConverterTopLevel() {
-        String result = AutoBind.convert("abc", String.class, ResolveConfigs.defaultConfig().setCustomConverter(Upper.class));
+        String result = AutoBind.convert("abc", String.class, ResolveConfigs.defaultConfig().withCustomConverter(Upper.class));
         Assert.assertEquals("ABC", result);
     }
 
