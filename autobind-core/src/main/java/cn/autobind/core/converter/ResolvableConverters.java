@@ -184,6 +184,10 @@ public class ResolvableConverters {
         for (Class<?> atomicType : atomicTypes) {
             resolvableConverters.put(atomicType, AtomicConverter.instance);
         }
+        // byte[]/Byte[] 目标由 ClassBytesConverter 承接：Class 源读取 .class 字节内容，
+        // 非 Class 源回退 ArrayConverter 既有数组语义（精确注册优先于 resolveConverter 的数组回溯）
+        resolvableConverters.put(byte[].class, ClassBytesConverter.instance);
+        resolvableConverters.put(Byte[].class, ClassBytesConverter.instance);
         resolvableConverters.put(Object.class, ObjectConverter.instance);
     }
     /**

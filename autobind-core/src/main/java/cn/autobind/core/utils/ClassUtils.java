@@ -114,6 +114,26 @@ public class ClassUtils {
     }
 
     /**
+     * 派生类的 .class 资源路径：基于 getName()（包分隔符 '.'、嵌套类分隔符 '$'），
+     * 包分隔符替换为 '/' 后追加 ".class" 后缀
+     * （如 cn.autobind.core.Outer$Inner → cn/autobind/core/Outer$Inner.class）；
+     * 匿名/局部类同样适用（getName() 含 $1 / $1Local 形态，对应资源文件存在）
+     *
+     * @param cls 目标类
+     * @return 资源路径，cls 为 null 时返回 null
+     */
+    public static String classResourcePath(Class<?> cls) {
+        if (cls == null) {
+            return null;
+        }
+        String name = cls.getName();
+        if (name == null || name.isEmpty()) {
+            return null;
+        }
+        return name.replace('.', '/') + ".class";
+    }
+
+    /**
      * @Title: getArrayCanonicalName
      * @Description: 获取数组全限定名称(如java.lang.String[2][])
      * @param: 数组组件class

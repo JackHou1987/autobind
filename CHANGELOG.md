@@ -49,6 +49,12 @@
 ### 测试（第二批）
 - 新增 `AssignableRoutingTest`（9）：Queue/Deque 族、并发与遗留 Map 族、自定义 List 子类 assignable 回溯、SPI source 回溯/最具体键/缓存失效/target 不回溯、精确路由回归
 
+### 语义增强（第三批：Class 字节内容转换）
+- **新增 `ClassBytesConverter`**：补齐 Class 源 → byte[]/Byte[] 目标的转换语义——读取源类的 .class 字节内容（资源路径由 `ClassUtils.classResourcePath` 派生：getName() 包分隔符 '.' → '/'、嵌套类 '$' 保留，经 ClassLoader.getResourceAsStream 读取）；源类 ClassLoader 为 null（bootstrap 加载）回退系统 ClassLoader，再回退上下文 ClassLoader；Byte[] 目标逐元素装箱，byte[] 目标直接返回字节数组
+- **`ResolvableConverters` 注册 byte[]/Byte[] 目标到 ClassBytesConverter**：精确注册优先于 resolveConverter 的数组回溯；非 Class 源在 ClassBytesConverter 内回退 ArrayConverter 既有数组语义（元素逐个转换），其他源类型行为不变
+- **`ClassUtils.classResourcePath`**：新增类资源路径派生方法（顶层类/内部类/局部类统一处理）
+- **测试**：新增 `ClassBytesConverterTest`（7）：顶层类/内部类字节读取与 CAFEBABE magic 校验、局部类不崩溃、Byte[] 装箱与 byte[] 逐字节一致、非 Class 源回退语义、null 源、bean 字段级 Class→byte[]
+
 ### 性能优化：map↔bean 转换管线
 - **map→bean 直线路径**：新增 `MapToBeanDirectInterceptor`（手写 ASM，对齐 bean→bean DirectConversionInterceptor 模式），满足门控（Map 源、目标 JavaBean、无 deepSeek/校验/全局校验器/无 "." 路径字段）时生成直线式 mapToBean：直接构造目标实例 → map.get → 字段计划转换器 → 类型检查 → setter 直调，绕过 BeanValidator 构造、LinkedHashMap valueMap 二次传递与循环内逐字段校验器登记；validator 非 null 或 map 为 null 时运行时回退原实现保证语义
 - **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变
