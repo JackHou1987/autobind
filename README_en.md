@@ -1,54 +1,31 @@
 # AutoBind
 
-AutoBind is a lightweight Java object conversion library focused on JavaBean-to-JavaBean, JavaBean-to-Map, and common type conversions. It supports complex nested objects, full generic type resolution, field-level annotation configuration, custom converter extensions, and provides high-performance conversion via bytecode generation (ByteBuddy + ASM).
+Lightweight Java runtime object conversion library: JavaBean-to-JavaBean, Bean-to-Map, generics, and common type conversions. No mapping interface, no compile-time plugin — works out of the box.
 
-- Repository: <https://atomgit.com/jackhou1987/autobind> (main branch: `master`)
-- Java: 8+
-- Build: Maven (multi-module)
-- License: [MIT](LICENSE)
+- Repository: <https://atomgit.com/jackhou1987/autobind> (main branch `master`)
+- Java 8+ · Maven · [MIT](LICENSE)
 
 ## Features
 
-1. **JavaBean conversion**: field-mapping conversion between any JavaBeans with automatic same-name matching
-2. **Bean ↔ Map conversion**: `beanToMap` / `mapToBean` for JSON, config, and dynamic data structures
-3. **Nested object conversion**: recursive conversion with `deepSeek` mode for cross-level field lookup
-4. **Full generic support**: `TypeReference` + Spring `ResolvableType` for `List<T>`, `Map<K,V>`, and nested generics
-5. **Rich built-in converters**: numbers, strings, dates (`Date`/`LocalDate`/`LocalDateTime`/`LocalTime`/`SqlDate`), enums, arrays, collections, atomic types
-6. **Field-level configuration**: `@AutoBindField` for field name mapping, date/decimal format, precision rounding, defaults, EL validation, Base64/URL/hex formatters
-7. **Excel integration**: `@AutoBindExcelField` + `excelConvert` for one-line Excel-to-object-list conversion
-8. **Extensible converters**: global registration and field-level custom Converter with clear priority
-9. **High performance**: bytecode generation (ByteBuddy + ASM) enabled by default for direct conversion paths
-10. **Safe conversion**: `safeConvert` / `deepConvert` return `Result<T>` without throwing on failure
+- **Bean conversion**: same-name field mapping between any JavaBeans, multi-level nesting, `deepSeek` cross-level lookup
+- **Bean ↔ Map**: for JSON, config, and dynamic data structures
+- **Full generics**: `TypeReference` preserves generic info — `List<T>`, `Map<K,V>`, nested generics
+- **Built-in converters**: numbers, strings, date family (`Date`/`LocalDate`/`LocalDateTime`/`LocalTime`/`SqlDate`), enums (name/ordinal/case-insensitive), arrays, collections (incl. Queue/Deque/concurrent Map), atomic types
+- **Field annotations**: `@AutoBindField` for field name mapping, date/decimal format, precision rounding, defaults, EL validation, Base64/URL/HEX formatters
+- **Excel integration**: `excelConvert` one-liner Excel-to-object-list
+- **Safe conversion**: `safeConvert`/`deepConvert` return `Result<T>` — no exception on failure, carries error info
+- **Extensible**: global registration and field-level custom Converter
+- **High performance**: bytecode direct conversion paths enabled by default (bean→bean / map→bean / bean→map)
 
-## When to Use AutoBind
+## Installation
 
-| Scenario | Recommendation | Reason |
-|---------|---------------|--------|
-| Compile-time known types, max performance, IDE support | **MapStruct** | Compile-time generation ≈ hand-written, ~1000+ ops/ms |
-| Runtime dynamic types (post-JSON deserialization, multi-datasource) | **AutoBind** | No mapping interface needed, broad type coverage out of the box |
-| Global config + field annotation merge semantics | **AutoBind** | `ResolveConfig` merge (unconditional override) + `@AutoBindField` |
-| Simple bean↔bean, zero config, quick start | **Hutool BeanUtil** | One-liner, but slowest (pure reflection) |
-| Excel import/export | **AutoBind** | `@AutoBindExcelField` + `excelConvert` one-liner |
-
-**AutoBind's key differentiators**:
-- Runtime type coverage is extremely broad (MapStruct requires a mapping interface per type pair; AutoBind works out of the box for dates/generics/collections/enums/atomic types)
-- Flexible config merge semantics (global config + field annotations, runtime-mutable)
-- Date codec performance (hand-written parse/format for common patterns, 3-5× faster than raw SDF/DateTimeFormatter)
-- Zero compile-time dependencies (no annotation processor / code generation plugin needed)
-
-## Quick Start
-
-### Maven Dependency
-
-Current version is `1.0-SNAPSHOT` (not yet published to Central). Build locally first:
+Current version `1.0-SNAPSHOT`, not yet published to Central. Build locally:
 
 ```bash
 git clone https://atomgit.com/jackhou1987/autobind.git
 cd autobind
 mvn clean install -DskipTests
 ```
-
-Then use in your project:
 
 ```xml
 <!-- API module only (brings core + integrations transitively) -->
@@ -59,34 +36,24 @@ Then use in your project:
 </dependency>
 ```
 
-Or core only (no Excel integration):
-
-```xml
-<dependency>
-    <groupId>cn.autobind</groupId>
-    <artifactId>autobind-core</artifactId>
-    <version>1.0-SNAPSHOT</version>
-</dependency>
-```
-
-### Basic Usage
+## Quick Start
 
 ```java
 import cn.autobind.api.AutoBind;
 import cn.autobind.core.TypeReference;
 
-// Direct conversion: returns target, throws on failure
+// Direct conversion: throws on failure
 Target target = AutoBind.convert(source, Target.class);
 
-// Safe conversion: returns Result<T>, no exception on failure
+// Safe conversion: returns Result, no exception on failure
 Result<Target> result = AutoBind.safeConvert(source, Target.class);
 if (result.success()) {
-    Target target = result.instance();
+    Target t = result.instance();
 } else {
     String errorMsg = result.resultMsg();
 }
 
-// Deep conversion: deepSeek + failFast
+// Deep conversion: cross-level field lookup when target field missing
 Result<Target> deep = AutoBind.deepConvert(source, Target.class);
 ```
 
@@ -95,202 +62,163 @@ Result<Target> deep = AutoBind.deepConvert(source, Target.class);
 ```java
 Map<String, Object> map = AutoBind.beanToMap(source);
 Target target = AutoBind.mapToBean(map, Target.class);
-
-// With config
-Target target = AutoBind.mapToBean(map, Target.class, config);
-Map<String, Object> map = AutoBind.beanToMap(source, config);
 ```
 
 ### Collections, Arrays, and Primitives
 
 ```java
-List<Object> list = AutoBind.convertToList(sourceList);
+// Generic list conversion
 List<Target> targets = AutoBind.convertToList(sourceList, new TypeReference<List<Target>>() {});
-Object[] array = AutoBind.convertToArray(sourceArray);
+
+// Array conversion
 Target[] typed = AutoBind.convertToArray(sourceArray, new TypeReference<Target[]>() {});
 
+// Primitive convenience methods (throw on failure by default)
 Long id = AutoBind.convertToLong(value);
-Integer count = AutoBind.convertToInteger(value);
-Date date = AutoBind.convertToDate(value);
-LocalDateTime dateTime = AutoBind.convertToLocalDateTime(value);
+BigDecimal money = AutoBind.convertToBigDecimal(value);
+Date date = AutoBind.convertToDate("2026-05-15 12:34:56");   // also 14-digit compact format
+StatusEnum status = AutoBind.convertToEnum("SUCCESS", StatusEnum.class);
 ```
 
 ### Generic Conversion
 
 ```java
-TargetWithGeneric<TargetWithGeneric.TargetWithGenericSub<Integer, List<String>, Map<String, Object>>> target =
-        AutoBind.convert(genericSource, new TypeReference<TargetWithGeneric<TargetWithGeneric.TargetWithGenericSub<Integer, List<String>, Map<String, Object>>>() {});
+List<Map<String, List<String>>> deep = AutoBind.convert(source,
+        new TypeReference<List<Map<String, List<String>>>() {});
 ```
 
-## Field-Level Configuration: `@AutoBindField`
-
-Annotations work on both source and target fields:
+## Configuration
 
 ```java
-import cn.autobind.core.AutoBindField;
-import cn.autobind.core.AutoBindField.Formatter;
-import java.math.RoundingMode;
+// Facade entry: no need to import internal config classes
+Target target = AutoBind.convert(source, Target.class, AutoBind.config().withScale(2));
 
-public class TargetWithAnnotation {
-
-    @AutoBindField(fieldName = "firstName")
-    private String fullName;
-
-    @AutoBindField(condition = "userAge >= 18", defaultValue = "minor")
-    private String ageGroup;
-
-    @AutoBindField(dateFormat = "yyyy-MM-dd")
-    private String date2;
-
-    @AutoBindField(scale = 2, roundingMode = RoundingMode.HALF_UP)
-    private BigDecimal money1;
-
-    @AutoBindField(decimalFormat = "#,###.00")
-    private String money3;
-
-    @AutoBindField(formatter = Formatter.HEX)
-    private String hexStr;
-
-    @AutoBindField(formatter = Formatter.BASE64_ENCODE)
-    private String base64Str;
-}
-```
-
-| Attribute | Type | Description |
-|---------|------|-------------|
-| `fieldName` | String | Source field name mapping |
-| `condition` | String | EL expression validation |
-| `errorMsg` | String | Validation failure message |
-| `scale` | int | Decimal places |
-| `roundingMode` | RoundingMode | Rounding mode, default `HALF_UP` |
-| `dateFormat` | String | Date format, default `yyyy-MM-dd HH:mm:ss` |
-| `decimalFormat` | String | DecimalFormat pattern |
-| `ignore` | boolean | Skip this field |
-| `defaultValue` | String | Default value |
-| `customConverter` | Class | Field-level custom converter (highest priority) |
-| `formatter` | Formatter | Formatter enum (see below) |
-| `charset` | String | Charset, default `UTF-8` |
-| `deepSeek` | boolean | Nested lookup when field not found at current level |
-
-`Formatter` values: `NONE` (default), `BASE64_DECODE`, `BASE64_DECODE_URL`, `BASE64_ENCODE`, `BASE64_ENCODE_URL`, `BASE64_ENCODE_MIME`, `BASE64_DECODE_MIME`, `URL_ENCODE`, `URL_DECODE`, `CURRENCY_FORMAT`, `PLAIN_STRING`, `BINARY`, `HEX`, `OCT`, `ABSOLUTE_PATH`, `NATIVE_BUFFER`.
-
-## Global Configuration: `ResolveConfig`
-
-```java
-import cn.autobind.core.config.ResolveConfigs;
-
-ResolveConfig config = ResolveConfigs.defaultConfig();
-config.withFailFast();
-config.withDeepSeek();
-
-// Or use the fluent builder
+// Fluent builder (full config parity with ResolveConfig)
 Target target = AutoBind.create()
         .dateFormat("yyyy-MM-dd")
         .scale(2)
         .roundingMode(RoundingMode.HALF_UP)
-        .deepSeek(true)
-        .customConverter(MyConverter.class)
         .convert(source, Target.class);
 ```
 
+Common settings (`with*` fluent methods):
+
 | Setting | Description |
 |---------|-------------|
-| `failFast` / `withFailFast()` | Throw on conversion failure instead of returning error Result |
-| `deepSeek` / `withDeepSeek()` | Nested lookup when target field is missing |
-| `scale` / `withScale(int)` | Numeric precision |
-| `roundingMode` / `withRoundingMode(...)` | Rounding mode |
-| `dateFormat` / `withDateFormat(...)` | Date format |
-| `decimalFormat` / `withDecimalFormat(...)` | Decimal format |
-| `defaultValue` / `withDefaultValue(...)` | Default value |
-| `charset` / `withCharset(...)` | Charset |
-| `customConverter` / `withCustomConverter(...)` | Custom converter class (overrides built-in) |
-| `formatter` / `withFormatter(...)` | Global formatter |
-| `validator` / `withValidator(...)` | Validator |
-| `validationEnable` / `withValidation()` / `withoutValidation()` | EL validation toggle |
+| `withFailFast()` | Throw on failure (default off, returns error Result) |
+| `withDeepSeek()` | Nested depth lookup |
+| `withScale(int)` / `withRoundingMode(...)` | Numeric precision and rounding |
+| `withDateFormat(...)` / `withDecimalFormat(...)` | Date / decimal format |
+| `withDefaultValue(...)` / `withCharset(...)` | Default value / charset |
+| `withCustomConverter(...)` / `withFormatter(...)` / `withValidator(...)` | Custom converter / formatter / validator |
 
-**Merge semantics**: `@AutoBindField` field config uses **unconditional override** — if a field has an AutoBind annotation, ALL format attributes take the annotation value (even defaults override global config). Fields without annotations use global config values. See `ResolveConfigs.create` javadoc for details.
+## Field Annotation `@AutoBindField`
+
+Works on both source and target fields:
+
+```java
+public class Target {
+    @AutoBindField(fieldName = "firstName")     // field name mapping
+    private String fullName;
+
+    @AutoBindField(dateFormat = "yyyy-MM-dd")   // date format
+    private Date birthday;
+
+    @AutoBindField(scale = 2, roundingMode = RoundingMode.HALF_UP)
+    private BigDecimal amount;
+
+    @AutoBindField(condition = "userAge >= 18", defaultValue = "minor")  // EL validation + default
+    private String ageGroup;
+
+    @AutoBindField(formatter = Formatter.HEX)   // formatter
+    private String hexStr;
+}
+```
+
+Supported attributes: `fieldName`, `condition`/`errorMsg` (EL validation), `scale`/`roundingMode`, `dateFormat`, `decimalFormat`, `defaultValue`, `ignore`, `customConverter`, `formatter`, `charset`, `deepSeek`.
+
+Priority: `@AutoBindField` field annotation > global config > built-in defaults.
 
 ## Custom Converters
 
 ```java
-import cn.autobind.api.AutoBind;
-import cn.autobind.core.converter.Converter;
-
-// Global registration
-AutoBind.registerConverter(Source.class, Target.class, source -> {
-    Target target = new Target();
-    target.setName(source.getName().toUpperCase());
+// Global registration (Converter is a functional interface)
+AutoBind.registerConverter(MoneySource.class, MoneyTarget.class, source -> {
+    MoneyTarget target = new MoneyTarget();
+    target.setYuan(BigDecimal.valueOf(source.getCents(), 2));
     return target;
 });
+
+// Field-level: @AutoBindField(customConverter = MyFieldConverter.class)
 ```
 
-Converter priority (high → low):
-1. `ResolveConfig.customConverter` (global config)
-2. `@AutoBindField#customConverter` (field-level)
-3. SPI-registered converters (`ConverterProvider`)
-4. Built-in converters (`ResolvableConverter` hierarchy)
+## Advanced Features
+
+```java
+// Conditional conversion
+Result<Target> r = AutoBind.when(source1.getAge() > 30)
+        .from(source1).to(Target.class)
+        .otherwise(source2, Target.class);
+
+// Batch conversion: one input to multiple targets
+Result<Map<String, Object>> batch = AutoBind.batch()
+        .from(source).to("vo", TargetVO.class).to("dto", TargetDTO.class)
+        .execute();
+
+// Async conversion
+Result<CompletableFuture<Target>> future = AutoBind.convertAsync(source, Target.class);
+```
+
+### Excel Conversion
+
+```java
+List<User> users = AutoBind.excelConvert("/path/to/users.xlsx", new TypeReference<List<User>>() {});
+
+public class User {
+    @AutoBindExcelField(excelName = "Name")
+    private String name;
+
+    @AutoBindExcelField(excelName = "Amount", scale = 2, decimalFormat = "#,###.00")
+    private BigDecimal amount;
+}
+```
 
 ## Performance
 
-Benchmarks (3 threads, JMH 5×3s, `autobind-example` module):
+JMH throughput benchmarks (3 threads):
 
 | Direction | AutoBind | fastjson2 reference |
 |-----------|---------|-------------------|
-| bean→bean | ~372 ops/ms | ~350-420 ops/ms |
-| map→bean | ~276 ops/ms | ~600-620 ops/ms |
-| bean→map | ~266 ops/ms | ~605-620 ops/ms |
+| bean→bean | ~1050 ops/ms | ~1300 ops/ms |
+| map→bean | ~1250 ops/ms | ~1500-2100 ops/ms |
+| bean→map | **~7800 ops/ms** | ~2100 ops/ms |
 
-AutoBind enables bytecode generation by default: for bean→bean conversions meeting preconditions, straight-line bytecode is generated (direct target construction → getter read → format render → converter convert → setter write), bypassing intermediate Map and reflection overhead.
+bean→map allocation: 576 B/op (fastjson2 1256 B/op). Benchmark code in `autobind-example` module, reproducible.
 
-```bash
-cd autobind-example
-mvn clean install -DskipTests
-java -cp "target/classes:$(cat target/cp.txt)" cn.autobind.example.AutoBindTestBenchmark
-```
+## Modules
 
-## Project Structure
-
-```
-autobind/
-├── autobind-api/           # API: AutoBind facade, Builder, batch/conditional conversion
-├── autobind-core/          # Core: type system, converters, config, BeanMapper, bytecode generation, validation
-├── autobind-integrations/  # Integrations: Excel reading (POI)
-├── autobind-example/       # Examples & tests: conversion cases, JMH benchmarks
-├── pom.xml                 # Parent POM
-├── CHANGELOG.md             # Changelog
-└── LICENSE                 # MIT
-```
+| Module | Description |
+|--------|-------------|
+| `autobind-api` | Public API: `AutoBind` facade, Builder, batch/conditional conversion |
+| `autobind-core` | Core: type system, converters, config, BeanMapper, validation |
+| `autobind-integrations` | Excel integration (Apache POI) |
+| `autobind-example` | Examples, tests (234 cases), JMH benchmarks |
 
 ## Build & Test
 
 ```bash
-mvn clean install -DskipTests   # Build and install to local repo
-mvn test                         # Run all tests (cases in autobind-example)
-mvn clean install -pl autobind-core -am  # Build single module
+mvn clean install -DskipTests   # Build and install
+mvn test                        # Full test suite (234 cases)
 ```
-
-## Tech Stack
-
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| Java | 8+ | Runtime |
-| ByteBuddy | 1.14.19 | Bytecode generation (embedded ASM) |
-| ASM | 9.6 | Bytecode manipulation |
-| Spring Framework | 5.3.23 | `ResolvableType` generic resolution |
-| fastjson | 2.0.64 | JSON serialization helper |
-| Apache POI | 5.2.5 | Excel reading (integrations) |
-| Guava | 33.3.1-jre | Utilities |
-| Hutool | 5.8.16 | Utilities |
-| JMH | 1.37 | Benchmarks |
 
 ## Contributing
 
-1. Fork the repository (<https://atomgit.com/jackhou1987/autobind>)
-2. Create a feature branch: `git checkout -b feature/your-feature master`
-3. Submit changes and open a Pull Request to `master`
+1. Fork the repository
+2. `git checkout -b feature/your-feature master`
+3. Submit changes and open a PR to `master`
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE). Copyright © 2026 Hou Qingqing.
+[MIT](LICENSE) · Copyright © 2026 侯青青
