@@ -69,6 +69,12 @@
 - **新增测试 pojo `Holder<T>`**：独立 public 泛型 bean（内嵌静态类因包访问限制无法被生成的 DirectMapper 子类实例化，故采用独立 public 类模式）
 - **验证**：全量测试 167 → **224 全绿**（0 失败 0 错误）
 
+### API 易用性改进
+- **`AutoBind.config()` 门面收口**：新增静态配置入口，用户配置无需 import `core.config.ResolveConfigs`——`AutoBind.convert(source, Target.class, AutoBind.config().withScale(2))` 即可
+- **`AutoBindBuilder` 配置补齐**：新增 defaultValue/charset/decimalFormat/validator/formatter 链式方法，与 ResolveConfig 全量配置能力对齐（此前流式构建器缺这些方法，用户被迫回退内部类）
+- **safeConvert failFast 语义统一**：Class 与 TypeReference 两重载默认 failFast 关闭——失败返回错误 Result 而非抛异常（兑现 README"转换失败不抛异常"承诺；此前两重载默认行为不一致且与命名语义相悖），显式 `withFailFast()` 可切换抛异常模式
+- **测试**：新增 `ApiErgonomicsTest`（10）：config() 门面链式、builder 补齐方法可达、safeConvert 默认不抛/显式 withFailFast 抛、deepConvert 语义保持；全量测试 224 → **234 全绿**（0 失败 0 错误）
+
 ### 性能优化：map↔bean 转换管线
 - **map→bean 直线路径**：新增 `MapToBeanDirectInterceptor`（手写 ASM，对齐 bean→bean DirectConversionInterceptor 模式），满足门控（Map 源、目标 JavaBean、无 deepSeek/校验/全局校验器/无 "." 路径字段）时生成直线式 mapToBean：直接构造目标实例 → map.get → 字段计划转换器 → 类型检查 → setter 直调，绕过 BeanValidator 构造、LinkedHashMap valueMap 二次传递与循环内逐字段校验器登记；validator 非 null 或 map 为 null 时运行时回退原实现保证语义
 - **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变

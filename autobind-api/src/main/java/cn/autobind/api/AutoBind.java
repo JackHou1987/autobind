@@ -1,6 +1,7 @@
 package cn.autobind.api;
 
 import cn.autobind.core.ResolveConfig;
+import cn.autobind.core.config.AutoBindResolveConfig;
 import cn.autobind.core.config.ResolveConfigs;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.converter.ResolvableConverter;
@@ -69,7 +70,9 @@ public final class AutoBind {
     }
 
     public static <T> Result<T> safeConvert(Object source, Class<T> targetClass, ResolveConfig resolveConfig) {
-        return doConvert(ResolvableConverters.getConverter(targetClass), source, Types.getType(targetClass), Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig().withFailFast()));
+        // failFast 默认关闭：safeConvert 语义为失败返回错误 Result 而非抛异常
+        // （README 承诺"转换失败不抛异常"；用户可显式传入 withFailFast() 的配置切换为抛异常模式）
+        return doConvert(ResolvableConverters.getConverter(targetClass), source, Types.getType(targetClass), Optional.ofNullable(resolveConfig).orElse(ResolveConfigs.defaultConfig()));
     }
 
     public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference, ResolveConfig config) {
@@ -84,7 +87,8 @@ public final class AutoBind {
         if (targetCls == null) {
             throw new IllegalStateException("target type can not be null");
         }
-        return doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()).withFailFast());
+        // failFast 默认关闭：与 safeConvert(Class) 语义一致，失败返回错误 Result 而非抛异常
+        return doConvert(ResolvableConverters.getConverter(targetCls), source, targetType.getGeneric(0), Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()));
     }
 
     public static <T> Result<T> safeConvert(Object source, TypeReference<T> reference) {
@@ -274,6 +278,21 @@ public final class AutoBind {
 
     public static AutoBindBuilder create() {
         return new AutoBindBuilder();
+    }
+
+    /**
+     * 配置入口：返回默认配置实例，配合 with* 链式方法构建转换配置。
+     *
+     * <p>门面收口：用户配置无需 import {@code cn.autobind.core.config.ResolveConfigs}，
+     * 仅需 {@code AutoBind.config().withScale(2)} 即可：</p>
+     * <pre>{@code
+     * Target target = AutoBind.convert(source, Target.class, AutoBind.config().withScale(2));
+     * }</pre>
+     *
+     * @return 默认配置实例（可链式 with* 配置）
+     */
+    public static AutoBindResolveConfig config() {
+        return ResolveConfigs.defaultConfig();
     }
 
     public static BatchBuilder batch() {

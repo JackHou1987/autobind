@@ -1,9 +1,11 @@
 package cn.autobind.api;
 
 
+import cn.autobind.core.AutoBindField.Formatter;
 import cn.autobind.core.config.AutoBindResolveConfig;
 import cn.autobind.core.converter.Converter;
 import cn.autobind.core.config.ResolveConfigs;
+import cn.autobind.core.validator.Validator;
 
 import java.math.RoundingMode;
 
@@ -45,6 +47,31 @@ public final class AutoBindBuilder {
 
     public AutoBindBuilder customConverter(Class<? extends Converter<?, ?>> converterClass) {
         config.withCustomConverter(converterClass);
+        return this;
+    }
+
+    public AutoBindBuilder defaultValue(String defaultValue) {
+        config.withDefaultValue(defaultValue);
+        return this;
+    }
+
+    public AutoBindBuilder charset(String charset) {
+        config.withCharset(charset);
+        return this;
+    }
+
+    public AutoBindBuilder decimalFormat(String decimalFormat) {
+        config.withDecimalFormat(decimalFormat);
+        return this;
+    }
+
+    public AutoBindBuilder validator(Validator validator) {
+        config.withValidator(validator);
+        return this;
+    }
+
+    public AutoBindBuilder formatter(Formatter formatter) {
+        config.withFormatter(formatter);
         return this;
     }
 
