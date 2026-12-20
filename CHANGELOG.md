@@ -61,6 +61,11 @@
 - **全库调用点迁移**：88 处源码调用 + README/README_en 文档示例全部迁移；JDK `BigDecimal.setScale` 调用点（CastUtils/NumberConverter 共 11 处）精确保护不受影响
 - **验证**：全量 167 测试全绿（0 失败 0 错误），行为等价
 
+### 语义增强：日期族扩展与时间解析修复
+- **时间解析回退修复**：`CastUtils.parseLocalTime` 两个重载（带格式/无格式）自定义模式解析失败后回退内置时间模式（TIME_PATTERNS：HH:mm:ss / HH:mm:ss.SSS / HH:mm）——修复纯时间串（如 "12:34:56"）在默认 datetime 格式下返回 null 的缺陷；`DateConverter` String→OffsetTime 增加 ISO 偏移时间串回退解析（如 "12:34:56+08:00"）；sql.Time 经 LocalTime 委托自动修复
+- **Duration/Period/YearMonth/Year 注册**：`DateConverter` 新增四组注册方法（String 源 ISO-8601 解析 + Number 秒数源 + LocalDate/LocalDateTime 提取 + 同类型直传），`ResolvableConverters` DATE_TYPES 数组补入四类型路由
+- **测试**：新增 `DateExtendedCoverageTest`（16）：Duration ISO/秒数/直传/非法、Period ISO/直传/非法、YearMonth/Year 多源解析、纯时间串/毫秒/偏移时间/sql.Time 修复回归、既有 datetime 语义保持、bean 字段级 Duration；全量测试 234 → **250 全绿**（0 失败 0 错误）
+
 ### 测试覆盖补强（四层：类型解析/converter/配置/API）
 - **新增 `NestedGenericResolutionTest`（12）**：类型解析层深度覆盖——多维数组 ↔ 嵌套泛型容器（int[][] ↔ List&lt;List&lt;Integer&gt;&gt;、List&lt;int[]&gt; → List&lt;List&lt;Integer&gt;&gt;、int[][] → Integer[][]）、深层嵌套泛型（List&lt;Map&lt;String, List&lt;String&gt;&gt;&gt; 三层、Map&lt;String, List&lt;Integer&gt;&gt; 值元素类型转换）、泛型容器 ↔ 数组互转、TypeReference 泛型 bean 实参解析驱动字段转换
 - **新增 `ConverterSemanticsTest`（21）**：converter 层语义固化——数值越界（failFast 关闭返回 null / 开启抛 ConvertException，与枚举越界抛异常语义不同）、边界值精确解析、BigDecimal scale 与 roundingMode 生效、枚举序号/名称/忽略大小写/越界、Boolean 族（"true"/"1"/数值仅 1 为 true）、Character 取首字符、TreeSet 去重排序、原子类型、日期紧凑格式与历史日期回退、字符串族 null/空语义、safeConvert 错误语义

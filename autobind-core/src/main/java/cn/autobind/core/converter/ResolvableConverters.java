@@ -16,12 +16,16 @@ import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.OffsetTime;
+import java.time.Period;
+import java.time.Year;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayDeque;
@@ -93,7 +97,8 @@ public class ResolvableConverters {
 
     private static final Class<?>[] DATE_TYPES = new Class<?> [] {Date.class, Instant.class,
             LocalDate.class, LocalTime.class, LocalDateTime.class, Calendar.class,
-            ZonedDateTime.class, OffsetDateTime.class, OffsetTime.class};
+            ZonedDateTime.class, OffsetDateTime.class, OffsetTime.class,
+            Duration.class, Period.class, YearMonth.class, Year.class};
 
     private static final Class<?>[] sqlDateTypes = new Class<?> [] {java.sql.Date.class, java.sql.Time.class,
             java.sql.Timestamp.class};

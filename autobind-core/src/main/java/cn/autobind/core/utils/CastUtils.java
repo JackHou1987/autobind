@@ -41,6 +41,13 @@ public class CastUtils {
     
     private static final String[] PATTERNS = new String[] {"yyyy-MM-dd HH:mm:ss", "yyyyMMddHHmmss"};
 
+    /**
+     * 纯时间模式：LocalTime/OffsetTime/sql.Time 从时间字符串解析的回退模式。
+     * 自定义 dateFormat 默认为 datetime 模式（yyyy-MM-dd HH:mm:ss），纯时间串（如 "12:34:56"）
+     * 按 datetime 模式解析必失败——回退到这些时间模式才能正确解析为时间类型
+     */
+    private static final String[] TIME_PATTERNS = new String[] {"HH:mm:ss", "HH:mm:ss.SSS", "HH:mm"};
+
     private static final ConcurrentHashMap<String, DateTimeFormatter> FMT = new ConcurrentHashMap<>();
 
     private static final ConcurrentHashMap<String, ThreadLocal<SimpleDateFormat>> SDF_CACHE = new ConcurrentHashMap<>();
@@ -519,6 +526,14 @@ public class CastUtils {
                 // 当前模式不匹配，尝试下一个模式（预期回退，非异常）
             }
         }
+        // 回退：内置时间模式解析纯时间串（如 "12:34:56" → 12:34:56，修复默认格式下纯时间返回 null 的缺陷）
+        for (String pattern : TIME_PATTERNS) {
+            try {
+                return LocalTime.parse(dateStr, formatter(pattern));
+            } catch (Exception ignored) {
+                // 当前时间模式不匹配，尝试下一个（预期回退，非异常）
+            }
+        }
         return null;
     }
 
@@ -537,9 +552,17 @@ public class CastUtils {
             DateTimeFormatter formater = formatter(format);
             return LocalTime.parse(dateStr, formater);
         } catch (Exception ignored) {
-            // 自定义模式解析失败，返回 null（预期行为）
-            return null;
+            // 自定义模式解析失败，回退内置时间模式（修复纯时间串在默认 datetime 格式下返回 null 的缺陷）
         }
+        // 回退：内置时间模式解析纯时间串（如 "12:34:56" → 12:34:56）
+        for (String pattern : TIME_PATTERNS) {
+            try {
+                return LocalTime.parse(dateStr, formatter(pattern));
+            } catch (Exception ignored) {
+                // 当前时间模式不匹配，尝试下一个（预期回退，非异常）
+            }
+        }
+        return null;
     }
 
     public static LocalDateTime parseLocalDateTime(String dateStr) {
