@@ -708,12 +708,14 @@ public class TypeUtils {
      * @return: get method
      */
     public static Method findGetterMethod(Field field) {
-        String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
-        try {
-            return ReflectionTools.findMethod(field.getDeclaringClass(), getterMethodName);
-        } catch (Exception e) {
-            return null;
+        String capitalized = Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
+        // get 前缀优先
+        Method getterMethod = ReflectionTools.findMethod(field.getDeclaringClass(), "get" + capitalized);
+        if (getterMethod != null) {
+            return getterMethod;
         }
+        // is 前缀回退（JavaBeans 规范：boolean 属性惯例 getter 为 isXxx）
+        return ReflectionTools.findMethod(field.getDeclaringClass(), "is" + capitalized);
     }
 
     /**

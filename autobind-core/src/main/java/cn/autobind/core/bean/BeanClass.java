@@ -5,6 +5,7 @@ package cn.autobind.core.bean;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -95,6 +96,14 @@ public class BeanClass {
 
     private void initFields() {
         ReflectionTools.doWithFields(objectClass, field -> {
+            // 健壮性守卫：静态字段与非 bean 属性（缺 getter/setter）跳过——
+            // 此类字段无法参与映射，此前 AbstractBeanField 构造直接抛异常导致整个 BeanClass 构造失败
+            if (Modifier.isStatic(field.getModifiers())) {
+                return;
+            }
+            if (findReadMethod(field) == null || findWriteMethod(field) == null) {
+                return;
+            }
             if (TypeUtils.isJavaBeanClass(field.getType())) {
                 BeanField beanField = BeanFields.create(field, this, true);
                 fields.put(field.getName(), beanField);
@@ -120,8 +129,14 @@ public class BeanClass {
 
     public static Method findReadMethod(Field field) {
         return CLASS_READ_METHOD_CACHE.computeIfAbsent(field, key -> {
-            String getterMethodName = "get" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
-            return ReflectionTools.findMethod(field.getDeclaringClass(), getterMethodName);
+            String capitalized = Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
+            // get 前缀优先
+            Method readMethod = ReflectionTools.findMethod(field.getDeclaringClass(), "get" + capitalized);
+            if (readMethod != null) {
+                return readMethod;
+            }
+            // is 前缀回退（JavaBeans 规范：boolean 属性惯例 getter 为 isXxx）
+            return ReflectionTools.findMethod(field.getDeclaringClass(), "is" + capitalized);
         });
     }
 

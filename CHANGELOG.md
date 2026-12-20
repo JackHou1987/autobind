@@ -72,6 +72,11 @@
 - **IntStream/LongStream/DoubleStream 核实结论（不补全）**：原始类型特化流非泛型容器，`ParameterizedTypeConverter` 的 Stream 分支依赖 `getGeneric(0)` 元素类型解析，对 IntStream 无元素类型语义；且"值→原始流"转换场景罕见——保持 converter not found 的明确失败语义，不强行支持
 - **测试**：新增 `IfaceRouteCoverageTest`（7）：CharSequence 三源转换、Future/CompletionStage 目标 instanceof CompletableFuture + 取值验证、CompletableFuture 对照、bean 字段级 CharSequence；全量测试 250 → **257 全绿**（0 失败 0 错误）
 
+### 缺陷修复：Bean 访问器解析（is 前缀 + 字段健壮性）
+- **is 前缀回退**：`TypeUtils.findGetterMethod` 与 `BeanClass.findReadMethod` 在 get 前缀未命中时回退查找 `is<FieldName>`（JavaBeans 规范 boolean 属性惯例 getter）——修复纯 boolean is-getter bean 被误判非 bean（isJavaBeanClass=false）的缺陷
+- **initFields 健壮性守卫**：`BeanClass.initFields` 跳过静态字段与缺 getter/setter 的字段——此前 `AbstractBeanField` 构造对静态字段抛 IllegalArgumentException、对缺访问器字段抛 IllegalStateException，导致含此类字段的 bean 整体转换崩溃；现跳过无法映射的字段，完整字段正常转换
+- **测试**：新增 `BeanAccessorCoverageTest`（7）：纯 is-getter 判定+转换、混合 bean 不崩溃、Boolean 包装 is-getter、静态字段跳过、不完整字段跳过完整映射、get-getter 回归保护、bean 字段级 is-getter；全量测试 257 → **264 全绿**（0 失败 0 错误）
+
 ### 测试覆盖补强（四层：类型解析/converter/配置/API）
 - **新增 `NestedGenericResolutionTest`（12）**：类型解析层深度覆盖——多维数组 ↔ 嵌套泛型容器（int[][] ↔ List&lt;List&lt;Integer&gt;&gt;、List&lt;int[]&gt; → List&lt;List&lt;Integer&gt;&gt;、int[][] → Integer[][]）、深层嵌套泛型（List&lt;Map&lt;String, List&lt;String&gt;&gt;&gt; 三层、Map&lt;String, List&lt;Integer&gt;&gt; 值元素类型转换）、泛型容器 ↔ 数组互转、TypeReference 泛型 bean 实参解析驱动字段转换
 - **新增 `ConverterSemanticsTest`（21）**：converter 层语义固化——数值越界（failFast 关闭返回 null / 开启抛 ConvertException，与枚举越界抛异常语义不同）、边界值精确解析、BigDecimal scale 与 roundingMode 生效、枚举序号/名称/忽略大小写/越界、Boolean 族（"true"/"1"/数值仅 1 为 true）、Character 取首字符、TreeSet 去重排序、原子类型、日期紧凑格式与历史日期回退、字符串族 null/空语义、safeConvert 错误语义
