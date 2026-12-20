@@ -61,6 +61,14 @@
 - **全库调用点迁移**：88 处源码调用 + README/README_en 文档示例全部迁移；JDK `BigDecimal.setScale` 调用点（CastUtils/NumberConverter 共 11 处）精确保护不受影响
 - **验证**：全量 167 测试全绿（0 失败 0 错误），行为等价
 
+### 测试覆盖补强（四层：类型解析/converter/配置/API）
+- **新增 `NestedGenericResolutionTest`（12）**：类型解析层深度覆盖——多维数组 ↔ 嵌套泛型容器（int[][] ↔ List&lt;List&lt;Integer&gt;&gt;、List&lt;int[]&gt; → List&lt;List&lt;Integer&gt;&gt;、int[][] → Integer[][]）、深层嵌套泛型（List&lt;Map&lt;String, List&lt;String&gt;&gt;&gt; 三层、Map&lt;String, List&lt;Integer&gt;&gt; 值元素类型转换）、泛型容器 ↔ 数组互转、TypeReference 泛型 bean 实参解析驱动字段转换
+- **新增 `ConverterSemanticsTest`（21）**：converter 层语义固化——数值越界（failFast 关闭返回 null / 开启抛 ConvertException，与枚举越界抛异常语义不同）、边界值精确解析、BigDecimal scale 与 roundingMode 生效、枚举序号/名称/忽略大小写/越界、Boolean 族（"true"/"1"/数值仅 1 为 true）、Character 取首字符、TreeSet 去重排序、原子类型、日期紧凑格式与历史日期回退、字符串族 null/空语义、safeConvert 错误语义
+- **新增 `ConfigWithSemanticsTest`（10）**：配置层 with* 语义——链式叠加与顺序无关、withValidation/withoutValidation 可逆、withFailFast 幂等、withCustomConverter(null/Void) 不置入转换器、字段注解 scale 优先（String 源渲染路径）、全局 scale 对无注解字段生效、withDefaultValue 缺失字段兜底
+- **新增 `ApiFacadeSemanticsTest`（14）**：API 层门面语义——batch 批量多目标聚合、when 条件成立/不成立分支、convertAsync 异步、create() 流式构建器与 failFast、safeConvert 成功/null 源（bean 目标 null 源实例化空目标）、convertToXxx 便捷方法默认 failFast 抛异常、convertToList/convertToArray
+- **新增测试 pojo `Holder<T>`**：独立 public 泛型 bean（内嵌静态类因包访问限制无法被生成的 DirectMapper 子类实例化，故采用独立 public 类模式）
+- **验证**：全量测试 167 → **224 全绿**（0 失败 0 错误）
+
 ### 性能优化：map↔bean 转换管线
 - **map→bean 直线路径**：新增 `MapToBeanDirectInterceptor`（手写 ASM，对齐 bean→bean DirectConversionInterceptor 模式），满足门控（Map 源、目标 JavaBean、无 deepSeek/校验/全局校验器/无 "." 路径字段）时生成直线式 mapToBean：直接构造目标实例 → map.get → 字段计划转换器 → 类型检查 → setter 直调，绕过 BeanValidator 构造、LinkedHashMap valueMap 二次传递与循环内逐字段校验器登记；validator 非 null 或 map 为 null 时运行时回退原实现保证语义
 - **BeanValidator SpEL 上下文懒构造**：`StandardEvaluationContext`（SpEL 内部多重集合）延迟到首个校验器加入时创建——无校验场景（占转换调用绝大多数）零构造开销，行为不变
