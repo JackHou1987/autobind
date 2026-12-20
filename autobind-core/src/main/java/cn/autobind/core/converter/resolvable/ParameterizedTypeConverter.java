@@ -15,6 +15,8 @@ import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -61,7 +63,11 @@ public class ParameterizedTypeConverter extends AbstractResolvableConverter {
                     threadLocal.set(result.instance());
                     return DefaultResult.successResult(CastUtils.castSafe(threadLocal));
                 }
-            } else if (targetClass == CompletableFuture.class) {
+            } else if (targetClass == CompletableFuture.class
+                    || targetClass == Future.class
+                    || targetClass == CompletionStage.class) {
+                // Future/CompletionStage 为 CompletableFuture 的父接口，复用同一构建逻辑
+                // （CompletableFuture 实现两者，返回类型兼容）
                 Result<Object> result = convertGenericTypeValue(source, genericType, targetClass, config);
                 if (!result.success()) {
                     return DefaultResult.errorResult(CastUtils.castSafe(new CompletableFuture<>()), result.resultMsg());

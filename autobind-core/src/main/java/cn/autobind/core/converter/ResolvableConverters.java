@@ -66,10 +66,12 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ConcurrentNavigableMap;
+import java.util.concurrent.Future;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -183,6 +185,11 @@ public class ResolvableConverters {
         for (Class<?> stringType : stringTypes) {
             resolvableConverters.put(stringType, StringConverter.instance);
         }
+        // CharSequence 接口目标由 StringConverter 承接（返回 String，String 实现 CharSequence）
+        resolvableConverters.put(CharSequence.class, StringConverter.instance);
+        // Future/CompletionStage 为 CompletableFuture 父接口，由 ParameterizedTypeConverter 承接
+        resolvableConverters.put(Future.class, ParameterizedTypeConverter.instance);
+        resolvableConverters.put(CompletionStage.class, ParameterizedTypeConverter.instance);
         for (Class<?> normalType : normalTypes) {
             resolvableConverters.put(normalType, NormalConverter.instance);
         }

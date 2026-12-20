@@ -129,6 +129,9 @@ public class StringConverter extends AbstractResolvableConverter {
                 return DefaultResult.successResult(CastUtils.castSafe(new StringBuilder(source.toString())));
             } else if (targetClass == StringBuffer.class) {
                 return DefaultResult.successResult(CastUtils.castSafe(new StringBuffer(source.toString())));
+            } else if (targetClass == CharSequence.class) {
+                // CharSequence 接口目标：返回 String（String 实现 CharSequence）
+                return DefaultResult.successResult(CastUtils.castSafe(convertToString(source, config)));
             } else if (targetClass == char.class) {
                 if (source instanceof Character) {
                     return DefaultResult.successResult(CastUtils.castSafe(source));
