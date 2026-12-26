@@ -253,14 +253,30 @@ public final class AutoBind {
         if (targetType == null) {
             throw new IllegalArgumentException("can not convert source to target: target type not found");
         }
+        ResolveConfig effectiveConfig = Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig());
+        // 目标无内置转换器（如不可变类：无 setter/无无参构造器，isJavaBeanClass=false）时回退
+        // 自定义转换器与 SPI——此前直接短路致 registerConverter 注册的转换器不可达，
+        // 编程式转换不可变类成为不可能。优先级与 AbstractResolvableConverter.convert 一致：
+        // config.customConverter > SPI（registerConverter）> 内置转换器
         if (converter == null) {
-            if (config != null && config.failFast()) {
+            if (source != null) {
+                if (effectiveConfig.customConverter() != null) {
+                    Converter<Object, T> customConverter = CastUtils.castSafe(effectiveConfig.customConverter());
+                    return DefaultResult.successResult(customConverter.convert(source));
+                }
+                Converter<Object, T> spiConverter = CastUtils.castSafe(
+                        ConverterProvider.getInstance().getSPIConverter(source.getClass(), targetType.resolve()));
+                if (spiConverter != null) {
+                    return DefaultResult.successResult(spiConverter.convert(source));
+                }
+            }
+            if (effectiveConfig.failFast()) {
                 throw new IllegalArgumentException("can not convert source to target: converter not found");
             } else {
                 return DefaultResult.errorResult("can not convert source to target: converter not found");
             }
         }
-        Result<T> result = converter.convert(source, targetType, Optional.ofNullable(config).orElse(ResolveConfigs.defaultConfig()));
+        Result<T> result = converter.convert(source, targetType, effectiveConfig);
         if (!result.success()) {
             return DefaultResult.errorResult(result.instance(), result.resultMsg());
         } else {

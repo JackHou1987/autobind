@@ -77,6 +77,11 @@
 - **initFields 健壮性守卫**：`BeanClass.initFields` 跳过静态字段与缺 getter/setter 的字段——此前 `AbstractBeanField` 构造对静态字段抛 IllegalArgumentException、对缺访问器字段抛 IllegalStateException，导致含此类字段的 bean 整体转换崩溃；现跳过无法映射的字段，完整字段正常转换
 - **测试**：新增 `BeanAccessorCoverageTest`（7）：纯 is-getter 判定+转换、混合 bean 不崩溃、Boolean 包装 is-getter、静态字段跳过、不完整字段跳过完整映射、get-getter 回归保护、bean 字段级 is-getter；全量测试 257 → **264 全绿**（0 失败 0 错误）
 
+### 缺陷修复：SPI 可达性（不可变类编程式转换）
+- **`AutoBind.doConvert` SPI 回退**：目标无内置转换器（`getConverter(target)==null`，如不可变类：无 setter/无无参构造器致 `isJavaBeanClass=false`）时，此前直接短路返回 "converter not found"，`registerConverter` 注册的 SPI 转换器与 `config.customConverter` 全局转换器**不可达**——源/目标源码均不可改的不可变类场景无法编程式转换。现回退顺序与 `AbstractResolvableConverter.convert` 一致：`config.customConverter` > SPI（`registerConverter`）> 内置转换器；仅影响此前短路的 converter==null 路径，有内置转换器的目标行为不变
+- **使用方式（编程式，无需注解）**：`AutoBind.registerConverter(ImmutableSource.class, ImmutableTarget.class, s -> new ImmutableTarget(s.getName(), s.getAge()))`——适用于源/目标均为不可变类且源码不可修改的场景
+- **测试**：新增 `SpiReachabilityTest`（6）：不可变源→不可变目标、可变源→不可变目标、无 SPI 注册错误语义（Result/异常双路径）、可变目标经 SPI 回归保护（SPI 优先于内置 bean 映射）、`config.customConverter` 全局转换器对无内置转换器目标生效；全量测试 264 → **270 全绿**（0 失败 0 错误）
+
 ### 测试覆盖补强（四层：类型解析/converter/配置/API）
 - **新增 `NestedGenericResolutionTest`（12）**：类型解析层深度覆盖——多维数组 ↔ 嵌套泛型容器（int[][] ↔ List&lt;List&lt;Integer&gt;&gt;、List&lt;int[]&gt; → List&lt;List&lt;Integer&gt;&gt;、int[][] → Integer[][]）、深层嵌套泛型（List&lt;Map&lt;String, List&lt;String&gt;&gt;&gt; 三层、Map&lt;String, List&lt;Integer&gt;&gt; 值元素类型转换）、泛型容器 ↔ 数组互转、TypeReference 泛型 bean 实参解析驱动字段转换
 - **新增 `ConverterSemanticsTest`（21）**：converter 层语义固化——数值越界（failFast 关闭返回 null / 开启抛 ConvertException，与枚举越界抛异常语义不同）、边界值精确解析、BigDecimal scale 与 roundingMode 生效、枚举序号/名称/忽略大小写/越界、Boolean 族（"true"/"1"/数值仅 1 为 true）、Character 取首字符、TreeSet 去重排序、原子类型、日期紧凑格式与历史日期回退、字符串族 null/空语义、safeConvert 错误语义
