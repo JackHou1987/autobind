@@ -8,7 +8,8 @@
     </parent>
     <artifactId>autobind-example</artifactId>
     <name>autobind-example</name>
-    <url>http://maven.apache.org</url>
+    <description>AutoBind examples and JMH benchmarks</description>
+    <url>https://atomgit.com/jackhou1987/autobind</url>
     <dependencies>
         <dependency>
             <groupId>cn.autobind</groupId>

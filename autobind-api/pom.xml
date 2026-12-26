@@ -8,7 +8,8 @@
     </parent>
     <artifactId>autobind-api</artifactId>
     <name>autobind-api</name>
-    <url>http://maven.apache.org</url>
+    <description>AutoBind public API: AutoBind facade, AutoBindBuilder, batch/conditional conversion</description>
+    <url>https://atomgit.com/jackhou1987/autobind</url>
      <dependencies>
          <dependency>
              <groupId>cn.autobind</groupId>

@@ -7,6 +7,13 @@
 
 ## [Unreleased]
 
+### 发布准备 polish（三项）
+- **javadoc 清零**：`maven-javadoc-plugin` 加 `<doclint>none</doclint>`——源码 Javadoc 头含大量 IDE 模板标签（`@date:`/`@Description:`/`@ClassName:` 等非标准标签，doclint 报 844 处 unknown tag），关闭 doclint 后 jar 正常生成（Central 只要求 jar 存在）；另修 2 处真实断链：`TypeReference` 移除跨模块不可达的 `@see AutoBind`、`Converter` 的 `{@link ResolveConfig.customConverter}` 修正为 `{@link ResolveConfig#customConverter()}`。`mvn clean javadoc:javadoc` 错误 848 → **0**
+- **删除废弃 ossrh `distributionManagement` 注释块**：Central Portal 插件走 API 部署不依赖它，legacy 残留易误导
+- **`central-publishing-maven-plugin` 0.4.0 → 0.12.0**：0.12.0 修复 Maven 3.10 兼容（`Bundle has content that does NOT have a .pom file`）；移除 0.12.0 已删除的 `tokenAuth` 参数（凭据改从 settings.xml 的 `central` server 读取）；默认 autoPublish=false（上传+校验后 portal 手动发布）
+- **模块级元数据补齐**：core/api/integrations/example 四个子模块 pom 补 `<description>` 并把占位 `<url>http://maven.apache.org</url>`（archetype 模板残留）修正为仓库地址——Central 要求 per-artifact 元数据
+- **验证**：全量测试 279 全绿（0 失败 0 错误），BUILD SUCCESS
+
 ### 重构：测试归属按模块拆分
 - **测试迁出 example**：29 个门面/转换器/配置端到端测试 + 14 个测试 pojo 自 `autobind-example/src/test` 迁至 `autobind-api/src/test`（api 依赖 core+integrations，门面测试与所测 API 同模块）；`GenericTypesTest`（纯核心类型解析，不依赖门面）迁至 `autobind-core/src/test`
 - **动机**：此前全部测试集中于 example，三个库模块 src/test 为零，违反 Maven 惯例、单模块不可测。门面聚合 core+integrations（`AutoBind.excelConvert` 依赖 `ExcelReader`），故 api 不可并入 core（会制造 core↔integrations 循环依赖）——门面测试归 api 是架构正确的归属，纯核心测试归 core

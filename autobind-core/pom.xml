@@ -9,7 +9,8 @@
     <artifactId>autobind-core</artifactId>
     <packaging>jar</packaging>
     <name>autobind-core</name>
-    <url>http://maven.apache.org</url>
+    <description>AutoBind core: type system, converters, config, BeanMapper, bytecode generation, validation</description>
+    <url>https://atomgit.com/jackhou1987/autobind</url>
 
     <dependencies>
         <dependency>

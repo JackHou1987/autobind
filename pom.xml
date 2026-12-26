@@ -210,6 +210,9 @@
                         <source>1.8</source>
                         <target>1.8</target>
                         <failOnError>false</failOnError> <!-- 不因错误而失败 -->
+                        <!-- 关闭 doclint：源码 Javadoc 头含大量 IDE 模板标签（@date:/@Description:/@ClassName: 等非标准标签），
+                             doclint 将其报为 unknown tag 错误（844 处）；关闭后 javadoc jar 正常生成，Central 只要求 jar 存在 -->
+                        <doclint>none</doclint>
                         <additionalJOptions>
                             <additionalJOption>-J-Xmx1024m</additionalJOption>
                         </additionalJOptions>
@@ -232,18 +235,6 @@
             </plugins>
         </pluginManagement>
     </build>
-
-    <!-- 发布配置
-    <distributionManagement>
-        <repository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-        </repository>
-        <snapshotRepository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
-    </distributionManagement> -->
 
     <profiles>
         <!-- Maven Central 发布 profile：mvn clean deploy -P release -Dgpg.passphrase=... -->
@@ -299,15 +290,15 @@
                             </execution>
                         </executions>
                     </plugin>
-                    <!-- Central Portal 发布插件（2024+ 推荐替代 ossrh staging） -->
+                    <!-- Central Portal 发布插件（0.12.0：修复 Maven 3.10 兼容；tokenAuth 参数已移除，凭据从 settings.xml 的 central server 读取；
+                         默认 autoPublish=false → 上传+校验后在 portal 手动发布，CI 场景可加 <autoPublish>true</autoPublish>） -->
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
-                        <version>0.4.0</version>
+                        <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
-                            <tokenAuth>true</tokenAuth>
                         </configuration>
                     </plugin>
                 </plugins>

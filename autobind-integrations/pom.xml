@@ -8,7 +8,8 @@
     </parent>
     <artifactId>autobind-integrations</artifactId>
     <name>autobind-integrations</name>
-    <url>http://maven.apache.org</url>
+    <description>AutoBind Excel integration: ExcelReader, @AutoBindExcelField (Apache POI)</description>
+    <url>https://atomgit.com/jackhou1987/autobind</url>
 
     <dependencies>
         <dependency>
