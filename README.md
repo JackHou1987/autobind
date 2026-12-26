@@ -202,13 +202,13 @@ bean→map 单次分配 576 B/op（fastjson2 1256 B/op）。基准代码在 `aut
 | `autobind-api` | 对外 API：`AutoBind` 门面、Builder、批量/条件转换 |
 | `autobind-core` | 核心：类型系统、转换器、配置、BeanMapper、校验 |
 | `autobind-integrations` | Excel 集成（Apache POI） |
-| `autobind-example` | 示例、测试（234 用例）与 JMH 基准 |
+| `autobind-example` | 示例与 JMH 基准（测试用例分布于 api/core 模块） |
 
 ## 构建与测试
 
 ```bash
 mvn clean install -DskipTests   # 编译安装
-mvn test                        # 全量测试（234 用例）
+mvn test                        # 全量测试（279 用例）
 ```
 
 ## 参与贡献

@@ -44,9 +44,9 @@ Thanks for your interest in contributing to AutoBind! This document provides gui
 3. **Test**:
    ```bash
    mvn clean install          # Full build + tests
-   mvn test -pl autobind-example  # Tests only (fast iteration)
+   mvn test -pl autobind-api  # Tests only (fast iteration; most tests live in api)
    ```
-   All 115+ tests must pass. Add new tests for new features/fixes.
+   All tests must pass. Add new tests for new features/fixes.
 
 4. **Commit**:
    - Use clear, descriptive commit messages
@@ -76,7 +76,7 @@ Thanks for your interest in contributing to AutoBind! This document provides gui
 autobind-api          → AutoBind facade, AutoBindBuilder, BatchBuilder
 autobind-core         → type system, converters, config, BeanMapper, bytecode gen, validation
 autobind-integrations  → Excel reading (POI)
-autobind-example     → test cases, JMH benchmarks
+autobind-example     → examples, JMH benchmarks
 ```
 
 Key concepts:
@@ -87,7 +87,7 @@ Key concepts:
 
 ## Testing Guidelines
 
-- Test class location: `autobind-example/src/test/java/`
+- Test class location: `autobind-api/src/test/java/` (facade/end-to-end), `autobind-core/src/test/java/` (pure core type resolution)
 - Framework: JUnit 4 (`org.junit.Assert`, `@Test`)
 - Naming: `test<Scenario>` methods, descriptive class names
 - Coverage: aim for edge cases (null, empty, boundary values, DST, historical dates)

@@ -7,6 +7,13 @@
 
 ## [Unreleased]
 
+### 重构：测试归属按模块拆分
+- **测试迁出 example**：29 个门面/转换器/配置端到端测试 + 14 个测试 pojo 自 `autobind-example/src/test` 迁至 `autobind-api/src/test`（api 依赖 core+integrations，门面测试与所测 API 同模块）；`GenericTypesTest`（纯核心类型解析，不依赖门面）迁至 `autobind-core/src/test`
+- **动机**：此前全部测试集中于 example，三个库模块 src/test 为零，违反 Maven 惯例、单模块不可测。门面聚合 core+integrations（`AutoBind.excelConvert` 依赖 `ExcelReader`），故 api 不可并入 core（会制造 core↔integrations 循环依赖）——门面测试归 api 是架构正确的归属，纯核心测试归 core
+- **pom 调整**：core 加 junit（test）；api 加 junit/mockito/fastjson/hutool（test）；example 移除已无测试引用的 junit/mockito/assertj（src/main 基准依赖 jmh/fastjson/hutool/guava 保留）
+- **文档同步**：README/README_en 模块表与用例数（234→279）、CONTRIBUTING 测试位置/命令/架构概览更新
+- **验证**：clean 后全 reactor `mvn test` = **279 用例全绿**（core 10 + api 269，与迁移前基线一致，无丢失），四模块 SUCCESS
+
 ### 性能优化
 - **map→bean 转换优化**（`8bea922`）：消除每调用重复开销，2.7× 吞吐提升，分配率 -73%，并发安全修复
 - **bean→bean 直接转换字节码生成**（`bc62123`）：直线式字节码（无反射/无中间 Map），+40% 吞吐，-40% 分配

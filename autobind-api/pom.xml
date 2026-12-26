@@ -18,6 +18,29 @@
              <groupId>cn.autobind</groupId>
              <artifactId>autobind-integrations</artifactId>
          </dependency>
+         <!-- 测试：门面/转换器/配置端到端测试（自 example 迁入） -->
+         <dependency>
+             <groupId>junit</groupId>
+             <artifactId>junit</artifactId>
+             <version>4.13.2</version>
+             <scope>test</scope>
+         </dependency>
+         <dependency>
+             <groupId>org.mockito</groupId>
+             <artifactId>mockito-core</artifactId>
+             <version>4.5.1</version>
+             <scope>test</scope>
+         </dependency>
+         <dependency>
+             <groupId>com.alibaba</groupId>
+             <artifactId>fastjson</artifactId>
+             <scope>test</scope>
+         </dependency>
+         <dependency>
+             <groupId>cn.hutool</groupId>
+             <artifactId>hutool-all</artifactId>
+             <scope>test</scope>
+         </dependency>
      </dependencies>
 
 </project>

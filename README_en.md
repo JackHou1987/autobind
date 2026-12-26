@@ -202,13 +202,13 @@ bean→map allocation: 576 B/op (fastjson2 1256 B/op). Benchmark code in `autobi
 | `autobind-api` | Public API: `AutoBind` facade, Builder, batch/conditional conversion |
 | `autobind-core` | Core: type system, converters, config, BeanMapper, validation |
 | `autobind-integrations` | Excel integration (Apache POI) |
-| `autobind-example` | Examples, tests (234 cases), JMH benchmarks |
+| `autobind-example` | Examples and JMH benchmarks (test cases live in api/core modules) |
 
 ## Build & Test
 
 ```bash
 mvn clean install -DskipTests   # Build and install
-mvn test                        # Full test suite (234 cases)
+mvn test                        # Full test suite (279 cases)
 ```
 
 ## Contributing
