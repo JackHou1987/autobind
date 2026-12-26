@@ -5,7 +5,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.0.0] - 2026-12-26
+
+### 发布坐标确定
+- **groupId `cn.autobind` → `io.github.mjopen`**：Maven Central Portal 要求 groupId 命名空间可验证；`io.github.<username>` 是 Central 官方为个人项目推荐的 GitHub 验证后缀（免费、即时、国际认可），替代需域名验证的 `cn.autobind`。5 个 pom（父 + 4 子模块的 groupId/parent 引用/dependencyManagement/模块间依赖）共 12 处同步更新；Java 包名 `cn.autobind.*` 不变（Maven 坐标与包名解耦）
+- **version `1.0-SNAPSHOT` → `1.0.0`**：GA 正式发布（279 测试全绿、API 收口、文档齐备），5 个 pom 同步更新
+- **README/README_en 安装坐标同步**：groupId/version/发布说明更新
 
 ### 发布准备 polish（三项）
 - **javadoc 清零**：`maven-javadoc-plugin` 加 `<doclint>none</doclint>`——源码 Javadoc 头含大量 IDE 模板标签（`@date:`/`@Description:`/`@ClassName:` 等非标准标签，doclint 报 844 处 unknown tag），关闭 doclint 后 jar 正常生成（Central 只要求 jar 存在）；另修 2 处真实断链：`TypeReference` 移除跨模块不可达的 `@see AutoBind`、`Converter` 的 `{@link ResolveConfig.customConverter}` 修正为 `{@link ResolveConfig#customConverter()}`。`mvn clean javadoc:javadoc` 错误 848 → **0**

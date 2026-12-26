@@ -19,7 +19,7 @@ Lightweight Java runtime object conversion library: JavaBean-to-JavaBean, Bean-t
 
 ## Installation
 
-Current version `1.0-SNAPSHOT`, not yet published to Central. Build locally:
+Current version `1.0.0`; import from Maven Central once published. Build locally for now:
 
 ```bash
 git clone https://atomgit.com/jackhou1987/autobind.git
@@ -30,9 +30,9 @@ mvn clean install -DskipTests
 ```xml
 <!-- API module only (brings core + integrations transitively) -->
 <dependency>
-    <groupId>cn.autobind</groupId>
+    <groupId>io.github.mjopen</groupId>
     <artifactId>autobind-api</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 

@@ -19,7 +19,7 @@
 
 ## 安装
 
-当前版本 `1.0-SNAPSHOT`，尚未发布中央仓库，需本地构建：
+当前版本 `1.0.0`，发布至 Maven Central 后直接引入；发布前可本地构建：
 
 ```bash
 git clone https://atomgit.com/jackhou1987/autobind.git
@@ -30,9 +30,9 @@ mvn clean install -DskipTests
 ```xml
 <!-- 仅需 API 模块（自动携带 core 与 integrations） -->
 <dependency>
-    <groupId>cn.autobind</groupId>
+    <groupId>io.github.mjopen</groupId>
     <artifactId>autobind-api</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 
