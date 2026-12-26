@@ -3,6 +3,7 @@
  */
 package cn.autobind.core.bean;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -101,6 +102,11 @@ public class BeanClass {
             if (Modifier.isStatic(field.getModifiers())) {
                 return;
             }
+            // ignore 字段跳过：注解无关检测（AutoBind 系注解的 ignore() 属性），
+            // 修复 @AutoBindField(ignore=true) 构造抛异常崩溃、@AutoBindExcelField(ignore=true) 未被排除
+            if (isIgnoredField(field)) {
+                return;
+            }
             if (findReadMethod(field) == null || findWriteMethod(field) == null) {
                 return;
             }
@@ -145,6 +151,35 @@ public class BeanClass {
             String setterMethodName = "set" + Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
             return ReflectionTools.findMethod(field.getDeclaringClass(), setterMethodName, field.getType());
         });
+    }
+
+    /**
+     * 字段是否被 ignore 排除：注解无关检测 AutoBind 系注解（simple name 以 "AutoBind" 开头）
+     * 的 ignore() 布尔属性——core 不依赖 integrations 即可识别 @AutoBindExcelField(ignore=true)。
+     * 检测风格与 BeanFields.create/ResolveConfigs.create 的 "AutoBind" 前缀识别一致。
+     *
+     * @param field 目标字段
+     * @return 任一 AutoBind 系注解 ignore()=true 时返回 true
+     */
+    private static boolean isIgnoredField(Field field) {
+        for (Annotation annotation : field.getAnnotations()) {
+            Class<? extends Annotation> annotationType = annotation.annotationType();
+            String simpleName = annotationType.getSimpleName();
+            if (simpleName == null || !simpleName.startsWith("AutoBind")) {
+                continue;
+            }
+            try {
+                Method ignoreMethod = annotationType.getMethod("ignore");
+                if (ignoreMethod.getParameterCount() == 0
+                        && ignoreMethod.getReturnType() == boolean.class
+                        && Boolean.TRUE.equals(ignoreMethod.invoke(annotation))) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+                // 无 ignore() 方法或调用失败：不视为忽略，交回默认路径
+            }
+        }
+        return false;
     }
 
     /**

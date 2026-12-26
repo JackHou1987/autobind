@@ -36,6 +36,12 @@ public class ResolveConfigs {
         if (beanField == null || resolveConfig == null) {
             throw new IllegalArgumentException("beanField and resolveConfig must not be null");
         }
+        // 扩展点优先：外部模块注册的注解专属配置合并（如 integrations 的 @AutoBindExcelField）；
+        // 无命中回退默认 @AutoBindField 合并路径，core 单独使用时行为不变
+        ResolveConfig merged = BeanFieldConfigMergerRegistry.mergeIfSupported(resolveConfig, beanField);
+        if (merged != null) {
+            return merged;
+        }
         Object fieldAnnotation = beanField.getFieldAnnotation();
         if (!(fieldAnnotation instanceof Annotation)) {
             return new AutoBindFieldResolveConfig(resolveConfig);

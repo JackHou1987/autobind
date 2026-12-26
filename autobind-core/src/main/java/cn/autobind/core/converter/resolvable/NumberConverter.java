@@ -60,7 +60,7 @@ public class NumberConverter extends AbstractResolvableConverter {
         NUMBER_TARGETS.put(Double.class, (n, c) -> n.doubleValue());
         NUMBER_TARGETS.put(double.class, (n, c) -> n.doubleValue());
         NUMBER_TARGETS.put(BigInteger.class, (n, c) -> BigInteger.valueOf(n.longValue()));
-        NUMBER_TARGETS.put(BigDecimal.class, (n, c) -> BigDecimal.valueOf(n.doubleValue()));
+        NUMBER_TARGETS.put(BigDecimal.class, NumberConverter::bigDecimalFromNumber);
     }
 
     /**
@@ -221,6 +221,19 @@ public class NumberConverter extends AbstractResolvableConverter {
             return null;
         }
         BigDecimal decimal = new BigDecimal(value);
+        if (config != null && config.scale() > 0) {
+            return decimal.setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
+        }
+        return decimal;
+    }
+
+    /**
+     * Number → BigDecimal：scale &gt; 0 时经 BigDecimal.setScale 后返回（对齐 String→BigDecimal 的 scale 语义）。
+     * 此前 Number→BigDecimal 不做 scale，导致 @AutoBindField(scale=n)/@AutoBindExcelField(scale=n) 对
+     * Number 源（如 Excel 数值单元格）不生效；scale=0（默认）行为不变，仅 scale&gt;0 时舍入
+     */
+    private static BigDecimal bigDecimalFromNumber(Number number, ResolveConfig config) {
+        BigDecimal decimal = BigDecimal.valueOf(number.doubleValue());
         if (config != null && config.scale() > 0) {
             return decimal.setScale(config.scale(), Optional.ofNullable(config.roundingMode()).orElse(RoundingMode.HALF_UP));
         }

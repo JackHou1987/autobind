@@ -52,7 +52,9 @@ public class BeanFields {
     }
 
     private static BeanField doCreate(Field field, BeanClass beanClass, boolean beanType) {
-        return new AutoBindFieldImpl(field, beanClass, beanType);
+        // 扩展点分派：外部模块（如 integrations 的 @AutoBindExcelField）经 BeanFieldFactory
+        // 注册注解专属字段实现；无命中回退默认 AutoBindFieldImpl（@AutoBindField / 无注解）
+        return BeanFieldFactoryRegistry.create(field, beanClass, beanType);
     }
 
 }

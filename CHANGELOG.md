@@ -82,6 +82,13 @@
 - **使用方式（编程式，无需注解）**：`AutoBind.registerConverter(ImmutableSource.class, ImmutableTarget.class, s -> new ImmutableTarget(s.getName(), s.getAge()))`——适用于源/目标均为不可变类且源码不可修改的场景
 - **测试**：新增 `SpiReachabilityTest`（6）：不可变源→不可变目标、可变源→不可变目标、无 SPI 注册错误语义（Result/异常双路径）、可变目标经 SPI 回归保护（SPI 优先于内置 bean 映射）、`config.customConverter` 全局转换器对无内置转换器目标生效；全量测试 264 → **270 全绿**（0 失败 0 错误）
 
+### 特性：Excel 注解扩展点（@AutoBindExcelField 生效）
+- **core 扩展点接口 + 注册表**：`BeanFieldFactory`/`BeanFieldFactoryRegistry`（字段实现分派）与 `BeanFieldConfigMerger`/`BeanFieldConfigMergerRegistry`（配置合并分派），均 ServiceLoader 懒加载——core 不能依赖 integrations（分层约束），故 @AutoBindExcelField 的字段实现与配置合并经扩展点由 integrations 注册分派；无注册时回退默认 `AutoBindFieldImpl`/`AutoBindFieldResolveConfig`，core 单独使用行为不变
+- **integrations 注册 Excel 扩展**：`ExcelBeanFieldFactory`（@AutoBindExcelField 字段创建 `AutoBindExcelFieldImpl`，getFieldName 返回 excelName 匹配 Excel 列头）+ `ExcelConfigMerger`（dateFormat/scale/decimalFormat 等经 `AutoBindExcelFieldResolveConfig.merge` 合并）+ `META-INF/services` 声明；此前 `AutoBindExcelFieldImpl`/`AutoBindExcelFieldResolveConfig` 为无调用死代码，@AutoBindExcelField 完全失效（excelName 列映射全字段 null）
+- **NumberConverter Number→BigDecimal scale 修复**：此前 Number→BigDecimal 不做 scale（仅 String→BigDecimal 做），`@AutoBindField(scale=n)`/`@AutoBindExcelField(scale=n)` 对 Number 源（如 Excel 数值单元格）不生效；新增 `bigDecimalFromNumber` 提取器对齐 scale 语义（scale=0 默认不变，仅 scale>0 舍入）
+- **BeanClass ignore 字段过滤**：initFields 注解无关检测 AutoBind 系注解 `ignore()` 属性（反射，与既有 `startsWith("AutoBind")` 风格一致，core 不依赖 integrations）——修复 `@AutoBindField(ignore=true)` 构造抛 IllegalStateException 崩溃、`@AutoBindExcelField(ignore=true)` 未被排除
+- **测试**：新增 `ExcelExtensionCoverageTest`（9）：excelName 列映射、dateFormat 注解解析、scale Number→BigDecimal（默认不变/scale>0 舍入）、ignore 排除（Excel + AutoBindField 不崩溃）、@AutoBindField fieldName/无注解 bean 回归；全量测试 270 → **279 全绿**（0 失败 0 错误）
+
 ### 测试覆盖补强（四层：类型解析/converter/配置/API）
 - **新增 `NestedGenericResolutionTest`（12）**：类型解析层深度覆盖——多维数组 ↔ 嵌套泛型容器（int[][] ↔ List&lt;List&lt;Integer&gt;&gt;、List&lt;int[]&gt; → List&lt;List&lt;Integer&gt;&gt;、int[][] → Integer[][]）、深层嵌套泛型（List&lt;Map&lt;String, List&lt;String&gt;&gt;&gt; 三层、Map&lt;String, List&lt;Integer&gt;&gt; 值元素类型转换）、泛型容器 ↔ 数组互转、TypeReference 泛型 bean 实参解析驱动字段转换
 - **新增 `ConverterSemanticsTest`（21）**：converter 层语义固化——数值越界（failFast 关闭返回 null / 开启抛 ConvertException，与枚举越界抛异常语义不同）、边界值精确解析、BigDecimal scale 与 roundingMode 生效、枚举序号/名称/忽略大小写/越界、Boolean 族（"true"/"1"/数值仅 1 为 true）、Character 取首字符、TreeSet 去重排序、原子类型、日期紧凑格式与历史日期回退、字符串族 null/空语义、safeConvert 错误语义
